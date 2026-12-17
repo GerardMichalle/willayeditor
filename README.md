@@ -1,16 +1,16 @@
-# Pliego 3.2.1 · Editor de PDF para Windows y Android
+# Pliego · Editor de PDF para Windows y Android
 
-## Android
+## Android 3.2.2
 
-**[Descargar Pliego.apk para Android](https://github.com/jceronch1/editor-pdf/releases/download/v3.2.1-android/Pliego.apk)** · 12,84 MB · [Guía paso a paso](android/README.md)
+**[Descargar Pliego.apk para Android](https://github.com/jceronch1/editor-pdf/releases/download/v3.2.2-android/Pliego.apk)** · 12,84 MB · [Guía paso a paso](android/README.md)
 
-Abre el APK desde **Archivos** en tu teléfono y pulsa **Instalar**. Abre Pliego y toca la carpeta de arriba para elegir un PDF. Puedes editar texto y mover, redimensionar o quitar imágenes. El OCR en español e inglés y las herramientas PDF funcionan sin internet. Con la flecha del botón azul puedes exportar a Word, Excel, TXT, PNG o JPG. El selector permite usar el documento completo, la página actual o un rango.
+Toca el APK en tu teléfono y pulsa **Instalar** o **Actualizar**. En **Archivos**, selecciona un PDF y elige **Abrir con → Pliego**. Puedes editar texto y mover, redimensionar o quitar imágenes. El OCR en español e inglés y las herramientas PDF funcionan sin internet. Con la flecha del botón azul puedes exportar a Word, Excel, TXT, PNG o JPG. El selector permite usar el documento completo, la página actual o un rango.
 
 <img src="android/Pliego-Android.png" width="255" alt="Editor Android con el PDF de práctica y sus herramientas"> <img src="android/Pliego-Editado.png" width="255" alt="PDF guardado, con el título cambiado y la foto movida y reducida">
 
 La guía también explica cómo conectar Ollama, configurar los proveedores de IA en la nube y compilar el APK. El código está en [android](android) y [src/mobile](src/mobile).
 
-## Windows
+## Windows 3.2.1
 
 Edita texto e imágenes, organiza páginas, rellena formularios y exporta a PDF, Word, Excel, PNG, JPG o texto. Pliego abre en el navegador y procesa el PDF en tu equipo. Incluye dos documentos de ejemplo y OCR en español e inglés.
 

@@ -4,10 +4,13 @@ import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.content.res.Configuration;
+import android.database.Cursor;
 import android.graphics.Insets;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Environment;
+import android.provider.OpenableColumns;
 import android.view.View;
 import android.view.WindowInsets;
 import android.webkit.ValueCallback;
@@ -22,10 +25,15 @@ import android.widget.Toast;
 import android.window.OnBackInvokedDispatcher;
 
 import java.io.ByteArrayInputStream;
+import java.io.File;
+import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.Locale;
+import java.util.Map;
+import java.util.concurrent.atomic.AtomicReference;
 
 public final class MainActivity extends Activity {
     private static final String HOST = "appassets.androidplatform.net";
@@ -41,6 +49,7 @@ public final class MainActivity extends Activity {
     private ValueCallback<Uri[]> picker;
     private DocumentExport exporter;
     private AiTransport ai;
+    private final AtomicReference<Uri> incomingPdf = new AtomicReference<>();
 
     @Override
     protected void onCreate(Bundle state) {
@@ -89,7 +98,67 @@ public final class MainActivity extends Activity {
         ai = new AiTransport(editor);
         editor.addJavascriptInterface(exporter, "PliegoAndroid");
         editor.addJavascriptInterface(ai, "PliegoAi");
+        receivePdf(getIntent());
         editor.loadUrl(START);
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        if (receivePdf(intent)) {
+            setIntent(intent);
+            editor.evaluateJavascript("window.dispatchEvent(new Event('pliego-pdf'))", null);
+        }
+    }
+
+    private boolean receivePdf(Intent intent) {
+        if (!Intent.ACTION_VIEW.equals(intent.getAction())) return false;
+        Uri uri = intent.getData();
+        String type = intent.getType();
+        if (uri == null || !("content".equals(uri.getScheme()) || "file".equals(uri.getScheme()))
+                || (type != null && !"application/pdf".equalsIgnoreCase(type))) return false;
+        incomingPdf.set(uri);
+        return true;
+    }
+
+    private String displayName(Uri uri) {
+        String[] columns = {OpenableColumns.DISPLAY_NAME};
+        try (Cursor cursor = getContentResolver().query(uri, columns, null, null, null)) {
+            int column = cursor == null ? -1 : cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME);
+            if (column >= 0 && cursor.moveToFirst() && !cursor.isNull(column)) return cursor.getString(column);
+        } catch (RuntimeException ignored) {
+            // Some providers allow streaming without exposing metadata.
+        }
+        return "Documento.pdf";
+    }
+
+    // Called on WebView's resource thread. Only the URI supplied by Android can be read.
+    private WebResourceResponse takePdf() {
+        Uri uri = incomingPdf.getAndSet(null);
+        Map<String, String> headers = new HashMap<>();
+        headers.put("Cache-Control", "no-store");
+        if (uri == null) return new WebResourceResponse("text/plain", "UTF-8", 204, "No Content", headers, null);
+        try {
+            String name;
+            InputStream stream;
+            if ("content".equals(uri.getScheme())) {
+                name = displayName(uri);
+                stream = getContentResolver().openInputStream(uri);
+            } else {
+                // Older file managers can pass a file URI. Exclude private app storage.
+                File file = new File(uri.getPath()).getCanonicalFile();
+                String shared = Environment.getExternalStorageDirectory().getCanonicalPath() + File.separator;
+                if (!file.getPath().startsWith(shared) || file.getPath().startsWith(shared + "Android/")
+                        || !file.isFile()) throw new IOException("Not a shared file");
+                name = file.getName();
+                stream = new FileInputStream(file);
+            }
+            if (stream == null) throw new IOException("Unavailable PDF");
+            headers.put("X-Pliego-Name", Uri.encode(name));
+            return new WebResourceResponse("application/pdf", null, 200, "OK", headers, stream);
+        } catch (IOException | RuntimeException e) {
+            return new WebResourceResponse("text/plain", "UTF-8", 403, "Unavailable", headers, null);
+        }
     }
 
     private static String mime(String path) {
@@ -123,6 +192,7 @@ public final class MainActivity extends Activity {
             if ("https".equals(uri.getScheme()) && HOST.equals(uri.getAuthority())
                     && "GET".equals(request.getMethod()) && path != null
                     && path.matches("/[a-zA-Z0-9_./+@% -]*") && !path.contains("..") && !path.contains("//")) {
+                if ("/incoming.pdf".equals(path)) return takePdf();
                 String name = "/".equals(path) ? "index.html" : path.substring(1);
                 try {
                     InputStream bytes = getAssets().open(name);

@@ -146,8 +146,9 @@ function App() {
     [right, setRight] = useState(innerWidth > 860)
   const [menu, setMenu] = useState(''),
     [modal, setModal] = useState<Modal>()
-  const [busy, setBusy] = useState('Abriendo documento…'),
+  const [busy, setBusy] = useState(import.meta.env.MODE === 'android' ? '' : 'Abriendo documento…'),
     [toast, setToast] = useState('')
+  const [incomingPdf, setIncomingPdf] = useState(import.meta.env.MODE === 'android')
   const [dirty, setDirty] = useState(false),
     [dragging, setDragging] = useState(false)
   const [zoom, setZoom] = useState<number | 'auto' | 'page' | 'width'>('auto')
@@ -544,6 +545,28 @@ function App() {
       setModal('discard')
     } else load(src)
   }
+  async function openIncomingPdf() {
+    setIncomingPdf(false)
+    setBusy('Leyendo el PDF de Android…')
+    let pdf: File
+    try {
+      const response = await fetch('/incoming.pdf', { cache: 'no-store' })
+      if (response.status === 204) return
+      if (!response.ok) throw Error('PDF inaccesible')
+      const blob = await response.blob()
+      const name = decodeURIComponent(response.headers.get('X-Pliego-Name') || '')
+        .replace(/[\\/\x00-\x1f]/g, '-')
+        .trim() || 'Documento.pdf'
+      const pdfName = /\.pdf$/i.test(name) ? name : name + '.pdf'
+      pdf = new File([blob], pdfName, { type: 'application/pdf' })
+    } catch {
+      fail(new Error('Android no pudo leer el PDF. Descárgalo y ábrelo con el botón de carpeta de Pliego.'))
+      return
+    } finally {
+      setBusy('')
+    }
+    requestOpen(pdf)
+  }
   function chooseFormat(kind: ExportKind) {
     setMenu('')
     setEditing(false)
@@ -630,8 +653,16 @@ function App() {
             })
           ).blob()
       const name = basename(doc.name) + (asProject ? '.pliego' : ' - editado.pdf')
-      if (!(await save(blob, name))) return
+      const continueOpening = import.meta.env.MODE === 'android' && modal === 'discard' && asProject
+      if (!(await save(blob, name))) {
+        if (continueOpening) setModal('discard')
+        return
+      }
       setDirty(false)
+      if (continueOpening) {
+        await load(source.current)
+        return
+      }
       notify('Descarga preparada · ' + name)
     } catch (e) {
       fail(e)
@@ -841,8 +872,20 @@ function App() {
     setMenu('')
   }
   useEffect(() => {
-    load(new URLSearchParams(location.search).get('ejemplo') === 'estructura' ? 'structure' : 'demo')
+    if (import.meta.env.MODE !== 'android') {
+      load(new URLSearchParams(location.search).get('ejemplo') === 'estructura' ? 'structure' : 'demo')
+      return
+    }
+    const receivePdf = () => setIncomingPdf(true)
+    window.addEventListener('pliego-pdf', receivePdf)
+    return () => window.removeEventListener('pliego-pdf', receivePdf)
   }, [])
+  // Defer external opens until the current operation or confirmation finishes.
+  useEffect(() => {
+    if (import.meta.env.MODE !== 'android' || busy || modal || structure || tools) return
+    if (incomingPdf) openIncomingPdf()
+    else if (!doc) load('structure')
+  }, [busy, modal, structure, tools, incomingPdf, doc])
   useEffect(() => {
     const narrow = matchMedia('(max-width:860px)')
     const updatePanels = () => {
@@ -1147,7 +1190,7 @@ function App() {
           <header>
             <div className="brand">
               <img src={logo} alt="" />
-              <span>Pliego 3.2.1</span>
+              <span>Pliego {import.meta.env.MODE === 'android' ? '3.2.2' : '3.2.1'}</span>
             </div>
             <i className="separator" />
             <div className="popover filename">
@@ -1997,15 +2040,19 @@ function App() {
             {modal === 'discard' && (
               <>
                 <p>
-                  Hay cambios sin guardar. Al abrir otro documento se descartarán. Guarda un proyecto si
-                  quieres continuar después.
+                  Hay cambios sin guardar. Al abrir otro documento se descartarán.{' '}
+                  {doc?.protected
+                    ? 'Para conservarlos, pulsa Cancelar y exporta una copia del PDF protegido.'
+                    : 'Guarda un proyecto si quieres continuar después.'}
                 </p>
                 <div className="buttons">
                   {cancel}
                   <button onClick={() => load(source.current)}>Descartar y abrir</button>
-                  <button className="primary" onClick={() => download(true)}>
-                    Guardar proyecto
-                  </button>
+                  {!doc?.protected && (
+                    <button className="primary" onClick={() => download(true)}>
+                      Guardar proyecto
+                    </button>
+                  )}
                 </div>
               </>
             )}

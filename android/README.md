@@ -1,12 +1,18 @@
-# Pliego 3.2.1 para Android
+# Pliego 3.2.2 para Android
 
-[Descargar Pliego.apk para Android](https://github.com/jceronch1/editor-pdf/releases/download/v3.2.1-android/Pliego.apk) · [Ver la pantalla del editor](Pliego-Android.png)
+[Descargar Pliego.apk para Android](https://github.com/jceronch1/editor-pdf/releases/download/v3.2.2-android/Pliego.apk) · [Ver la pantalla del editor](Pliego-Android.png)
 
 ## Instalar y abrir
 
-1. Copia **Pliego.apk** al teléfono. Abre la aplicación **Archivos**, toca el APK y elige **Instalar**. Si Android lo solicita, autoriza la instalación desde esa aplicación de archivos. Puedes quitarle ese permiso al terminar.
-2. Abre **Pliego**. Verás un documento de ejemplo de cuatro páginas con texto, fotos, una tabla, un formulario y un escaneo. Toca la carpeta de la esquina superior derecha para elegir tu PDF o un proyecto.
-3. Usa el selector inferior para pasar de página. Separa dos dedos para acercar el documento. Toca el botón de cuatro cuadrados para ocultar o mostrar las herramientas.
+1. Abre **Pliego.apk** desde **Archivos** y pulsa **Actualizar** si ya tienes Pliego, o **Instalar** si es la primera vez. Si Android te lo pide, autoriza la instalación desde Archivos.
+2. Busca un PDF en **Descargas**. Tócalo o mantén pulsado el archivo y elige **Abrir con → Pliego**. Selecciona **Solo una vez** para probar o **Siempre** para usar Pliego de forma predeterminada.
+3. Si ya estás editando otro documento, Pliego te avisa cuando hay cambios pendientes. Pulsa **Cancelar** para continuar con tu edición o **Descartar y abrir** para cambiar de documento. Si el PDF que quieres abrir está protegido, escribe la contraseña cuando se solicite.
+
+<img src="Pliego-Abrir-con.png" width="270" alt="El selector Abrir con de Android ofrece Pliego al tocar un PDF">
+
+Si otra aplicación abre directamente los PDF, busca la opción **Abrir con** en el menú del archivo. También puedes quitar la preferencia anterior en **Ajustes → Aplicaciones → aplicación que abre los PDF → Abrir de forma predeterminada → Borrar valores predeterminados**. Los nombres pueden variar según el teléfono.
+
+Al iniciar Pliego desde su icono verás el ejemplo de cuatro páginas. Toca la carpeta de la esquina superior derecha para elegir un archivo. Usa el selector inferior para pasar de página, separa dos dedos para ampliar y toca los cuatro cuadrados para mostrar u ocultar las herramientas.
 
 El paquete ocupa 12,84 MB y admite la instalación desde Android 8.0. Mantén **Android System WebView** actualizado. Se probó en el emulador de Android 16. El rendimiento y el tamaño máximo de los archivos dependen de la memoria del dispositivo.
 
