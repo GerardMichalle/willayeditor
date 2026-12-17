@@ -150,6 +150,12 @@ export function Canvas({ p, session, scale, mode, selected, editing, select, cha
     }
   }
   function down(e: PE<HTMLDivElement>) {
+    if (e.pointerType === 'touch' && !e.isPrimary) {
+      drag.current = null
+      setDraft(undefined)
+      setMark(undefined)
+      return
+    }
     if (preview || e.button !== 0 || e.target === input.current) return
     const target = e.target as HTMLElement
     const id = target.closest<HTMLElement>('[data-id]')?.dataset.id

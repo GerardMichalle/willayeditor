@@ -89,6 +89,9 @@ type Props = {
   notify: (s: string) => void
 }
 type Pending = {
+  ollamaHost?: string
+  searchParts?: Segment[]
+  cloud: boolean
   pageIds: string[]
   provider: string
   model: string
@@ -100,6 +103,7 @@ type Pending = {
   target?: Target
   title: string
 }
+const android = import.meta.env.MODE === 'android'
 const msg = (e: unknown) => (e as Error).message
 const names: Record<string, string> = {
   anthropic: 'Claude · Anthropic',
@@ -125,6 +129,9 @@ export function Assistant({
 }: Props) {
   const [catalog, setCatalog] = useState<Catalog>(),
     [loading, setLoading] = useState(false)
+  const [hostInput, setHostInput] = useState('')
+  const ollamaHost = android ? hostInput.trim() || '127.0.0.1' : undefined
+  const lan = !!ollamaHost && ollamaHost !== '127.0.0.1' && ollamaHost !== 'localhost'
   const [provider, setProvider] = useState('ollama'),
     [models, setModels] = useState<Record<string, string>>({})
   const [keys, setKeys] = useState<Record<string, string>>({}),
@@ -154,6 +161,8 @@ export function Assistant({
   const choices = selected?.models || []
   const model = models[provider] ?? choices[0]?.id ?? ''
   const cloud = !isSearch && (provider !== 'ollama' || !!choices.find((m) => m.id === model)?.cloud)
+  const viaNetwork = lan && (isSearch || provider === 'ollama')
+  const review = cloud || viaNetwork
   const embed = embedding || catalog?.embeddings?.[0] || ''
   const available = !!(b?.kind === 'text' && b.text.trim())
   const [start, end] = fragment || [0, b?.text.length || 0]
@@ -208,7 +217,7 @@ export function Assistant({
     setLoading(true)
     setError('')
     try {
-      const data: Catalog = await (await api('ai/catalog', { key: session })).json()
+      const data: Catalog = await (await api('ai/catalog', { key: session, ollamaHost })).json()
       setCatalog(data)
       const ol = data.providers.find((p) => p.id === 'ollama')
       setModels((m) => ({
@@ -267,7 +276,7 @@ export function Assistant({
     abort.current = null
     setBusy(false)
   }
-  async function run(p: Pending, allowCloud = false) {
+  async function run(p: Pending, confirmed = false) {
     setPending(undefined)
     setBusy(true)
     setError('')
@@ -280,14 +289,22 @@ export function Assistant({
     try {
       if (p.task === 'semantic') {
         setHits([])
+        const texts = p.searchParts || parts
         const data = await (
           await api(
             'ai/search',
-            { key: session, model: embed, query: prompt.trim(), chunks: parts.map((x) => x.text) },
+            {
+              key: session,
+              model: p.model,
+              query: p.instruction,
+              chunks: texts.map((x) => x.text),
+              ollamaHost: p.ollamaHost,
+              allowLan: android ? confirmed : undefined,
+            },
             ctl.signal,
           )
         ).json()
-        if (!ctl.signal.aborted) setHits(data.hits.map((h: { index: number }) => parts[h.index]))
+        if (!ctl.signal.aborted) setHits(data.hits.map((h: { index: number }) => texts[h.index]))
       } else {
         const payload = {
           key: session,
@@ -297,7 +314,9 @@ export function Assistant({
           task: p.task,
           instruction: p.instruction,
           context: p.context,
-          allowCloud,
+          allowCloud: confirmed && p.cloud,
+          ollamaHost: p.ollamaHost,
+          allowLan: android ? confirmed : undefined,
         }
         const r = await (await api('ai/generate', payload, ctl.signal)).json()
         if (ctl.signal.aborted) return
@@ -361,8 +380,11 @@ export function Assistant({
         : undefined
     const consulted = scope === 'compare' ? [] : [...new Set(content.parts.map((p) => p.page))]
     const input: Pending = {
-      provider,
-      model: model.trim(),
+      provider: isSearch ? 'ollama' : provider,
+      model: isSearch ? embed : model.trim(),
+      ollamaHost: isSearch || provider === 'ollama' ? ollamaHost : undefined,
+      cloud,
+      searchParts: isSearch ? parts : undefined,
       task,
       title: action[1],
       context: content.context,
@@ -372,7 +394,7 @@ export function Assistant({
       target,
       instruction: (task === 'translate' ? 'Idioma de destino: ' + language + '. ' : '') + prompt.trim(),
     }
-    if (cloud) {
+    if (review) {
       setPending(input)
       scroll()
     } else run(input)
@@ -403,7 +425,7 @@ export function Assistant({
   ) : (
     <>
       <Monitor />
-      Local
+      {viaNetwork ? 'Red local' : 'Local'}
     </>
   )
   const connect = (
@@ -513,6 +535,41 @@ export function Assistant({
             </label>
             {provider === 'ollama' ? (
               <>
+                {android && (
+                  <label>
+                    IP de Ollama
+                    <input
+                      aria-label="IP de Ollama"
+                      placeholder="127.0.0.1"
+                      value={hostInput}
+                      disabled={loading}
+                      autoComplete="off"
+                      spellCheck={false}
+                      maxLength={15}
+                      onChange={(e) => {
+                        setHostInput(e.target.value)
+                        setError('')
+                        setModels((m) => ({ ...m, ollama: '' }))
+                        setEmbedding('')
+                        setCatalog(
+                          (current) =>
+                            current && {
+                              ...current,
+                              embeddings: [],
+                              ollamaError: 'Pulsa Actualizar modelos para conectar.',
+                              providers: current.providers.map((p) =>
+                                p.id === 'ollama' ? { ...p, models: [] } : p,
+                              ),
+                            },
+                        )
+                      }}
+                    />
+                    <small>
+                      Deja el campo vacío para usar este teléfono o escribe la IP privada del equipo en tu
+                      red. Ollama debe aceptar conexiones en el puerto 11434.
+                    </small>
+                  </label>
+                )}
                 <label>
                   Modelo de conversación
                   <select
@@ -521,7 +578,7 @@ export function Assistant({
                     onChange={(e) => setModels({ ...models, ollama: e.target.value })}
                   >
                     {!model && <option value="">Seleccionar modelo</option>}
-                    <optgroup label="En este equipo">
+                    <optgroup label={lan ? 'Equipo de la red local' : 'En este equipo'}>
                       {choices
                         .filter((m) => !m.cloud)
                         .map((m) => (
@@ -551,7 +608,7 @@ export function Assistant({
                 )}
                 <button className="outline refresh" disabled={loading} onClick={refresh}>
                   <RefreshCw className={loading ? 'spin' : ''} />
-                  Volver a detectar
+                  {android ? 'Actualizar modelos' : 'Volver a detectar'}
                 </button>
               </>
             ) : (
@@ -584,8 +641,13 @@ export function Assistant({
                   />
                 </label>
                 <small>
-                  La clave que escribas se usa solo en esta sesión del documento. También se admite la
-                  variable <b>{selected?.env}</b>.
+                  La clave que escribas se usa solo en esta sesión del documento.
+                  {!android && (
+                    <>
+                      {' '}
+                      También se admite la variable <b>{selected?.env}</b>.
+                    </>
+                  )}
                 </small>
                 {keys[provider] && (
                   <button className="inlineAction" onClick={() => setKeys({ ...keys, [provider]: '' })}>
@@ -595,7 +657,7 @@ export function Assistant({
               </>
             )}
             <label>
-              Búsqueda semántica local
+              {lan ? 'Búsqueda semántica en la red local' : 'Búsqueda semántica local'}
               <select
                 aria-label="Modelo de búsqueda semántica"
                 value={embed}
@@ -627,21 +689,27 @@ export function Assistant({
           <div className="remoteCheck">
             <h3>
               <Cloud />
-              Confirmar envío a la nube
+              {pending.cloud ? 'Confirmar envío a la nube' : 'Confirmar envío por la red local'}
             </h3>
             <p>
               Proveedor: <b>{names[pending.provider]}</b>
               <br />
               Modelo: <b>{pending.model}</b>
             </p>
+            {viaNetwork && (
+              <p>
+                Se enviará el texto por HTTP sin cifrar a <b>{pending.ollamaHost}:11434</b>. Usa una red de
+                confianza.
+              </p>
+            )}
             <p>
               Se compartirán la instrucción de {pending.title.toLowerCase()} y estos textos. Revisa que tengas
-              permiso para enviarlos. Puede haber costes de API.
+              permiso para enviarlos. {pending.cloud && 'Puede haber costes de API.'}
             </p>
             <pre>
               {pending.instruction}
               {'\n\n'}
-              {pending.context}
+              {pending.searchParts?.map((p) => p.text).join('\n\n') ?? pending.context}
             </pre>
             <div className="buttons">
               <button className="outline" onClick={() => setPending(undefined)}>
@@ -920,7 +988,7 @@ export function Assistant({
               <button className="reviewSource" onClick={() => setShowText(!showText)}>
                 <Eye />
                 {isSearch
-                  ? parts.length + ' fragmentos locales'
+                  ? parts.length + (viaNetwork ? ' fragmentos' : ' fragmentos locales')
                   : content.context.length.toLocaleString('es-CO') + ' caracteres'}
                 <ChevronDown />
               </button>
@@ -939,8 +1007,9 @@ export function Assistant({
                 )}
               {isSearch && (
                 <small>
-                  Busca conceptos con Ollama aunque se expresen con otras palabras. Solo se usa el modelo
-                  local de embeddings.
+                  {viaNetwork
+                    ? 'Ollama buscará en los fragmentos que envíes al equipo de la red local.'
+                    : 'Busca conceptos con Ollama aunque se expresen con otras palabras. Solo se usa el modelo local de embeddings.'}
                 </small>
               )}
             </div>
@@ -968,14 +1037,20 @@ export function Assistant({
             <button
               className="primary"
               disabled={loading}
-              title={cloud ? 'Revisar envío' : 'Ejecutar consulta'}
+              title={review ? 'Revisar envío' : 'Ejecutar consulta'}
               onClick={submit}
             >
-              {cloud ? 'Revisar' : task === 'ask' ? 'Preguntar' : isSearch ? 'Buscar' : action[1]}
+              {review ? 'Revisar' : task === 'ask' ? 'Preguntar' : isSearch ? 'Buscar' : action[1]}
               <ArrowUp />
             </button>
           </div>
-          <small>{cloud ? 'Solicitud remota con confirmación' : 'Procesamiento local con Ollama'}</small>
+          <small>
+            {cloud
+              ? 'Solicitud remota con confirmación'
+              : viaNetwork
+                ? 'Ollama en ' + ollamaHost + ':11434'
+                : 'Procesamiento local con Ollama'}
+          </small>
         </div>
       )}
     </aside>

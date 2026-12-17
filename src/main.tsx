@@ -591,7 +591,7 @@ function App() {
       const blob = await result.blob()
       const ext = blob.type.includes('zip') ? 'zip' : format
       const name = basename(doc.name) + '.' + ext
-      save(blob, name)
+      if (!(await save(blob, name))) return
       notify('Exportado · ' + name)
     } catch (err) {
       setError(message(err))
@@ -630,7 +630,7 @@ function App() {
             })
           ).blob()
       const name = basename(doc.name) + (asProject ? '.pliego' : ' - editado.pdf')
-      save(blob, name)
+      if (!(await save(blob, name))) return
       setDirty(false)
       notify('Descarga preparada · ' + name)
     } catch (e) {
@@ -864,6 +864,7 @@ function App() {
     if (unused.length) api('close', { keys: unused }).catch(() => {})
   }, [state, doc])
   useEffect(() => {
+    if (import.meta.env.MODE === 'android') return
     const id = setInterval(() => api('ping', { keys: [...sessions.current] }).catch(() => {}), 30000)
     const end = (e: PageTransitionEvent) => {
       if (!e.persisted)
@@ -883,10 +884,75 @@ function App() {
   useLayoutEffect(() => {
     const el = surface.current
     if (!el) return
-    const ob = new ResizeObserver(() => setSize({ w: el.clientWidth, h: el.clientHeight }))
+    const ob = new ResizeObserver(() => {
+      setSize({ w: el.clientWidth, h: el.clientHeight })
+      if (import.meta.env.MODE === 'android') {
+        const field = el.querySelector('textarea:focus')
+        field?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+      }
+    })
     ob.observe(el)
     return () => ob.disconnect()
   }, [!!doc])
+  // Preview the pinch with the current bitmap and render only once on release.
+  useEffect(() => {
+    const el = surface.current
+    if (!el || import.meta.env.MODE !== 'android') return
+    const frame = el.querySelector<HTMLElement>('.sheetFrame')
+    if (!frame) return
+    let start = 0,
+      ratio = 1,
+      x = 0,
+      y = 0,
+      left = 0,
+      top = 0
+    const distance = ([a, b]: TouchList) => Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY)
+    function begin(e: TouchEvent) {
+      if (e.touches.length !== 2) return
+      e.preventDefault()
+      const [a, b] = e.touches,
+        box = frame!.getBoundingClientRect()
+      start = distance(e.touches)
+      ratio = 1
+      left = (a.clientX + b.clientX) / 2
+      top = (a.clientY + b.clientY) / 2
+      x = left - box.left
+      y = top - box.top
+      frame!.style.transformOrigin = x + 'px ' + y + 'px'
+    }
+    function move(e: TouchEvent) {
+      if (!start || e.touches.length !== 2) return
+      e.preventDefault()
+      ratio = clamp((percent * distance(e.touches)) / start, 10, 400) / percent
+      frame!.style.transform = 'scale(' + ratio + ')'
+    }
+    function reset() {
+      start = 0
+      frame!.style.transform = ''
+      frame!.style.transformOrigin = ''
+    }
+    function finish() {
+      if (!start) return
+      reset()
+      if (Math.abs(1 - ratio) < 0.02) return
+      setZoom(Math.round(percent * ratio))
+      requestAnimationFrame(() => {
+        const box = frame!.getBoundingClientRect()
+        el!.scrollBy(box.left + x * ratio - left, box.top + y * ratio - top)
+      })
+    }
+    el.addEventListener('touchstart', begin, { passive: false })
+    el.addEventListener('touchmove', move, { passive: false })
+    el.addEventListener('touchend', finish)
+    el.addEventListener('touchcancel', reset)
+    return () => {
+      reset()
+      el.removeEventListener('touchstart', begin)
+      el.removeEventListener('touchmove', move)
+      el.removeEventListener('touchend', finish)
+      el.removeEventListener('touchcancel', reset)
+    }
+  }, [p?.uid, percent])
   useEffect(() => {
     surface.current?.scrollTo(0, 0)
     document.querySelector('.pageItem.current')?.scrollIntoView({ block: 'nearest' })

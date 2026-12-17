@@ -524,6 +524,27 @@ aside {
 .object.mark {
   z-index: 2;
 }
+.android .mode-edit .object:not(.selected) {
+  touch-action: pan-x pan-y;
+}
+.android .mode-text, .android .mode-mark {
+  touch-action: none;
+}
+.android .handle::after {
+  content: '';
+  position: absolute;
+  inset: calc(-7px * var(--inv));
+}
+@media (max-height: 520px) {
+  .android .documentBar {
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+  }
+  .android .documentBar button {
+    flex: 0 0 auto;
+  }
+}
 .object.image {
   z-index: 2;
 }

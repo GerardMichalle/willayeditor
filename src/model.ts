@@ -264,6 +264,11 @@ export class ApiError extends Error {
   }
 }
 export async function api(path: string, payload: object, signal?: AbortSignal) {
+  if (import.meta.env.MODE === 'android') {
+    const { request } = await import('./mobile/backend')
+    signal?.throwIfAborted()
+    return request(path, payload, signal)
+  }
   const multi = payload instanceof FormData
   const res = await fetch('/api/' + path, {
     method: 'POST',
@@ -277,7 +282,8 @@ export async function api(path: string, payload: object, signal?: AbortSignal) {
   }
   return res
 }
-export function save(blob: Blob, name: string) {
+export async function save(blob: Blob, name: string) {
+  if (import.meta.env.MODE === 'android' && window.pliegoSave) return window.pliegoSave(blob, name)
   const anchor = document.createElement('a')
   anchor.href = URL.createObjectURL(blob)
   anchor.download = name
@@ -285,6 +291,7 @@ export function save(blob: Blob, name: string) {
   anchor.click()
   anchor.remove()
   setTimeout(() => URL.revokeObjectURL(anchor.href), 30000)
+  return true
 }
 
 export type Source = 'blank' | 'demo' | 'structure' | File

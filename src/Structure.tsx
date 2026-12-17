@@ -647,7 +647,7 @@ export function Structure({ pages, index, doc, close, onApply, scan }: Props) {
                         ' pág ' +
                         (n + 1) +
                         '.csv',
-                    )
+                    ).catch((e) => setError(e.message))
                   }
                 >
                   <Download />

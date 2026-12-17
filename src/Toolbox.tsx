@@ -143,7 +143,7 @@ export function Toolbox({ doc, pages, current, close, discuss, go, action, commi
     setBusy(true)
     try {
       if (action === 'txt') {
-        textFile(text)
+        if (!(await textFile(text))) return
         setDone('Texto preparado para descargar.')
         return
       }
@@ -196,7 +196,7 @@ export function Toolbox({ doc, pages, current, close, discuss, go, action, commi
         return
       }
       const blob = await res.blob()
-      save(blob, name + '.pdf')
+      if (!(await save(blob, name + '.pdf'))) return
       const previous = Number(res.headers.get('X-Original-Size'))
       setDone(
         action === 'compress'
@@ -291,7 +291,10 @@ export function Toolbox({ doc, pages, current, close, discuss, go, action, commi
               </button>
               {!!diffText && (
                 <>
-                  <button className="outline" onClick={() => textFile(diffText)}>
+                  <button
+                    className="outline"
+                    onClick={() => textFile(diffText).catch((e) => setError(e.message))}
+                  >
                     Guardar TXT
                   </button>
                   <button className="primary" onClick={() => discuss(diffText)}>
