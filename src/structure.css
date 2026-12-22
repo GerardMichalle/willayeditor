@@ -1,5 +1,5 @@
 .tools .structureLaunch {
-  color: #215be0;
+  color: var(--color-brand);
 }
 @media (min-width: 1121px) and (max-width: 1390px) {
   .history {
@@ -33,14 +33,14 @@
   }
 }
 .structureShade {
-  background: #13223f66;
+  background: rgb(10 10 14 / 0.4);
 }
 .structure {
   width: min(1230px, 96vw);
   height: min(940px, 94dvh);
-  background: white;
+  background: var(--color-paper);
   border-radius: 16px;
-  box-shadow: 0 20px 70px #12223942;
+  box-shadow: 0 20px 70px rgb(0 0 0 / 0.26);
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -65,7 +65,7 @@
 .structHead {
   padding: 12px 18px 12px 24px;
   justify-content: space-between;
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--color-line);
 }
 .structHead strong {
   font-size: 16px;
@@ -73,26 +73,26 @@
   letter-spacing: -0.4px;
 }
 .structHead strong svg {
-  color: var(--blue);
+  color: var(--color-brand-text);
 }
 .structHead > button {
-  color: #5a6781;
+  color: var(--color-muted);
 }
 .structTabs {
   padding: 4px;
   gap: 3px;
-  background: #f0f3f8;
+  background: var(--color-hover);
   border-radius: 10px;
 }
 .structTabs button {
   height: 34px;
   padding: 0 15px;
-  color: #4b5973;
+  color: var(--color-muted);
 }
 .structTabs button[aria-pressed='true'] {
-  background: white;
-  box-shadow: 0 1px 5px #2433521c;
-  color: #1a58e1;
+  background: var(--color-paper);
+  box-shadow: 0 1px 5px rgb(0 0 0 / 0.11);
+  color: var(--color-brand-text);
 }
 .structHead svg,
 .structNav svg,
@@ -116,15 +116,15 @@
   min-width: 0;
 }
 .structView {
-  background: #e9edf4;
-  border-right: 1px solid var(--line);
+  background: var(--color-active);
+  border-right: 1px solid var(--color-line);
 }
 .structNav {
   padding: 6px 15px;
-  background: #f8fafe;
-  color: #435269;
+  background: var(--color-canvas);
+  color: var(--color-ink-2);
   gap: 3px;
-  border-bottom: 1px solid #dce2ec;
+  border-bottom: 1px solid var(--color-line-2);
 }
 .structNav select {
   font-size: 12px;
@@ -144,25 +144,25 @@
 }
 .structSheet {
   position: relative;
-  background: white;
+  background: var(--color-page);
   box-shadow:
-    0 3px 14px #12223915,
-    0 0 0 1px #d5dbe7;
+    0 3px 14px rgb(0 0 0 / 0.08),
+    0 0 0 1px var(--color-line-2);
   margin: auto;
 }
 .structure .hotspot {
   position: absolute;
-  border: 1px solid #3974fc66;
-  background: #5a8dff0d;
+  border: 1px solid color-mix(in srgb, var(--color-sel) 40%, transparent);
+  background: color-mix(in srgb, var(--color-sel) 5%, transparent);
   border-radius: 2px;
   padding: 0;
   min-width: 0;
 }
 .structure .hotspot:hover,
 .structure .hotspot.active {
-  background: #5683fa21;
-  outline: 1.5px solid #2260ef;
-  border-color: #2260ef;
+  background: color-mix(in srgb, var(--color-sel) 13%, transparent);
+  outline: 1.5px solid var(--color-sel);
+  border-color: var(--color-sel);
   z-index: 3;
 }
 .structure .hotspot b {
@@ -170,15 +170,15 @@
   left: 0;
   top: 0;
   transform: translate(-70%, -38%);
-  background: #245ee6;
-  color: white;
+  background: var(--color-sel);
+  color: var(--color-on-solid);
   font-size: 10px;
   line-height: 18px;
   min-width: 18px;
   border-radius: 6px;
   text-align: center;
   padding-inline: 3px;
-  box-shadow: 0 0 0 1px #fff;
+  box-shadow: 0 0 0 1px var(--color-paper);
 }
 .structSheet.drawing {
   cursor: crosshair;
@@ -190,22 +190,22 @@
 .drawBox {
   position: absolute;
   pointer-events: none;
-  border: 1.5px dashed #195bf4;
-  background: #205ff426;
+  border: 1.5px dashed var(--color-sel);
+  background: color-mix(in srgb, var(--color-sel) 15%, transparent);
 }
 .drawHint {
   position: absolute;
   bottom: 16px;
-  background: #1e3256;
-  color: white;
+  background: var(--color-solid);
+  color: var(--color-on-solid);
   align-self: center;
-  border-radius: 8px;
+  border-radius: 10px;
   padding: 9px 15px;
   font-size: 12px;
   pointer-events: none;
 }
 .structPane {
-  background: white;
+  background: var(--color-paper);
 }
 .structBody {
   flex: 1;
@@ -226,8 +226,8 @@
 }
 .structure h3 span {
   font-size: 11px;
-  color: #2956bc;
-  background: #ebf1ff;
+  color: var(--color-brand-text);
+  background: var(--color-brand-soft);
   padding: 4px 8px;
   border-radius: 6px;
   font-weight: 600;
@@ -236,7 +236,7 @@
 .structure p,
 .structure small {
   line-height: 1.55;
-  color: #5b6a80;
+  color: var(--color-muted);
   display: block;
   user-select: text;
 }
@@ -264,35 +264,35 @@
   padding: 0 10px;
 }
 .structBody button.outline[aria-pressed='true'] {
-  border-color: #b1caff;
-  background: #edf4ff;
-  color: #2056b2;
+  border-color: var(--color-brand-line);
+  background: var(--color-brand-soft);
+  color: var(--color-brand-text);
 }
 .structBody input:not([type='range'], [type='radio'], [type='checkbox']),
 .structBody select,
 .structBody textarea {
   display: block;
-  background: #fff;
-  border: 1px solid #d3dce9;
+  background: var(--color-paper);
+  border: 1px solid var(--color-line-2);
   min-height: 35px;
   padding: 7px 10px;
   width: 100%;
-  border-radius: 7px;
+  border-radius: 10px;
   font-weight: 400;
-  color: #25344e;
+  color: var(--color-ink);
   line-height: 1.5;
 }
 .structBody textarea {
   resize: vertical;
 }
 .structBody :is(input, select, textarea):focus {
-  border-color: #4376ed !important;
-  box-shadow: 0 0 0 2px #3970ef23;
+  border-color: var(--color-brand) !important;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-brand) 14%, transparent);
 }
 .structSave {
   padding: 14px 21px;
-  box-shadow: 0 -4px 14px #17275308;
-  border-top: 1px solid var(--line);
+  box-shadow: 0 -4px 14px rgb(0 0 0 / 0.03);
+  border-top: 1px solid var(--color-line);
 }
 .structSave .structRow {
   justify-content: space-between;
@@ -302,12 +302,12 @@
   margin: 0 0 12px;
   display: flex;
   gap: 6px;
-  background: #fff6e5;
-  color: #814907;
+  background: var(--color-warn-soft);
+  color: var(--color-warn-text);
   font-size: 12px;
   line-height: 1.5;
   padding: 9px;
-  border-radius: 7px;
+  border-radius: 10px;
 }
 .structure .noteAmber {
   margin-top: 14px;
@@ -323,13 +323,13 @@
   width: 32px;
   height: 32px;
   margin: 10px;
-  color: var(--blue);
+  color: var(--color-brand-text);
 }
 .flowOrders {
   margin-top: 14px;
   overflow: auto;
   max-height: 32vh;
-  border: 1px solid var(--line);
+  border: 1px solid var(--color-line);
   border-radius: 10px;
 }
 .flowOrders > div,
@@ -338,15 +338,15 @@
   align-items: center;
   gap: 3px;
   padding: 3px;
-  color: #556580;
+  color: var(--color-muted);
 }
 .flowOrders > div + div {
-  border-top: 1px solid #eef0f5;
+  border-top: 1px solid var(--color-line);
 }
 .flowOrders .picked,
 .flowOrders .picked button {
-  background: #eef3ff;
-  color: #225ce9;
+  background: var(--color-brand-soft);
+  color: var(--color-brand);
 }
 .flowOrders > div .pickRow {
   flex: 1;
@@ -356,15 +356,15 @@
   gap: 9px;
   padding-left: 7px;
   font-size: 12px;
-  color: #283a54;
+  color: var(--color-ink-2);
 }
 .pickRow b {
   min-width: 22px;
   display: grid;
   place-items: center;
-  background: #eef3ff;
+  background: var(--color-brand-soft);
   border-radius: 6px;
-  color: #285bce;
+  color: var(--color-brand-text);
   height: 21px;
   font-size: 11px;
   font-weight: 550;
@@ -380,8 +380,8 @@
   margin: 14px 0;
 }
 .chain button {
-  background: #eef3ff;
-  color: #2958c1;
+  background: var(--color-brand-soft);
+  color: var(--color-brand-text);
   height: 26px;
   font-size: 12px;
 }
@@ -397,13 +397,13 @@
 }
 .sizeFlow input,
 .tick input {
-  accent-color: var(--blue);
+  accent-color: var(--color-brand-text);
 }
 .gridScroll {
   margin: 15px 0;
   overflow: auto;
-  border-radius: 8px;
-  border: 1px solid #d6deea;
+  border-radius: 10px;
+  border: 1px solid var(--color-line-2);
   max-height: 38vh;
 }
 .gridData {
@@ -412,14 +412,14 @@
 }
 .gridData th,
 .gridData td {
-  border: 1px solid var(--line);
+  border: 1px solid var(--color-line);
   padding: 0;
 }
 .gridData th {
   font-size: 11px;
-  color: #71809b;
+  color: var(--color-ink-3);
   font-weight: 500;
-  background: #f2f5fa;
+  background: var(--color-hover);
   min-width: 28px;
 }
 .structBody .gridData td input:not([type]) {
@@ -431,28 +431,28 @@
   background: transparent;
 }
 .gridData tr:first-child td {
-  background: #f2f5fa;
+  background: var(--color-hover);
 }
 .structBody .gridData tr:first-child td input:not([type]) {
   font-weight: 650;
 }
 .gridData td.modified {
-  background: #e1f6ee;
+  background: var(--color-ok-soft);
 }
 .gridData td.chosen {
-  outline: 2px solid var(--blue);
+  outline: 2px solid var(--color-brand);
   outline-offset: -2px;
 }
 .gridData td input:read-only {
-  color: #727c91 !important;
-  background: #eee !important;
+  color: var(--color-muted) !important;
+  background: var(--color-active) !important;
 }
 .selectedCell {
   margin: 10px 0 16px;
 }
 .manualGrid {
   margin-top: 20px;
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--color-line);
 }
 .manualGrid .structRow {
   margin: 12px auto;
@@ -466,7 +466,7 @@
 .formEntry > label:first-child {
   font-size: 12px;
   font-weight: 600;
-  color: #43526b;
+  color: var(--color-ink-2);
 }
 .structBody .manualGrid label input,
 .selectedCell textarea {
@@ -483,22 +483,22 @@
   overflow-wrap: anywhere;
 }
 .formEntry.current > label:first-child {
-  color: var(--blue);
+  color: var(--color-brand-text);
 }
 .formEntry em {
   font-size: 10px;
-  background: #eef2fa;
+  background: var(--color-hover);
   border-radius: 4px;
-  color: #566783;
+  color: var(--color-muted);
   font-weight: 500;
   font-style: normal;
   padding: 3px 5px;
 }
 .newField {
-  background: #f6f9ff;
+  background: var(--color-brand-faint);
   padding: 14px;
-  border: 1px solid #e2eaf8;
-  border-radius: 9px;
+  border: 1px solid var(--color-brand-soft);
+  border-radius: 10px;
   margin-top: 15px;
 }
 .newField .structRow input:not([type]) {
@@ -529,13 +529,13 @@
   inset: 0;
   display: grid;
   place-items: center;
-  background: #1a2f4c4d;
+  background: rgb(10 10 14 / 0.3);
   z-index: 20;
 }
 .structConfirm > div {
   border-radius: 14px;
   padding: 24px;
-  background: #fff;
+  background: var(--color-paper);
 }
 @media (max-width: 780px) {
   .structHead {
@@ -572,7 +572,7 @@
     display: none;
   }
   .structView {
-    border-bottom: 1px solid #dae0ea;
+    border-bottom: 1px solid var(--color-line-2);
   }
   .structSave button {
     font-size: 11.5px;

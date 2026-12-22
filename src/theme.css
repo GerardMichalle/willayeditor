@@ -1,0 +1,144 @@
+/*
+  Tokens de diseño de Pliego. Los nombres (--color-brand, --color-ink, --color-line…) son los mismos del sistema Willay,
+  así que esta paleta se puede pegar tal cual en su index.css. Todo el color de la interfaz sale de aquí:
+  en los demás CSS no debe quedar ningún color escrito a mano (salvo el resaltador amarillo del documento).
+
+  El modo oscuro se activa con la clase "dark" en <html> (ver theme.ts). La hoja del PDF NO se oscurece: sigue blanca
+  (--color-page) y lo que se dibuja encima (selección, tiradores) usa el azul fijo --color-sel.
+*/
+:root {
+  color-scheme: light;
+
+  /* Marca (el rojo de Willay) */
+  --color-brand: #e02d2d;
+  --color-brand-strong: #c51f1f;
+  --color-brand-soft: #fdebeb;
+  --color-brand-faint: #fef6f6;
+  --color-brand-line: #f5b8b8;
+  --color-brand-text: #c51f1f; /* rojo para texto e iconos sobre fondo claro o suave: contraste 5:1 */
+
+  /* Tinta y líneas */
+  --color-ink: #17181a;
+  --color-ink-2: #55575c;
+  --color-muted: #6b6d74;
+  --color-ink-3: #9a9ca3;
+  --color-line: #e9eaec;
+  --color-line-2: #d9dadd;
+
+  /* Superficies */
+  --color-paper: #ffffff; /* paneles y barras */
+  --color-canvas: #fafafb; /* fondos sutiles dentro de un panel */
+  --color-hover: #f3f3f5;
+  --color-active: #eaebed;
+  --color-sunken: #eff0f2; /* el escritorio donde descansa la hoja */
+  --color-solid: #17181a; /* avisos y pistas oscuras (siempre con texto blanco) */
+  --color-on-solid: #ffffff;
+  --color-page: #ffffff; /* la hoja del PDF: blanca en ambos temas */
+
+  /* Estados (con su versión suave y una de texto con buen contraste) */
+  --color-ok: #1f9d55;
+  --color-ok-soft: #e8f6ee;
+  --color-ok-text: #16793f;
+  --color-warn: #c97a10;
+  --color-warn-soft: #fbf1e2;
+  --color-warn-text: #94560a;
+  --color-bad: #d33030;
+  --color-bad-soft: #fdecec;
+  --color-bad-text: #b42323;
+  --color-bad-line: #f5c2c2;
+  --color-info: #2563eb;
+  --color-info-soft: #eaf1fe;
+
+  /* Asistente de IA (conserva su propio acento violeta) */
+  --color-ai: #e96839;
+  --color-ai-strong: #d4561f;
+  --color-ai-soft: #fff1e3;
+  --color-ai-line: #ffd3b3;
+  --color-ai-text: #b84a1c;
+
+  /* Sobre el documento: igual en claro y oscuro porque la hoja no cambia */
+  --color-sel: #2563eb;
+  --color-sel-soft: #eaf1fe;
+
+  --font-sans: 'Inter Variable', 'Inter', 'Segoe UI', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
+
+  --radius-control: 10px;
+  --radius-card: 14px;
+}
+
+:root.dark {
+  color-scheme: dark;
+
+  --color-brand: #e02d2d;
+  --color-brand-strong: #c51f1f;
+  --color-brand-soft: #3b1516;
+  --color-brand-faint: #2a1012;
+  --color-brand-line: #6b2a2c;
+  --color-brand-text: #f58a8a;
+
+  --color-ink: #f1f1f2;
+  --color-ink-2: #b4b6bc;
+  --color-muted: #9a9ca3;
+  --color-ink-3: #7b7d84;
+  --color-line: #26272b;
+  --color-line-2: #35373c;
+
+  --color-paper: #1a1b1e;
+  --color-canvas: #101113;
+  --color-hover: #222327;
+  --color-active: #2b2c31;
+  --color-sunken: #101113;
+  --color-solid: #2e3036;
+
+  --color-ok: #3fcb7e;
+  --color-ok-soft: #10291b;
+  --color-ok-text: #5bd992;
+  --color-warn: #e0a044;
+  --color-warn-soft: #2e2310;
+  --color-warn-text: #e8b567;
+  --color-bad: #f26d6d;
+  --color-bad-soft: #331515;
+  --color-bad-text: #f58a8a;
+  --color-bad-line: #5a2626;
+  --color-info: #6fa8f5;
+  --color-info-soft: #14213a;
+
+  --color-ai: #f0803c;
+  --color-ai-strong: #e96839;
+  --color-ai-soft: #36231a;
+  --color-ai-line: #5e3a26;
+  --color-ai-text: #ffa86e;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--color-brand) 28%, transparent);
+}
+
+/* Etiqueta pequeña en mayúsculas con la tipografía monoespaciada de Willay */
+.label-mono {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--color-ink-3);
+}
+
+/* Al cambiar de tema nada se desvanece por su cuenta: la pantalla entera hace un solo fundido (ver theme.ts) */
+html.cambiando-tema,
+html.cambiando-tema *,
+html.cambiando-tema *::before,
+html.cambiando-tema *::after {
+  transition: none !important;
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.2s;
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: 0.01ms;
+  }
+}

@@ -1,6 +1,6 @@
-# Pliego 3.2.1 · Editor de PDF para Windows
+# Editor 1.1.0 · Editor de PDF para Windows
 
-Para preparar Pliego en Windows, sigue los [pasos de inicio](../README.md#cómo-abrir-pliego-en-windows). Si compilaste el ejecutable, abre `dist/Pliego 3.2.1.exe` con doble clic. El programa abre una pestaña del navegador predeterminado. La edición, el reconocimiento y las herramientas de PDF funcionan en tu equipo sin conexión. El ejecutable incluye el motor PDF y los datos de reconocimiento en español e inglés. Para la IA local necesitas Ollama y modelos ya descargados. Las conexiones a la nube son opcionales.
+Para preparar el editor en Windows, sigue los [pasos de inicio](../README.md#cómo-abrir-el-editor-en-windows). Si compilaste el ejecutable, abre `dist/Editor 1.1.0.exe` con doble clic. El programa abre una pestaña del navegador predeterminado. La edición, el reconocimiento y las herramientas de PDF funcionan en tu equipo sin conexión. El ejecutable incluye el motor PDF y los datos de reconocimiento en español e inglés. Para la IA local necesitas Ollama y modelos ya descargados. Las conexiones a la nube son opcionales.
 
 ## Trabajar en el mismo PDF
 
@@ -30,7 +30,7 @@ Abre la **flecha junto a Exportar PDF** y elige el formato. En **Páginas** ver�
 | Texto (.txt) | Texto UTF-8 por páginas. Las columnas de tablas se separan con tabulaciones. Se indica si alguna página no tiene texto reconocido. Las imágenes no se incluyen en texto plano. |
 | PNG o JPG | Una imagen por página a 96, 150 o 300 ppp. Si hay varias páginas recibirás un ZIP con archivos numerados. Los planos de gran tamaño se ajustan al límite de 32 megapíxeles por imagen y 10.000 píxeles por lado. |
 
-Para las exportaciones de texto editable, Pliego intenta reconocer localmente los escaneos en español e inglés. Comprueba las palabras, sobre todo en fotos y tablas. En páginas mixtas con imágenes pequeñas usa **OCR** antes de exportar si quieres recuperar su texto. Si el PDF está protegido y tienes permiso de copia, recuerda que las exportaciones a otros formatos quedan sin contraseña.
+Para las exportaciones de texto editable, el editor intenta reconocer localmente los escaneos en español e inglés. Comprueba las palabras, sobre todo en fotos y tablas. En páginas mixtas con imágenes pequeñas usa **OCR** antes de exportar si quieres recuperar su texto. Si el PDF está protegido y tienes permiso de copia, recuerda que las exportaciones a otros formatos quedan sin contraseña.
 
 ![Formato de Word y selector de páginas](../capturas/Exportar.png)
 
@@ -98,7 +98,7 @@ Elige el proveedor, comprueba el identificador del modelo disponible en tu cuent
 | DeepSeek | `DEEPSEEK_API_KEY` |
 | OpenRouter | `OPENROUTER_API_KEY` |
 
-Pliego mantiene las claves introducidas en memoria mientras está abierto ese documento. Usa **Borrar clave de sesión** para retirarlas antes. Ni las claves ni el historial se incluyen en los proyectos. Antes de cada consulta remota se muestran el destino y el texto. Al confirmar se envían las instrucciones y el texto seleccionado para la tarea. El archivo PDF y las imágenes se quedan en el equipo. El uso puede generar costes. **Dejar de esperar** interrumpe la espera en la interfaz, sin garantía de cancelación en el proveedor.
+El editor mantiene las claves introducidas en memoria mientras está abierto ese documento. Usa **Borrar clave de sesión** para retirarlas antes. Ni las claves ni el historial se incluyen en los proyectos. Antes de cada consulta remota se muestran el destino y el texto. Al confirmar se envían las instrucciones y el texto seleccionado para la tarea. El archivo PDF y las imágenes se quedan en el equipo. El uso puede generar costes. **Dejar de esperar** interrumpe la espera en la interfaz, sin garantía de cancelación en el proveedor.
 
 ## Herramientas de documento
 
@@ -114,11 +114,17 @@ Las operaciones se aplican a la edición actual. Para trabajar con un intervalo 
 | Numerar páginas | Añade números al pie con posición y número inicial configurables. |
 | Marca de agua | Añade texto diagonal con opacidad regulable. |
 | Proteger PDF | Crea una copia con contraseña de apertura y cifrado AES-256. |
-| Comprimir PDF | Optimiza los datos y puede reducir la resolución de imágenes grandes. En archivos cifrados se conserva la resolución. Si no se reduce el tamaño, mantiene los bytes de entrada. |
+| Censurar datos | Borra de verdad el texto y las imágenes bajo los recuadros que dibujes, o los datos que coincidan con DNI, correo, celular, RUC o tarjeta, y las frases que escribas. Cuando borra algo, vacía además los metadatos del documento. Lo borrado no se puede recuperar del archivo exportado. Avisa si no encontró nada. |
+| Comprimir PDF | Optimiza los datos y puede reducir la resolución de imágenes grandes. En archivos cifrados se conserva la resolución. Si no se reduce el tamaño, mantiene los bytes de entrada. Con un **tamaño máximo** (1, 2, 5, 8 o 25 MB) baja la calidad de las imágenes por pasos, siempre partiendo del original, hasta que el PDF quepa, y avisa si no llegó. |
 | Comparar versiones | Compara líneas de texto por número de página, con informe descargable y análisis opcional por IA. No detecta cambios puramente visuales. |
 | Extraer texto | Muestra el texto y permite copiarlo o descargarlo en TXT. |
+| Combinar con lista | Rellena un formulario una vez por cada fila de un CSV (coma, punto y coma o tabulador) o de un Excel `.xlsx`, hasta 300 filas. Las columnas se asignan a los campos por su título y puedes cambiarlas. Genera un ZIP con un PDF por fila, con el nombre tomado de una columna, o un solo PDF con una página por fila. No modifica el documento abierto. |
 
 ![Opciones para aplicar una marca al PDF abierto](../capturas/Aplicar.png)
+
+### Firma y sellos
+
+El botón **Firma** de la barra abre un cuadro con dos pestañas. En **Firma** dibujas con el dedo, el lápiz o el ratón, la guardas (hasta 4 quedan en este dispositivo) y la colocas en la página actual. En **Sello** eliges un texto como RECIBIDO o APROBADO, un color y si lleva fecha. La firma o el sello se insertan como una imagen que puedes mover y cambiar de tamaño como cualquier otra. Las firmas guardadas se quedan en este dispositivo y no se incluyen en los proyectos; la que ya colocaste sí viaja con el documento, como una imagen más. Esto no es una firma digital con validez criptográfica.
 
 ## Cómo trabajar con texto
 
@@ -206,7 +212,7 @@ node tests/asistente.mjs
 
 La prueba del asistente usa Ollama con `qwen3.5:2b`, un modelo local de búsqueda y una entrada de Ollama Cloud. Las solicitudes externas se bloquean durante esta prueba. Para una verificación independiente de cuatro copias exportadas y del taller de arquitectura, ejecuta `python tests/verificar.py --taller` con pypdf y Poppler disponibles. Los archivos de prueba y las capturas se generan en `tmp/qa-*`.
 
-Para reconstruir el ejecutable, cierra las instancias de Pliego 3.2.1, actualiza la interfaz con `npm.cmd run build` y ejecuta `.\.venv\Scripts\python.exe build.py`. Las dos muestras ya están incluidas. Puedes regenerarlas con `demo.py` y `demo_estructura.py` con ReportLab, PyMuPDF, Pillow y las fuentes de Windows.
+Para reconstruir el ejecutable, cierra las instancias de Editor 1.1.0, actualiza la interfaz con `npm.cmd run build` y ejecuta `.\.venv\Scripts\python.exe build.py`. Las dos muestras ya están incluidas. Puedes regenerarlas con `demo.py` y `demo_estructura.py` con ReportLab, PyMuPDF, Pillow y las fuentes de Windows.
 
 ## Referencias
 

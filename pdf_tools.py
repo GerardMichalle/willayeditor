@@ -2,11 +2,15 @@
 
 from contextlib import contextmanager
 from difflib import SequenceMatcher
+import io
 from math import cos, radians, sin
 import re
 from unicodedata import normalize
+import zipfile
 
 import pymupdf as fitz
+
+import forms_pdf
 
 
 def _selection(value, count):
@@ -94,6 +98,30 @@ def _save(doc, password, encrypted, *, new_password=None, compress=False):
     return result
 
 
+# Niveles de compresión: (resolución a partir de la cual se reduce, resolución final, calidad JPEG).
+# El nivel 0 es la optimización de siempre; los siguientes solo se usan si se pide un tamaño máximo.
+_LEVELS = ((240, 180, 85), (180, 150, 75), (150, 120, 65), (120, 96, 55), (96, 72, 45))
+
+
+def limit_bytes(options):
+    """Tamaño máximo pedido para comprimir, en bytes. 0 significa sin límite."""
+    value = options.get("targetMb")
+    if value in (None, 0, False):
+        return 0
+    if type(value) not in (int, float) or not .2 <= value <= 200:
+        raise ValueError("El tamaño máximo debe estar entre 0,2 y 200 MB.")
+    return int(value * 1048576)
+
+
+def _compress(doc, password, encrypted, level):
+    # rewrite_images puede perder referencias a fuentes al conservar
+    # el cifrado en MuPDF 1.26. En estos archivos solo se usa Deflate.
+    if not encrypted and any(doc.get_page_images(i) for i in range(len(doc))):
+        threshold, target, quality = _LEVELS[level]
+        doc.rewrite_images(dpi_threshold=threshold, dpi_target=target, quality=quality, bitonal=False)
+    return _save(doc, password, encrypted, compress=True)
+
+
 def _number(page, label, position):
     w, h = page.rect.width, page.rect.height
     unit = fitz.get_text_length(label, fontname="helv", fontsize=1)
@@ -175,9 +203,183 @@ def _compare(original, other):
     return result
 
 
+# Datos personales frecuentes. Cada patrón se busca en el texto de cada página y luego se localiza en ella.
+PRESETS = {
+    "dni": r"(?<!\d)\d{8}(?!\d)",
+    "correo": r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+",
+    "telefono": r"(?<!\d)(?:\+?51[ -]?)?9\d{2}[ -]?\d{3}[ -]?\d{3}(?!\d)",
+    "ruc": r"(?<!\d)(?:10|15|17|20)\d{9}(?!\d)",
+    "tarjeta": r"(?<!\d)(?:\d[ -]?){12,18}\d(?!\d)",
+}
+MAX_AREAS, MAX_TERMS = 500, 60
+
+
+def _redaction_request(options, count):
+    """Valida y normaliza lo que pide el cliente: recuadros por página, frases y tipos de dato."""
+    areas = options.get("areas", [])
+    terms = options.get("terms", [])
+    presets = options.get("presets", [])
+    if not all(isinstance(v, list) for v in (areas, terms, presets)):
+        raise ValueError("Opciones de censura incorrectas.")
+    if len(areas) > MAX_AREAS or len(terms) > MAX_TERMS:
+        raise ValueError("Hay demasiados recuadros o frases para censurar de una vez.")
+    by_page = {}
+    for area in areas:
+        if not isinstance(area, dict):
+            raise ValueError("Opciones de censura incorrectas.")
+        page, x, y, w, h = (area.get(k) for k in ("page", "x", "y", "w", "h"))
+        if type(page) is not int or not 0 <= page < count:
+            raise ValueError("Un recuadro apunta a una página que no existe.")
+        if not all(type(v) in (int, float) and abs(v) < 1e6 for v in (x, y, w, h)) or w <= 0 or h <= 0:
+            raise ValueError("Un recuadro de censura no es válido.")
+        by_page.setdefault(page, []).append(fitz.Rect(x, y, x + w, y + h))
+    clean = []
+    for term in terms:
+        if not isinstance(term, str):
+            raise ValueError("Escribe las frases como texto.")
+        term = " ".join(term.split())
+        if term:
+            if len(term) > 200:
+                raise ValueError("Cada frase puede tener hasta 200 caracteres.")
+            clean.append(term)
+    if any(p not in PRESETS for p in presets):
+        raise ValueError("Tipo de dato desconocido.")
+    return by_page, clean, list(dict.fromkeys(presets))
+
+
+def _redact(doc, options):
+    """Borra de verdad el texto y los píxeles bajo los recuadros y las coincidencias. Devuelve cuántas zonas."""
+    by_page, terms, presets = _redaction_request(options, len(doc))
+    total = 0
+    for page in doc:
+        # Recuadros dibujados: vienen en la página tal como se ve; hay que llevarlos a la página sin girar.
+        shown = by_page.get(page.number, [])
+        marks = [fitz.Rect(r * page.derotation_matrix) for r in shown]
+        if terms or presets:
+            text = page.get_text("text")
+            needles = list(terms)
+            for name in presets:
+                needles += [" ".join(m.group().split()) for m in re.finditer(PRESETS[name], text)]
+            # Las coincidencias de búsqueda ya están en la página sin girar.
+            for needle in dict.fromkeys(needles):
+                marks += page.search_for(needle)
+        marks = [r + (-1, -1, 1, 1) for r in marks if not r.is_empty]
+        if not marks:
+            continue
+        # Un comentario o un campo bajo la zona podría contener justo el dato que se quiere ocultar.
+        for annot in list(page.annots()):
+            if annot.type[0] not in (fitz.PDF_ANNOT_REDACT, fitz.PDF_ANNOT_LINK) and any(
+                    annot.rect.intersects(r) for r in marks):
+                page.delete_annot(annot)
+        if doc.is_form_pdf:
+            for field in list(page.widgets()):
+                if any(field.rect.intersects(r) for r in marks):
+                    page.delete_widget(field)
+        for r in marks:
+            page.add_redact_annot(r, fill=(0, 0, 0))
+        page.apply_redactions(images=fitz.PDF_REDACT_IMAGE_PIXELS,
+                              graphics=fitz.PDF_REDACT_LINE_ART_REMOVE_IF_COVERED,
+                              text=fitz.PDF_REDACT_TEXT_REMOVE)
+        total += len(marks)
+    if total:
+        # Título, autor o miniaturas podrían repetir lo censurado.
+        doc.set_metadata({})
+        doc.del_xml_metadata()
+    return total
+
+
+BATCH_MAX = 300
+BATCH_BYTES = 400 * 1024 * 1024
+_YES = {"si", "sí", "x", "1", "true", "verdadero", "yes", "y", "marcado", "✓"}
+
+
+def _row_value(info, raw):
+    """Texto de una celda traducido a lo que admite ese tipo de campo."""
+    text = ("" if raw is None else str(raw)).replace("\x00", "").strip()
+    kind = info["kind"]
+    if kind == "checkbox":
+        on = [o for o in info["options"] if o != "Off"]
+        return (on[0] if on else "Yes") if text.casefold() in _YES else "Off"
+    if kind in ("combo", "list", "radio"):
+        if not text:
+            return ""
+        for option in info["options"]:
+            if option.casefold() == text.casefold():
+                return option
+        if info["editable"]:
+            return text
+        raise ValueError(f"«{text}» no es una opción de «{info['label']}».")
+    if not info["multiline"]:
+        text = " ".join(text.split())
+    return text
+
+
+def _fill_row(doc, row, number):
+    for page in doc:
+        infos = [i for i in forms_pdf.extract(page) if i["name"] in row and not i["readOnly"]]
+        if not infos:
+            continue
+        try:
+            forms_pdf.apply(page, {i["id"]: _row_value(i, row[i["name"]]) for i in infos})
+        except ValueError as exc:
+            raise ValueError(f"Fila {number}: {exc}") from None
+
+
+def _file_name(raw, number, used):
+    name = re.sub(r'[\\/:*?"<>|\x00-\x1f]+', " ", raw if isinstance(raw, str) else "")
+    name = " ".join(name.split()).strip(" .")[:80] or f"{number:03d}"
+    candidate, extra = name, 1
+    while candidate.casefold() in used:
+        extra += 1
+        candidate = f"{name} ({extra})"
+    used.add(candidate.casefold())
+    return candidate + ".pdf"
+
+
+def _batch(doc, data, encrypted, options):
+    """Rellena el formulario una vez por fila y devuelve un ZIP con un PDF por fila, o un solo PDF."""
+    rows, mode, names = options.get("rows"), options.get("mode", "zip"), options.get("names")
+    flatten = options.get("flatten", True)
+    if not isinstance(rows, list) or not rows or not all(isinstance(r, dict) for r in rows):
+        raise ValueError("La lista no tiene filas.")
+    if len(rows) > BATCH_MAX:
+        raise ValueError(f"La lista tiene {len(rows)} filas; el máximo por lote es {BATCH_MAX}.")
+    if mode not in ("zip", "single") or not isinstance(flatten, bool):
+        raise ValueError("Opciones de lote incorrectas.")
+    if names is not None and (not isinstance(names, list) or len(names) != len(rows)):
+        raise ValueError("Opciones de lote incorrectas.")
+    if encrypted:
+        raise ValueError("Quita la protección del PDF antes de generar el lote.")
+    if not doc.is_form_pdf:
+        raise ValueError("Este PDF no tiene campos de formulario. Créalos en Estructura › Formularios.")
+    parts = []
+    for number, row in enumerate(rows, 1):
+        with fitz.open("pdf", data) as copy:
+            _fill_row(copy, row, number)
+            # Varias filas en un solo PDF compartirían los mismos campos: se dejan como texto fijo.
+            if flatten or mode == "single":
+                copy.bake(annots=False, widgets=True)
+            parts.append(copy.tobytes(garbage=3, deflate=True))
+        if sum(len(part) for part in parts) > BATCH_BYTES:
+            raise ValueError("El lote pesaría demasiado. Genera menos filas por vez.")
+    if mode == "single":
+        with fitz.open() as merged:
+            for part in parts:
+                with fitz.open("pdf", part) as one:
+                    merged.insert_pdf(one)
+            return merged.tobytes(garbage=3, deflate=True)
+    buffer, used = io.BytesIO(), set()
+    with zipfile.ZipFile(buffer, "w", zipfile.ZIP_STORED) as archive:
+        for number, part in enumerate(parts, 1):
+            archive.writestr(_file_name(names[number - 1] if names else "", number, used), part)
+    return buffer.getvalue()
+
+
 def process(data: bytes, action: str, options: dict, extra: bytes | None = None,
-            password: str = "") -> bytes | dict:
-    """Genera un PDF o, para compare, las diferencias textuales por página."""
+            password: str = "", report: dict | None = None) -> bytes | dict:
+    """Genera un PDF o, para compare, las diferencias textuales por página.
+
+    `report` es opcional: las acciones que cuentan algo (como redact) lo dejan ahí."""
     if not isinstance(options, dict):
         raise ValueError("Opciones de documento incorrectas.")
     compare = action == "compare"
@@ -189,12 +391,29 @@ def process(data: bytes, action: str, options: dict, extra: bytes | None = None,
                 doc.insert_pdf(other)
         elif action == "protect":
             return _save(doc, password, encrypted, new_password=options.get("password") or "")
+        elif action == "batch":
+            return _batch(doc, data, encrypted, options)
+        elif action == "redact":
+            count = _redact(doc, options)
+            if report is not None:
+                report["redacted"] = count
+            if not count:
+                return data
+            return _save(doc, password, encrypted)
         elif action == "compress":
-            # rewrite_images puede perder referencias a fuentes al conservar
-            # el cifrado en MuPDF 1.26. En estos archivos solo se usa Deflate.
-            if not encrypted and any(doc.get_page_images(i) for i in range(len(doc))):
-                doc.rewrite_images(dpi_threshold=240, dpi_target=180, quality=85, bitonal=False)
-            compact = _save(doc, password, encrypted, compress=True)
+            limit = limit_bytes(options)
+            if limit and len(data) <= limit:
+                return data  # ya cabe: no hace falta perder calidad
+            compact = _compress(doc, password, encrypted, 0)
+            if limit and not encrypted:
+                # Cada nivel parte del original, nunca de una copia ya comprimida.
+                for level in range(1, len(_LEVELS)):
+                    if len(compact) <= limit:
+                        break
+                    with _open(data, password) as (again, _):
+                        smaller = _compress(again, password, encrypted, level)
+                    if len(smaller) < len(compact):
+                        compact = smaller
             return compact if len(compact) < len(data) else data
         elif action in ("extract", "rotate", "number", "watermark"):
             indices = _selection(options.get("range", ""), len(doc))

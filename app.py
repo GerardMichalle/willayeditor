@@ -460,14 +460,22 @@ def tools():
     options = json.loads(request.form["options"])
     with LOCK:
         data = export_pdf(session, specs)
+        report = {}
         result = pdf_tools.process(data, request.form["action"], options,
-                                   extra.read() if extra else None, session.password)
+                                   extra.read() if extra else None, session.password, report)
         if isinstance(result, dict):
             return jsonify(result)
+        action = request.form["action"]
+        if action == "batch":
+            kind = "application/zip" if options.get("mode", "zip") == "zip" else "application/pdf"
+            return Response(result, mimetype=kind, headers={"X-Batch-Count": str(len(options["rows"]))})
+        limit = pdf_tools.limit_bytes(options) if action == "compress" else 0
+        target = dict(limit=limit, reached=len(result) <= limit) if limit else None
         if request.form.get("apply") == "1":
-            action = request.form["action"]
             if action == "compress" and len(result) >= len(data):
-                return jsonify(unchanged=True)
+                return jsonify(unchanged=True, target=target)
+            if action == "redact" and not report["redacted"]:
+                return jsonify(unchanged=True, redacted=0)
             password = options["password"] if action == "protect" else session.password
             focus = request.form.get("current", type=int)
             if action in ("rotate", "number", "watermark"):
@@ -475,8 +483,14 @@ def tools():
                 if focus not in selected:
                     focus = selected[0]
             revision = register_pdf(result, session.name, password)
-            return jsonify(document=revision, previous=len(data), focus=focus)
-    return Response(result, mimetype="application/pdf", headers={"X-Original-Size":str(len(data))})
+            return jsonify(document=revision, previous=len(data), focus=focus, target=target,
+                           redacted=report.get("redacted"))
+    headers = {"X-Original-Size": str(len(data))}
+    if "redacted" in report:
+        headers["X-Redacted"] = str(report["redacted"])
+    if target:
+        headers["X-Target-Reached"] = "1" if target["reached"] else "0"
+    return Response(result, mimetype="application/pdf", headers=headers)
 
 
 @app.post("/api/ai/catalog")
@@ -506,7 +520,7 @@ def generate():
 
 def main():
     from waitress import create_server
-    parser = argparse.ArgumentParser(description="Pliego · Editor de PDF local")
+    parser = argparse.ArgumentParser(description="Editor de PDF local")
     parser.add_argument("--port", type=int, default=5193 if getattr(sys, "frozen", False) else 5186)
     parser.add_argument("--server", action="store_true", help="Solo servidor para desarrollo")
     args = parser.parse_args()

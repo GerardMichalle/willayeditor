@@ -5,7 +5,9 @@ import { applyFields, fields } from './forms'
 import { convert, selection } from './convert'
 import { recognize, grids } from './recognition'
 import { ai } from './ai'
-import { compress } from './compress'
+import { compress, LEVELS } from './compress'
+import { redact } from './redact'
+import { batch } from './batch'
 
 declare global {
   interface Window {
@@ -40,10 +42,22 @@ function signed(bytes: Data) {
 function json(data: unknown) {
   return new Response(JSON.stringify(data), { headers: { 'Content-Type': 'application/json' } })
 }
-function pdf(data: Data, previous?: number) {
-  return new Response(data, {
-    headers: { 'Content-Type': 'application/pdf', 'X-Original-Size': String(previous ?? data.length) },
-  })
+function pdf(data: Data, previous?: number, target?: { reached: boolean }, redacted?: number) {
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/pdf',
+    'X-Original-Size': String(previous ?? data.length),
+  }
+  if (target) headers['X-Target-Reached'] = target.reached ? '1' : '0'
+  if (redacted != null) headers['X-Redacted'] = String(redacted)
+  return new Response(data, { headers })
+}
+// Tamaño máximo pedido para comprimir, en bytes. 0 significa sin límite.
+function limitBytes(opts: { targetMb?: unknown }) {
+  const value = opts.targetMb
+  if (value == null || value === 0 || value === false) return 0
+  if (typeof value !== 'number' || !(value >= 0.2 && value <= 200))
+    throw Error('El tamaño máximo debe estar entre 0,2 y 200 MB.')
+  return Math.floor(value * 1048576)
 }
 function open(bytes: Data, password = '') {
   if (!new TextDecoder().decode(bytes.subarray(0, 1024)).includes('%PDF-'))
@@ -294,8 +308,10 @@ async function tools(session: Session, form: FormData) {
   let password = session.password,
     focus = Number(form.get('current'))
   const saving: Record<string, string | number> = {}
+  let redacted: number | undefined
   try {
-    const chosen = selection(opts.range, doc.countPages())
+    const limit = action === 'compress' ? limitBytes(opts) : 0
+    const chosen = selection(opts.range ?? '', doc.countPages())
     if (action === 'compare' || action === 'merge') {
       const other = open(new Uint8Array(await (form.get('extra') as File).arrayBuffer()))
       try {
@@ -318,7 +334,28 @@ async function tools(session: Session, form: FormData) {
       if (!password || /[,\x00-\x1f]/.test(password) || new TextEncoder().encode(password).length > 127)
         throw Error('Usa entre 1 y 127 bytes y evita las comas en la contraseña.')
       Object.assign(saving, { encrypt: 'aes-256', 'user-password': password, 'owner-password': password })
+    } else if (action === 'batch') {
+      const bytes = await batch(source, opts)
+      return new Response(bytes, {
+        headers: {
+          'Content-Type': opts.mode === 'single' ? 'application/pdf' : 'application/zip',
+          'X-Batch-Count': String(opts.rows.length),
+        },
+      })
+    } else if (action === 'redact') {
+      redacted = redact(doc, opts)
+      if (!redacted)
+        return form.get('apply') === '1'
+          ? json({ unchanged: true, redacted: 0 })
+          : pdf(source, source.length, undefined, 0)
     } else if (action === 'compress') {
+      if (limit && source.length <= limit) {
+        // Ya cabe: no hace falta perder calidad.
+        const target = { limit, reached: true }
+        return form.get('apply') === '1'
+          ? json({ unchanged: true, target })
+          : pdf(source, source.length, target)
+      }
       compress(doc)
       Object.assign(saving, { garbage: 4, 'compress-images': 'yes', 'compress-fonts': 'yes', objstms: 'yes' })
     } else {
@@ -360,11 +397,31 @@ async function tools(session: Session, form: FormData) {
         }
       }
     }
-    const data = write(doc, saving)
+    let data = write(doc, saving)
+    if (limit && data.length > limit && doc.getTrailer().get('Encrypt').isNull()) {
+      // Cada nivel parte del original, nunca de una copia ya comprimida.
+      for (let level = 1; level < LEVELS.length && data.length > limit; level++) {
+        const again = open(source, session.password)
+        try {
+          compress(again, LEVELS[level])
+          const smaller = write(again, saving)
+          if (smaller.length < data.length) data = smaller
+        } finally {
+          again.destroy()
+        }
+      }
+    }
     const unchanged = action === 'compress' && data.length >= source.length
-    if (form.get('apply') !== '1') return pdf(unchanged ? source : data, source.length)
-    if (unchanged) return json({ unchanged: true })
-    return json({ document: await register(data, session.name, password), previous: source.length, focus })
+    const target = limit ? { limit, reached: (unchanged ? source : data).length <= limit } : undefined
+    if (form.get('apply') !== '1') return pdf(unchanged ? source : data, source.length, target, redacted)
+    if (unchanged) return json({ unchanged: true, target })
+    return json({
+      document: await register(data, session.name, password),
+      previous: source.length,
+      focus,
+      target,
+      redacted,
+    })
   } finally {
     doc.destroy()
   }

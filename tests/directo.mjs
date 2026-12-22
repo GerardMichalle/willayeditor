@@ -42,6 +42,7 @@ async function saveAs(name) {
   await (await file).saveAs(out + name)
 }
 async function openTool(s) {
+  if (!(await tools.isVisible())) await t('Herramientas PDF').click()
   await tools.getByRole('button', { name: s, exact: true }).click()
   await dialog.waitFor()
 }
@@ -49,16 +50,21 @@ const field = page.getByPlaceholder('Todas las páginas')
 try {
   await page.goto(url)
   await obj('Casa del Valle').waitFor()
-  assert.equal(await tools.getByRole('button').count(), 9)
+  await t('Herramientas PDF').click()
+  assert.equal(await tools.getByRole('button').count(), 11)
+  await tools.getByRole('button', { name: 'Combinar con lista', exact: true }).waitFor()
   for (const width of [390, 640, 900, 1024, 1366, 1440]) {
     await page.setViewportSize({ width, height: width === 390 ? 844 : 930 })
-    await page.waitForTimeout(350)
+    await page.waitForTimeout(450)
     assert.ok(
       await tools.evaluate((el) => el.scrollWidth === el.clientWidth),
-      'Barra fuera del ancho de ' + width,
+      'Menú fuera del ancho de ' + width,
     )
+    const box = await tools.boundingBox()
+    assert.ok(box.x >= 0 && box.x + box.width <= width + 1, 'Menú recortado en ' + width)
     await shot('ancho-' + width)
   }
+  await t('Herramientas PDF').click()
   await obj('Casa del Valle').click()
   await page.locator('.paper textarea').fill('Casa del Bosque')
   await page.keyboard.press('Escape')

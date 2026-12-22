@@ -1,0 +1,21 @@
+/*
+  Acabado del diseño Willay. Se carga al final para ganar la cascada sobre style.css, studio.css y structure.css.
+  La tipografía monoespaciada se reserva para datos y etiquetas pequeñas (contadores, cabeceras de tabla), como en Willay.
+*/
+.badge {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+}
+.gridData th {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--color-ink-3);
+}
+.pager input,
+.zoom button {
+  font-variant-numeric: tabular-nums;
+}

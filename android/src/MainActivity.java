@@ -69,6 +69,8 @@ public final class MainActivity extends Activity {
             getWindow().getDecorView().setSystemUiVisibility(
                     View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
         }
+        SystemBars bars = new SystemBars(this, editor);
+        bars.restore();
         setContentView(screen);
         screen.requestApplyInsets();
         if (Build.VERSION.SDK_INT >= 33) {
@@ -98,6 +100,7 @@ public final class MainActivity extends Activity {
         ai = new AiTransport(editor);
         editor.addJavascriptInterface(exporter, "PliegoAndroid");
         editor.addJavascriptInterface(ai, "PliegoAi");
+        editor.addJavascriptInterface(bars, "PliegoBars");
         receivePdf(getIntent());
         editor.loadUrl(START);
     }

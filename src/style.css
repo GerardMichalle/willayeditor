@@ -3,15 +3,10 @@
     13px 'Inter Variable',
     Segoe UI,
     sans-serif;
-  color: #1c2639;
-  background: white;
-  --blue: #235fee;
-  --line: #e3e6ec;
-  --muted: #667185;
-  --light: #edf3ff;
+  color: var(--color-ink);
+  background: var(--color-paper);
   --rail: 206px;
   --info: 282px;
-  --ink: #182235;
   font-synthesis: none;
 }
 * {
@@ -49,7 +44,7 @@ button {
   height: 34px;
   min-width: 32px;
   padding: 0 8px;
-  border-radius: 7px;
+  border-radius: 10px;
   font-weight: 500;
   transition:
     background-color 0.12s,
@@ -60,16 +55,16 @@ button:disabled {
   cursor: default;
 }
 button:hover:not(:disabled) {
-  background: #f1f4f8;
-  color: var(--ink);
+  background: var(--color-hover);
+  color: var(--color-ink);
 }
 button:focus-visible,
 .pageLink:focus-visible {
-  outline: 2px solid var(--blue);
+  outline: 2px solid var(--color-brand);
   outline-offset: 1px;
 }
 button:active:not(:disabled) {
-  background: #e5ebf6;
+  background: var(--color-active);
 }
 svg {
   width: 18px;
@@ -87,34 +82,34 @@ input[type='file'] {
   max-width: 100%;
 }
 button.primary {
-  background: var(--blue);
-  color: white;
+  background: var(--color-brand);
+  color: var(--color-on-solid);
   font-weight: 570;
   padding-inline: 15px;
 }
 button.primary:hover:not(:disabled) {
-  background: #174ed3;
-  color: white;
+  background: var(--color-brand-strong);
+  color: var(--color-on-solid);
 }
 button.outline {
-  border: 1px solid #d8dee8;
-  background: white;
-  box-shadow: 0 1px 2px #17254307;
+  border: 1px solid var(--color-line-2);
+  background: var(--color-paper);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.03);
   padding-inline: 14px;
 }
 button.danger,
 button.danger:hover:not(:disabled) {
-  color: #d23f4b;
+  color: var(--color-bad-text);
 }
 button.danger:hover:not(:disabled) {
-  background: #fff2f2;
+  background: var(--color-bad-soft);
 }
 button.selectedTool,
 button.selectedTool:hover,
 button[aria-pressed='true'],
 button[aria-pressed='true']:hover {
-  color: #1b57de;
-  background: #e9f0ff;
+  color: var(--color-brand-text);
+  background: var(--color-brand-soft);
   font-weight: 600;
 }
 button.selectedTool svg,
@@ -152,8 +147,8 @@ header,
 nav,
 footer {
   flex: none;
-  background: white;
-  border-bottom: 1px solid var(--line);
+  background: var(--color-paper);
+  border-bottom: 1px solid var(--color-line);
   position: relative;
 }
 header {
@@ -173,7 +168,7 @@ header button {
   font-size: 23px;
   font-weight: 720;
   letter-spacing: -1px;
-  color: #162239;
+  color: var(--color-ink);
 }
 .brand img {
   width: 33px;
@@ -183,7 +178,7 @@ header button {
   height: 21px;
   display: inline-block;
   flex: none;
-  background: #e1e5ed;
+  background: var(--color-line);
   margin: 0 7px;
 }
 header > .separator {
@@ -214,26 +209,26 @@ header > .separator {
   width: 15px;
 }
 .filename > button svg {
-  color: #677285;
+  color: var(--color-muted);
 }
 .dirty {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: var(--blue);
+  background: var(--color-brand);
   flex: none;
 }
 .export button.primary:first-child {
-  border-radius: 8px 0 0 8px;
+  border-radius: 10px 0 0 10px;
   padding-right: 12px;
 }
 .export button.primary + .primary {
-  border-radius: 0 8px 8px 0;
+  border-radius: 0 10px 10px 0;
   padding: 0 10px;
-  border-left: 1px solid #ffffff4d;
+  border-left: 1px solid rgb(255 255 255 / 0.3);
 }
 .preview {
-  color: #465268;
+  color: var(--color-ink-2);
 }
 .popover {
   position: relative;
@@ -242,12 +237,12 @@ header > .separator {
   position: absolute;
   top: calc(100% + 6px);
   left: 0;
-  background: white;
-  border: 1px solid var(--line);
-  border-radius: 11px;
+  background: var(--color-paper);
+  border: 1px solid var(--color-line);
+  border-radius: 12px;
   padding: 5px;
   min-width: 150px;
-  box-shadow: 0 7px 30px #192c4b21;
+  box-shadow: 0 7px 30px rgb(0 0 0 / 0.13);
   z-index: 10;
 }
 .menu button {
@@ -264,7 +259,7 @@ header > .separator {
 }
 .menu hr {
   border: none;
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--color-line);
 }
 .menu.end {
   left: auto;
@@ -274,7 +269,7 @@ nav {
   height: 56px;
   justify-content: space-between;
   padding: 0 20px;
-  color: #364256;
+  color: var(--color-ink-2);
   z-index: 4;
 }
 .history,
@@ -329,13 +324,13 @@ aside {
   display: flex;
   flex-direction: column;
   flex: none;
-  background: white;
+  background: var(--color-paper);
   z-index: 2;
   min-height: 0;
 }
 .pages {
   width: var(--rail);
-  border-right: 1px solid var(--line);
+  border-right: 1px solid var(--color-line);
 }
 .sideTitle {
   padding: 0 18px 0 21px;
@@ -347,15 +342,15 @@ aside {
 }
 .sideTitle button {
   margin-left: auto;
-  color: #69768a;
+  color: var(--color-muted);
   width: 28px;
   min-width: 28px;
   margin-right: -5px;
 }
 .badge {
   display: inline-flex;
-  background: #f0f2f6;
-  color: #606c80;
+  background: var(--color-hover);
+  color: var(--color-muted);
   border-radius: 6px;
   min-width: 23px;
   height: 21px;
@@ -370,7 +365,7 @@ aside {
 .surface {
   overflow: auto;
   scrollbar-width: thin;
-  scrollbar-color: #cdd4e0 transparent;
+  scrollbar-color: var(--color-line-2) transparent;
   min-height: 0;
   overscroll-behavior: contain;
 }
@@ -394,7 +389,7 @@ aside {
   width: 64%;
   border-radius: 0;
   font-size: 12px;
-  color: #505d72;
+  color: var(--color-muted);
   line-height: 17px;
 }
 .pageLink:hover:not(:disabled) {
@@ -405,25 +400,25 @@ aside {
 }
 .thumb {
   width: 100%;
-  background: white;
+  background: var(--color-page);
   position: relative;
-  box-shadow: 0 1px 6px #0d20331a;
-  outline: 1px solid #dce0e6;
+  box-shadow: 0 1px 6px rgb(0 0 0 / 0.1);
+  outline: 1px solid var(--color-line-2);
   transition: outline 0.15s;
   min-height: 12px;
 }
 .pageLink:hover .thumb {
-  outline: 1.5px solid #82a7fc;
+  outline: 1.5px solid var(--color-brand-line);
 }
 .current .pageLink {
-  color: var(--blue);
+  color: var(--color-brand-text);
   font-weight: 640;
 }
 .current .thumb,
 .current .pageLink:hover .thumb {
-  outline: 2px solid var(--blue);
+  outline: 2px solid var(--color-brand);
   outline-offset: 3px;
-  box-shadow: 0 0 0 4px #eff5ff;
+  box-shadow: 0 0 0 4px var(--color-brand-soft);
   border-radius: 1px;
 }
 .pageMore {
@@ -436,7 +431,7 @@ aside {
   width: 26px;
   min-width: 22px;
   height: 24px;
-  color: #697589;
+  color: var(--color-muted);
   opacity: 0;
 }
 .pageMore:focus-within > button,
@@ -454,12 +449,12 @@ aside {
 }
 .addPage {
   padding: 14px 18px;
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--color-line);
 }
 .addPage button {
   width: 100%;
   height: 36px;
-  color: #39475f;
+  color: var(--color-ink-2);
   gap: 6px;
 }
 .center {
@@ -468,7 +463,7 @@ aside {
   display: flex;
   flex-direction: column;
   position: relative;
-  background: #edf0f5;
+  background: var(--color-sunken);
 }
 .surface {
   flex: 1;
@@ -478,10 +473,10 @@ aside {
 }
 .sheetFrame {
   position: relative;
-  background: white;
+  background: var(--color-page);
   box-shadow:
-    0 2px 9px #1d314b18,
-    0 0 0 1px #122a4610;
+    0 2px 9px rgb(0 0 0 / 0.09),
+    0 0 0 1px rgb(0 0 0 / 0.06);
   margin: 0 auto;
   isolation: isolate;
 }
@@ -503,12 +498,12 @@ aside {
   position: absolute;
   left: 47%;
   top: 20%;
-  color: #7293da;
+  color: var(--color-brand);
 }
 .raster span {
   position: absolute;
-  background: #fff2e7;
-  color: #7e4212;
+  background: var(--color-warn-soft);
+  color: var(--color-warn-text);
   left: 3%;
   right: 3%;
   padding: 10px;
@@ -570,12 +565,12 @@ aside {
   outline: calc(1px * var(--inv)) solid #efbd36;
 }
 .object:hover:not(.selected) {
-  outline: calc(1px * var(--inv)) dashed #6395f6;
+  outline: calc(1px * var(--inv)) dashed var(--color-sel);
   outline-offset: calc(2px * var(--inv));
-  background: #5689ff0b;
+  background: color-mix(in srgb, var(--color-sel) 4%, transparent);
 }
 .paper .object.selected {
-  outline: calc(1.6px * var(--inv)) solid #2668ff;
+  outline: calc(1.6px * var(--inv)) solid var(--color-sel);
   outline-offset: calc(4px * var(--inv));
   z-index: 5;
 }
@@ -601,10 +596,10 @@ aside {
 .object textarea {
   height: calc(100% + 3px);
   overflow: hidden;
-  caret-color: #235fee;
+  caret-color: var(--color-sel);
 }
 .object textarea::selection {
-  background: #4082ff3d;
+  background: color-mix(in srgb, var(--color-sel) 24%, transparent);
 }
 .edge,
 .handle {
@@ -640,8 +635,8 @@ aside {
 .handle {
   width: calc(9px * var(--inv));
   height: calc(9px * var(--inv));
-  border: calc(1.7px * var(--inv)) solid #2464f6;
-  background: white;
+  border: calc(1.7px * var(--inv)) solid var(--color-sel);
+  background: var(--color-page);
   border-radius: calc(2px * var(--inv));
   z-index: 4;
   cursor: ew-resize;
@@ -692,22 +687,22 @@ aside {
   background: #ffeb394d;
 }
 .mode-text .dragShape {
-  background: #3566f516;
-  outline: calc(1px * var(--inv)) dashed var(--blue);
+  background: color-mix(in srgb, var(--color-sel) 9%, transparent);
+  outline: calc(1px * var(--inv)) dashed var(--color-sel);
 }
 .inspector {
   width: var(--info);
-  border-left: 1px solid var(--line);
+  border-left: 1px solid var(--color-line);
 }
 .inspector .sideTitle {
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--color-line);
 }
 .propScroll {
   flex: 1;
 }
 section {
   padding: 20px 21px;
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--color-line);
 }
 h3 {
   margin: 0 0 13px;
@@ -721,12 +716,12 @@ h3 {
 }
 .field,
 .segments {
-  border: 1px solid #dce1e9;
-  border-radius: 7px;
+  border: 1px solid var(--color-line-2);
+  border-radius: 10px;
   height: 36px;
   display: flex;
   align-items: center;
-  background: white;
+  background: var(--color-paper);
   min-width: 0;
   position: relative;
   width: 100%;
@@ -734,14 +729,14 @@ h3 {
 .field:focus-within,
 .field:focus,
 .findBar input:focus {
-  border-color: #83a8f7;
-  box-shadow: 0 0 0 2px #e8efff;
+  border-color: var(--color-brand-line);
+  box-shadow: 0 0 0 2px var(--color-brand-soft);
 }
 .field > svg {
   width: 15px;
   position: absolute;
   right: 10px;
-  color: #5e687b;
+  color: var(--color-muted);
   pointer-events: none;
 }
 .select select {
@@ -759,7 +754,7 @@ h3 {
   font:
     17px Georgia,
     serif;
-  color: #5a6578;
+  color: var(--color-muted);
   padding-left: 11px;
 }
 .sizeStyle,
@@ -781,7 +776,7 @@ h3 {
   display: flex;
   align-items: center;
   font-size: 12px;
-  color: #6a7587;
+  color: var(--color-muted);
 }
 .number svg {
   width: 15px;
@@ -807,7 +802,7 @@ h3 {
   padding: 0;
   min-width: 26px;
   flex: 1;
-  color: #5a6578;
+  color: var(--color-muted);
 }
 .stepper button svg {
   width: 13px;
@@ -820,13 +815,13 @@ h3 {
 .segments button {
   flex: 1;
   height: 100%;
-  border-radius: 4px;
-  color: #384256;
+  border-radius: 7px;
+  color: var(--color-ink-2);
   min-width: 0;
 }
 .segments button[aria-pressed='true'] {
-  color: var(--blue);
-  background: #e8f0ff;
+  color: var(--color-brand-text);
+  background: var(--color-brand-soft);
 }
 .segments button:first-child svg {
   stroke-width: 2.15;
@@ -842,7 +837,7 @@ h3 {
   height: 19px;
   flex: none;
   border-radius: 4px;
-  outline: 1px solid #10192912;
+  outline: 1px solid rgb(10 10 14 / 0.07);
   position: relative;
   overflow: hidden;
 }
@@ -870,13 +865,13 @@ h3 {
   height: 21px;
   border-radius: 50%;
   padding: 0;
-  border: 1px solid #00000013;
+  border: 1px solid rgb(10 10 14 / 0.07);
 }
 .palette button:nth-child(3) {
-  border-color: #dce1e8;
+  border-color: var(--color-line-2);
 }
 .palette button.chosen {
-  outline: 1.5px solid #3671f4;
+  outline: 1.5px solid var(--color-brand);
   outline-offset: 2px;
 }
 .palette button:hover {
@@ -895,12 +890,12 @@ h3 {
   flex: 1;
   min-width: 42%;
   font-size: 12px;
-  color: #5e697e;
+  color: var(--color-muted);
   font-weight: 450;
 }
 .metrics .field {
   margin-top: 7px;
-  color: var(--ink);
+  color: var(--color-ink);
   font-size: 13px;
   font-weight: 410;
 }
@@ -937,7 +932,7 @@ h3 {
   font-size: 12px;
 }
 .objectActions button:not(.danger) {
-  color: #4d5c71;
+  color: var(--color-muted);
 }
 .objectActions button svg {
   width: 16px;
@@ -945,12 +940,12 @@ h3 {
 .inlineAction {
   margin: 7px 0 -5px;
   padding: 0;
-  color: var(--blue);
+  color: var(--color-brand-text);
   font-size: 12px;
 }
 .separate {
-  background: var(--light);
-  color: #1551cd;
+  background: var(--color-brand-soft);
+  color: var(--color-brand-text);
   font-size: 12px;
   margin-bottom: 14px;
   width: 100%;
@@ -958,7 +953,7 @@ h3 {
 section small {
   display: block;
   font-size: 11px;
-  color: #7e5b28;
+  color: var(--color-warn-text);
   margin-top: 8px;
   line-height: 1.45;
 }
@@ -967,10 +962,10 @@ section small {
   align-items: flex-start;
   gap: 7px;
   margin: 14px 20px 0;
-  background: #fff5df;
-  color: #8b5a17;
+  background: var(--color-warn-soft);
+  color: var(--color-warn-text);
   padding: 10px;
-  border-radius: 7px;
+  border-radius: 10px;
   font-size: 12px;
   line-height: 1.4;
 }
@@ -990,7 +985,7 @@ section small {
   max-width: 275px;
 }
 .nothing > svg {
-  color: #5776b9;
+  color: var(--color-ink-3);
   width: 32px;
   height: 32px;
   margin-bottom: 12px;
@@ -1000,7 +995,7 @@ section small {
 }
 .nothing p {
   font-size: 13px;
-  color: var(--muted);
+  color: var(--color-muted);
   line-height: 1.6;
   margin: 0 0 18px;
 }
@@ -1011,9 +1006,9 @@ section small {
 footer {
   height: 37px;
   border-bottom: 0;
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--color-line);
   font-size: 12px;
-  color: #647186;
+  color: var(--color-muted);
   justify-content: space-between;
   padding: 0 14px;
 }
@@ -1024,10 +1019,10 @@ footer {
 .pager input {
   text-align: center;
   width: 33px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--color-line);
   height: 22px;
   border-radius: 5px;
-  color: #263145;
+  color: var(--color-ink);
 }
 .pager button,
 .local button {
@@ -1040,7 +1035,7 @@ footer svg {
   height: 16px;
 }
 .local > svg {
-  color: #298969;
+  color: var(--color-ok);
 }
 footer .separator {
   height: 15px;
@@ -1049,11 +1044,11 @@ footer .separator {
   font-size: 11.5px;
 }
 .findBar {
-  background: white;
-  box-shadow: 0 5px 15px #1a2a4508;
+  background: var(--color-paper);
+  box-shadow: 0 5px 15px rgb(0 0 0 / 0.03);
   z-index: 2;
   padding: 9px 15px;
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--color-line);
 }
 .findBar > div {
   gap: 4px;
@@ -1063,7 +1058,7 @@ footer .separator {
 .findBar input {
   height: 30px;
   padding: 0 8px;
-  border: 1px solid #e1e6ed;
+  border: 1px solid var(--color-line);
   border-radius: 6px;
   flex: 1;
 }
@@ -1082,7 +1077,7 @@ footer .separator {
 .shade {
   position: fixed;
   inset: 0;
-  background: #121e3752;
+  background: rgb(10 10 14 / 0.32);
   display: grid;
   place-items: center;
   z-index: 60;
@@ -1091,10 +1086,10 @@ footer .separator {
 .busy > div,
 .drop > div,
 .toast {
-  background: white;
+  background: var(--color-paper);
   border-radius: 14px;
   padding: 22px 24px;
-  box-shadow: 0 18px 80px #19244025;
+  box-shadow: 0 18px 80px rgb(0 0 0 / 0.15);
   width: min(450px, 94vw);
 }
 .dialogTitle {
@@ -1105,7 +1100,7 @@ footer .separator {
 }
 .dialog p {
   line-height: 1.6;
-  color: #47556d;
+  color: var(--color-ink-2);
   user-select: text;
 }
 .dialog .field {
@@ -1124,13 +1119,13 @@ footer .separator {
   display: grid;
   grid-template-columns: 1.4fr 1fr;
   gap: 8px;
-  background: #f3f6f9;
+  background: var(--color-hover);
   padding: 12px;
-  border-radius: 8px;
+  border-radius: 10px;
   font-size: 12px;
 }
 .busy {
-  background: #f2f5fa9e;
+  background: color-mix(in srgb, var(--color-paper) 62%, transparent);
 }
 .busy > div,
 .drop > div,
@@ -1145,10 +1140,10 @@ footer .separator {
 }
 .busy svg,
 .drop svg {
-  color: var(--blue);
+  color: var(--color-brand-text);
 }
 .drop {
-  background: #155ae05c;
+  background: color-mix(in srgb, var(--color-brand) 36%, transparent);
   pointer-events: none;
 }
 .toast {
@@ -1156,8 +1151,8 @@ footer .separator {
   bottom: 54px;
   left: 50%;
   transform: translateX(-50%);
-  background: #1b2941;
-  color: white;
+  background: var(--color-solid);
+  color: var(--color-on-solid);
   padding: 12px 18px;
   z-index: 80;
   text-align: center;
@@ -1306,7 +1301,7 @@ footer .separator {
     position: absolute;
     top: 0;
     bottom: 0;
-    box-shadow: 0 0 18px #16223c1e;
+    box-shadow: 0 0 18px rgb(0 0 0 / 0.12);
   }
   .inspector {
     right: 0;
@@ -1366,7 +1361,7 @@ footer .separator {
     order: 3;
     width: 100%;
     justify-content: space-around;
-    border-top: 1px solid var(--line);
+    border-top: 1px solid var(--color-line);
     padding: 3px 0;
   }
   .tools button {
@@ -1448,7 +1443,7 @@ footer .separator {
 .imageTip {
   font-size: 12px;
   line-height: 1.55;
-  color: #526682;
+  color: var(--color-muted);
 }
 .imageList {
   max-height: 180px;

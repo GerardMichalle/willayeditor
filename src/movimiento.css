@@ -1,0 +1,297 @@
+/* Movimiento: todo cambia con una transición corta; nada aparece ni desaparece de golpe. */
+:root {
+  --ease: cubic-bezier(0.2, 0.9, 0.3, 1);
+  --ease-suave: cubic-bezier(0.45, 0, 0.2, 1);
+  --t-rapida: 0.14s;
+  --t: 0.22s;
+}
+
+/* Controles: color, fondo y relieve se funden; al pulsar se hunden un poco. */
+button,
+.field,
+input,
+select,
+textarea {
+  transition:
+    background-color var(--t-rapida) var(--ease-suave),
+    color var(--t-rapida) var(--ease-suave),
+    border-color var(--t-rapida) var(--ease-suave),
+    box-shadow var(--t) var(--ease),
+    opacity var(--t) var(--ease-suave),
+    transform var(--t-rapida) var(--ease);
+}
+button svg {
+  transition: color var(--t-rapida) var(--ease-suave);
+}
+button:active:not(:disabled) {
+  transform: scale(0.97);
+}
+.segments button,
+.sellosLista button,
+.pageItem,
+.menu button {
+  transition-duration: var(--t-rapida);
+}
+
+/* Ventanas: el velo se funde y la ventana sube y crece un poco. Al cerrar hacen el camino inverso. */
+.shade {
+  animation: velo-entra 0.22s var(--ease-suave) both;
+}
+.shade > * {
+  animation: ventana-entra 0.3s var(--ease) both;
+}
+.salida {
+  display: contents;
+}
+.saliendo,
+.saliendo * {
+  pointer-events: none;
+}
+.saliendo .shade {
+  animation: velo-sale 0.17s var(--ease-suave) both;
+}
+.saliendo .shade > * {
+  animation: ventana-sale 0.17s var(--ease-suave) both;
+}
+.saliendo .toast {
+  animation: aviso-sale 0.17s var(--ease-suave) both;
+}
+.busy {
+  animation-duration: 0.16s;
+}
+.busy > div {
+  animation-duration: 0.22s;
+}
+
+/* Menús y avisos */
+.menu {
+  transform-origin: top left;
+  animation: menu-abre 0.18s var(--ease) both;
+}
+.menu.end {
+  transform-origin: top right;
+}
+.toast {
+  --toast-x: -50%;
+  animation: aviso-entra 0.32s var(--ease) both;
+}
+
+/* Paneles y hojas */
+.pages {
+  animation: panel-izquierdo 0.3s var(--ease) both;
+}
+.inspector,
+.assistant,
+aside:not(.pages) {
+  animation: panel-derecho 0.3s var(--ease) both;
+}
+.pageItem {
+  transition:
+    background-color var(--t-rapida) var(--ease-suave),
+    transform var(--t) var(--ease),
+    box-shadow var(--t) var(--ease);
+}
+.pageItem:hover:not(.current) {
+  transform: translateY(-1px);
+}
+/* El .paper lleva su propio transform (zoom); la animación va en el marco que lo contiene. */
+.sheetFrame {
+  animation: hoja-entra 0.32s var(--ease) both;
+}
+.cambia {
+  animation: contenido-entra 0.26s var(--ease) both;
+}
+.object {
+  transition: box-shadow var(--t) var(--ease);
+}
+
+@keyframes velo-entra {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes velo-sale {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes ventana-entra {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.965);
+  }
+}
+@keyframes ventana-sale {
+  to {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+}
+@keyframes menu-abre {
+  from {
+    opacity: 0;
+    transform: translateY(-5px) scale(0.97);
+  }
+}
+@keyframes aviso-entra {
+  from {
+    opacity: 0;
+    transform: translate(var(--toast-x, 0), 12px);
+  }
+}
+@keyframes aviso-sale {
+  to {
+    opacity: 0;
+    transform: translate(var(--toast-x, 0), 8px);
+  }
+}
+@keyframes panel-izquierdo {
+  from {
+    opacity: 0;
+    transform: translateX(-14px);
+  }
+}
+@keyframes panel-derecho {
+  from {
+    opacity: 0;
+    transform: translateX(14px);
+  }
+}
+@keyframes hoja-entra {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@keyframes contenido-entra {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Robot del asistente */
+.robot {
+  width: 24px;
+  height: 24px;
+  overflow: visible;
+}
+.robot .relleno {
+  fill: var(--robot-fondo, var(--color-ai-soft));
+}
+.robot .cabeza {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: robot-asiente 3.4s var(--ease-suave) infinite;
+}
+.robot .ojos {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: robot-parpadea 4.2s infinite;
+}
+.robot .antena {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: robot-antena 1.6s ease-in-out infinite;
+}
+.robot .mano {
+  animation: robot-teclea 0.46s ease-in-out infinite alternate;
+}
+.robot .dos {
+  animation-delay: 0.23s;
+}
+.robot .chispa {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: robot-chispa 1.8s ease-in-out infinite;
+}
+.robot.trabajando .mano {
+  animation-duration: 0.2s;
+}
+.robot.trabajando .dos {
+  animation-delay: 0.1s;
+}
+.robot.trabajando .chispa {
+  animation-duration: 0.7s;
+}
+.robot.trabajando .antena {
+  animation-duration: 0.6s;
+}
+button:hover .robot .cabeza {
+  animation-duration: 1.2s;
+}
+@keyframes robot-teclea {
+  from {
+    transform: translateY(-0.4px);
+  }
+  to {
+    transform: translateY(1.7px);
+  }
+}
+@keyframes robot-parpadea {
+  0%,
+  90%,
+  100% {
+    transform: scaleY(1);
+  }
+  94% {
+    transform: scaleY(0.12);
+  }
+}
+@keyframes robot-antena {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: scale(0.8);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.35);
+  }
+}
+@keyframes robot-chispa {
+  0%,
+  100% {
+    opacity: 0.45;
+    transform: scale(0.75) rotate(0);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.15) rotate(45deg);
+  }
+}
+@keyframes robot-asiente {
+  0%,
+  72%,
+  100% {
+    transform: rotate(0);
+  }
+  80% {
+    transform: rotate(-4deg) translateY(0.3px);
+  }
+  88% {
+    transform: rotate(3deg);
+  }
+}
+.aiLaunch .robot {
+  --robot-fondo: var(--color-paper);
+  margin-left: -3px;
+}
+.assistant .sideTitle > .robot {
+  --robot-fondo: var(--color-paper);
+  width: 26px;
+  height: 26px;
+  color: var(--color-ai-text);
+}

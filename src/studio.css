@@ -1,22 +1,22 @@
 .aiLaunch,
 .aiLaunch:hover:not(:disabled),
 .aiLaunch[aria-pressed='true'] {
-  background: #f2efff;
-  color: #6040c4;
-  border: 1px solid #dfd8fb;
+  background: var(--color-ai-soft);
+  color: var(--color-ai);
+  border: 1px solid var(--color-ai-line);
   font-weight: 600;
   padding: 0 13px;
 }
 .aiLaunch[aria-pressed='true'],
 .aiLaunch:hover:not(:disabled) {
-  background: #eae4ff;
-  border-color: #beb2f8;
+  background: var(--color-ai-soft);
+  border-color: var(--color-ai-line);
 }
 .aiLaunch svg {
   stroke-width: 2;
 }
 .toolsLaunch {
-  color: #29466d;
+  color: var(--color-ink-2);
 }
 .scanScope {
   margin: 0 0 12px;
@@ -24,17 +24,14 @@
 .assistant {
   width: 352px;
   min-height: 0;
-  border-left: 1px solid var(--line);
-  --purple: #6443cb;
-  --pale: #f3f0ff;
-  --softer: #f7f8fc;
+  border-left: 1px solid var(--color-line);
 }
 .assistant .sideTitle {
   padding-inline: 18px;
   gap: 7px;
 }
 .assistant .sideTitle > svg {
-  color: var(--purple);
+  color: var(--color-ai-text);
   width: 20px;
   height: 20px;
 }
@@ -49,11 +46,11 @@
 }
 .aiConnection {
   padding: 0 17px 15px;
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--color-line);
 }
 .modelTrigger {
-  background: #f6f8fb;
-  border: 1px solid #e3e7ee;
+  background: var(--color-canvas);
+  border: 1px solid var(--color-line);
   width: 100%;
   padding: 0 10px;
   height: 40px;
@@ -77,14 +74,14 @@
   align-items: center;
   padding: 0 7px;
   gap: 4px;
-  background: #daf5e9;
+  background: var(--color-ok-soft);
   border-radius: 5px;
-  color: #12735a;
+  color: var(--color-ok-text);
   font-weight: 620;
 }
 .isCloud {
-  background: #fff0d4;
-  color: #835006;
+  background: var(--color-warn-soft);
+  color: var(--color-warn-text);
 }
 .isLocal svg,
 .isCloud svg {
@@ -116,21 +113,21 @@
 }
 .actionTiles button {
   justify-content: flex-start;
-  background: #fff;
-  border: 1px solid #e0e5ed;
-  border-radius: 8px;
+  background: var(--color-paper);
+  border: 1px solid var(--color-line);
+  border-radius: 10px;
   font-size: 12px;
   font-weight: 520;
   line-height: 1.35;
   height: 39px;
   padding: 0 10px;
-  color: #374760;
+  color: var(--color-ink-2);
   gap: 9px;
   white-space: normal;
   text-align: left;
 }
 .actionTiles button svg {
-  color: #657993;
+  color: var(--color-muted);
   width: 16px;
 }
 .actionTiles .full {
@@ -138,15 +135,15 @@
 }
 .actionTiles button[aria-pressed='true'],
 .actionTiles button:hover:not(:disabled) {
-  background: var(--pale);
-  border-color: #c5b8fc;
-  color: #5431b9;
+  background: var(--color-ai-soft);
+  border-color: var(--color-ai-line);
+  color: var(--color-ai-text);
 }
 .actionTiles button[aria-pressed='true'] svg {
-  color: #6443cb;
+  color: var(--color-ai);
 }
 .aiSource {
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--color-line);
   padding-top: 18px;
   margin-top: 19px;
 }
@@ -156,27 +153,27 @@
   margin-bottom: 12px;
   font-size: 12px;
   font-weight: 560;
-  color: #44516a;
+  color: var(--color-ink-2);
 }
 .assistant input,
 .assistant select,
 .toolBody .field {
   height: 37px;
-  border: 1px solid #d9dfeb;
-  background: white;
-  border-radius: 7px;
+  border: 1px solid var(--color-line-2);
+  background: var(--color-paper);
+  border-radius: 10px;
   margin-top: 7px;
   padding: 0 9px;
   width: 100%;
   min-width: 0;
   font-weight: 430;
-  color: #202b3e;
+  color: var(--color-ink);
   font-size: 13px;
 }
 .assistant input:focus,
 .assistant select:focus,
 .assistant textarea:focus {
-  outline: 1px solid #a999f7;
+  outline: 1px solid var(--color-ai);
 }
 .aiSource > input {
   margin: 0 0 12px;
@@ -185,7 +182,7 @@
 .toolBody small {
   display: block;
   font-weight: 420;
-  color: #63728b;
+  color: var(--color-muted);
   line-height: 1.55;
   font-size: 11.5px;
   overflow-wrap: anywhere;
@@ -195,11 +192,11 @@
 }
 .assistant .caution {
   margin-top: 6px;
-  color: #995816;
+  color: var(--color-warn-text);
 }
 .assistant .reviewSource {
   padding: 0 4px;
-  color: #586b84;
+  color: var(--color-muted);
   font-size: 11.5px;
   height: 27px;
 }
@@ -211,8 +208,8 @@
   font-size: 12px;
   line-height: 1.55;
   overflow-wrap: anywhere;
-  background: #f5f7fb;
-  border-radius: 7px;
+  background: var(--color-canvas);
+  border-radius: 10px;
   padding: 10px;
   margin-bottom: 8px;
   user-select: text;
@@ -221,9 +218,9 @@
   white-space: pre-wrap;
   user-select: text;
   overflow-wrap: anywhere;
-  background: #f6f8fc;
+  background: var(--color-canvas);
   padding: 10px;
-  border-radius: 8px;
+  border-radius: 10px;
   font:
     12px/1.55 'Inter Variable',
     sans-serif;
@@ -231,22 +228,22 @@
   overflow: auto;
 }
 .aiCompose {
-  background: white;
+  background: var(--color-paper);
   padding: 10px 16px;
   flex: none;
 }
 .aiCompose > div {
   display: flex;
   flex-direction: column;
-  border: 1px solid #c5cde0;
-  box-shadow: 0 2px 6px #1723400b;
+  border: 1px solid var(--color-line-2);
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.04);
   border-radius: 12px;
   padding: 12px 10px 9px;
   gap: 5px;
 }
 .aiCompose > div:focus-within {
-  border-color: #9782f8;
-  box-shadow: 0 0 0 2px #f2efff;
+  border-color: var(--color-ai);
+  box-shadow: 0 0 0 2px var(--color-ai-line);
 }
 .aiCompose textarea {
   width: 100%;
@@ -258,14 +255,14 @@
   outline: none;
 }
 .aiCompose textarea::placeholder {
-  color: #738098;
+  color: var(--color-ink-3);
 }
 .assistant button.primary {
-  background: var(--purple);
-  color: #fff;
+  background: var(--color-ai);
+  color: var(--color-on-solid);
 }
 .assistant button.primary:hover:not(:disabled) {
-  background: #5133b4;
+  background: var(--color-ai-strong);
 }
 .aiCompose button.primary {
   align-self: flex-end;
@@ -305,18 +302,18 @@
 .aiHistory p {
   font-size: 12px;
   line-height: 1.6;
-  color: #596981;
+  color: var(--color-muted);
   overflow-wrap: anywhere;
 }
 .privacyNote {
   display: flex;
   gap: 7px;
-  background: #f3f5fa;
-  border-radius: 8px;
+  background: var(--color-hover);
+  border-radius: 10px;
   padding: 12px;
 }
 .remoteCheck h3 {
-  color: #965f15;
+  color: var(--color-warn-text);
 }
 .aiHistory h3 {
   justify-content: space-between;
@@ -331,7 +328,7 @@
   padding: 12px;
   line-height: 1.5;
   overflow-wrap: anywhere;
-  border: 1px solid var(--line);
+  border: 1px solid var(--color-line);
   margin: 7px 0;
 }
 .aiHistory strong,
@@ -341,13 +338,13 @@
   align-items: center;
   margin-bottom: 5px;
   font-size: 12px;
-  color: var(--purple);
+  color: var(--color-ai-text);
 }
 .aiHistory button span,
 .hit span {
   font-size: 12px;
   font-weight: 410;
-  color: #35445b;
+  color: var(--color-ink-2);
 }
 .hit svg {
   width: 13px;
@@ -358,7 +355,7 @@
   padding: 0 16px;
 }
 .aiBusy > .spin {
-  color: var(--purple);
+  color: var(--color-ai-text);
   width: 30px;
   height: 30px;
 }
@@ -371,7 +368,7 @@
 }
 .aiAnswer .inlineAction {
   font-size: 12px;
-  color: var(--purple);
+  color: var(--color-ai-text);
   margin: 0 0 15px;
 }
 .aiAnswer h3 {
@@ -394,13 +391,13 @@
   min-height: 100px;
   margin: 10px 0;
   padding: 9px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
+  border: 1px solid var(--color-line);
+  border-radius: 10px;
 }
 .aiAnswer details {
   margin: 6px auto 0;
   font-size: 12px;
-  color: #596b84;
+  color: var(--color-muted);
 }
 .aiAnswer summary {
   cursor: pointer;
@@ -419,7 +416,7 @@
   height: 16px;
   width: 16px;
   margin: 0;
-  accent-color: var(--purple);
+  accent-color: var(--color-ai-text);
 }
 .aiAnswer .refLink,
 .sourceList button {
@@ -428,8 +425,8 @@
   font-size: 11px;
   height: 22px;
   min-width: 20px;
-  background: var(--pale);
-  color: var(--purple);
+  background: var(--color-ai-soft);
+  color: var(--color-ai-text);
   border-radius: 5px;
   gap: 4px;
 }
@@ -438,7 +435,7 @@
 }
 .sourceList {
   font-size: 11.5px;
-  color: #627087;
+  color: var(--color-muted);
 }
 .sourceList > div {
   display: flex;
@@ -453,8 +450,8 @@
 }
 .answerActions button {
   font-size: 12px;
-  color: #394f73;
-  border: 1px solid var(--line);
+  color: var(--color-ink-2);
+  border: 1px solid var(--color-line);
   padding: 0 10px;
   height: 30px;
 }
@@ -463,11 +460,11 @@
 }
 .error2 {
   padding: 10px;
-  color: #982e35;
+  color: var(--color-bad-text);
   font-size: 12px;
-  background: #fff1f0;
-  border-radius: 8px;
-  border: 1px solid #f8dcdd;
+  background: var(--color-bad-soft);
+  border-radius: 10px;
+  border: 1px solid var(--color-bad-line);
   overflow-wrap: anywhere;
   margin: 10px 0;
   line-height: 1.5;
@@ -477,8 +474,8 @@
   width: min(720px, 95vw);
   padding: 24px 26px;
   border-radius: 15px;
-  background: white;
-  box-shadow: 0 22px 60px #1327472b;
+  background: var(--color-paper);
+  box-shadow: 0 22px 60px rgb(0 0 0 / 0.17);
   overflow: auto;
   overscroll-behavior: contain;
 }
@@ -488,7 +485,7 @@
   margin: 0;
 }
 .toolbox .dialogTitle > svg {
-  color: var(--blue);
+  color: var(--color-brand-text);
   width: 21px;
   height: 21px;
 }
@@ -497,13 +494,13 @@
 }
 .toolbox p {
   font-size: 13px;
-  color: #5f6e84;
+  color: var(--color-muted);
   line-height: 1.6;
   margin-top: 8px;
 }
 .toolsLaunch[aria-expanded='true'] {
-  color: #194fc4;
-  background: #eaf1ff;
+  color: var(--color-brand-text);
+  background: var(--color-brand-soft);
 }
 .tools .toolsCaret {
   width: 14px;
@@ -517,9 +514,9 @@
   justify-content: safe center;
   gap: clamp(1px, 0.28vw, 7px);
   padding: 5px 12px;
-  background: #f8faff;
-  border-bottom: 1px solid var(--line);
-  box-shadow: inset 0 1px 0 #e6ecf6;
+  background: var(--color-canvas);
+  border-bottom: 1px solid var(--color-line);
+  box-shadow: inset 0 1px 0 var(--color-line);
   overflow-x: auto;
   scrollbar-width: thin;
 }
@@ -529,29 +526,29 @@
   padding-inline: clamp(7px, 0.67vw, 14px);
   font-size: 12.5px;
   font-weight: 550;
-  color: #2d3d55;
+  color: var(--color-ink-2);
 }
 .documentBar button:hover:not(:disabled) {
-  background: #e5eeff;
-  color: #1545a5;
+  background: var(--color-brand-soft);
+  color: var(--color-brand-text);
 }
 .documentBar button svg {
   width: 17px;
   height: 17px;
-  color: #235bd3;
+  color: var(--color-ink-2);
 }
 .documentBar .stampAction svg {
-  color: #7050bf;
+  color: var(--color-ai);
 }
 .documentBar .fileAction svg {
-  color: #0c786c;
+  color: var(--color-ok-text);
 }
 .documentBar .readAction svg {
-  color: #405b86;
+  color: var(--color-muted);
 }
 .documentBar button:is(:nth-child(4), :nth-child(6), :nth-child(8)) {
   margin-left: 8px;
-  box-shadow: -6px 0 0 -5px #cdd8ec;
+  box-shadow: -6px 0 0 -5px var(--color-line-2);
 }
 .toolBody .toolNote {
   display: flex;
@@ -562,7 +559,7 @@
   margin-top: 16px;
 }
 .toolNote svg {
-  color: #148371;
+  color: var(--color-ok-text);
   flex: none;
   width: 18px;
 }
@@ -641,7 +638,7 @@
   align-items: center;
   gap: 8px;
   font-size: 12px;
-  color: #62728b;
+  color: var(--color-muted);
 }
 .toolStep {
   width: min(505px, 94vw);
@@ -656,8 +653,8 @@
 .docStrip,
 .toolSuccess {
   padding: 12px;
-  background: #f4f6fb;
-  border-radius: 8px;
+  background: var(--color-canvas);
+  border-radius: 10px;
   overflow: hidden;
   margin: 17px 0;
 }
@@ -666,24 +663,24 @@
   text-overflow: ellipsis;
   overflow: hidden;
   font-weight: 570;
-  color: #2c3c58;
+  color: var(--color-ink-2);
 }
 .docStrip span {
   flex: none;
   margin-left: auto;
 }
 .toolSuccess {
-  color: #156c54;
-  background: #e6f8f0;
+  color: var(--color-ok-text);
+  background: var(--color-ok-soft);
 }
 .toolBody .pickPdf {
   position: relative;
-  border: 1px dashed #9ab1db;
-  background: #f5f8ff;
+  border: 1px dashed var(--color-line-2);
+  background: var(--color-brand-faint);
   cursor: pointer;
   padding: 16px;
-  border-radius: 9px;
-  color: #2358be;
+  border-radius: 10px;
+  color: var(--color-brand-text);
   overflow-wrap: anywhere;
 }
 .pickPdf input {
@@ -717,19 +714,19 @@
 }
 .legend > span:first-child,
 .diffBlock .removed {
-  background: #fff0f1;
-  color: #a62f3d;
+  background: var(--color-bad-soft);
+  color: var(--color-bad-text);
 }
 .legend > span:last-child,
 .diffBlock .added {
-  background: #e2f7ef;
-  color: #136450;
+  background: var(--color-ok-soft);
+  color: var(--color-ok-text);
 }
 .diffBlock {
   margin-top: 12px;
 }
 .diffBlock button {
-  color: var(--blue);
+  color: var(--color-brand-text);
   font-size: 12px;
 }
 .diffBlock div {
@@ -817,7 +814,7 @@
   .assistant {
     position: absolute;
     inset: 0 0 0 auto;
-    box-shadow: -4px 0 20px #16223c15;
+    box-shadow: -4px 0 20px rgb(0 0 0 / 0.08);
     z-index: 4;
     width: min(352px, 100%);
   }

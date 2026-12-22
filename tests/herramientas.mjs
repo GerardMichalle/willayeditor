@@ -1,4 +1,4 @@
-// Requiere el servidor de Pliego ya iniciado. No llama a ningún modelo de IA.
+// Requiere el servidor del editor ya iniciado. No llama a ningún modelo de IA.
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { mkdir, readFile, stat } from 'node:fs/promises'
@@ -56,6 +56,8 @@ const block = (text) => page.locator('.paper .object[aria-label=' + JSON.stringi
 
 async function choose(tool) {
   if (await tools.isVisible()) await tools.getByTitle('Cerrar herramientas').click()
+  await tools.waitFor({ state: 'hidden' })
+  if (!(await page.getByRole('toolbar').isVisible())) await title('Herramientas PDF').click()
   await page.getByRole('toolbar').getByRole('button', { name: tool, exact: true }).click()
   await tools.locator('.toolBody').waitFor()
 }
@@ -78,6 +80,8 @@ try {
   await page.keyboard.insertText(edited)
   await editor.press('Escape')
   await block(edited).waitFor()
+  await title('Herramientas PDF').click()
+  await page.getByRole('toolbar').waitFor()
   await title('Herramientas PDF').click()
   await page.getByRole('toolbar').waitFor({ state: 'hidden' })
   await title('Herramientas PDF').click()

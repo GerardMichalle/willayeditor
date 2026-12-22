@@ -1,6 +1,7 @@
 """Pruebas en memoria de herramientas y del PDF resultante al abrirlo de nuevo."""
 
 import io
+import os
 import unittest
 
 import pymupdf as fitz
@@ -34,6 +35,19 @@ def illustrated():
     with fitz.open() as doc:
         p = doc.new_page(width=420, height=300)
         p.insert_image(fitz.Rect(30, 30, 250, 195), stream=stream.getvalue())
+        p.insert_text((30, 250), "Texto digital")
+        p.draw_line((20, 270), (395, 270))
+        return doc.tobytes()
+
+
+def heavy_photo():
+    """Una foto de ruido (no se comprime bien) con texto y una línea vectorial."""
+    noise = Image.frombytes("RGB", (3000, 1800), os.urandom(3000 * 1800 * 3))
+    stream = io.BytesIO()
+    noise.save(stream, "JPEG", quality=95)
+    with fitz.open() as doc:
+        p = doc.new_page(width=420, height=300)
+        p.insert_image(fitz.Rect(30, 30, 390, 220), stream=stream.getvalue())
         p.insert_text((30, 250), "Texto digital")
         p.draw_line((20, 270), (395, 270))
         return doc.tobytes()
@@ -129,6 +143,34 @@ class TestPDFTools(unittest.TestCase):
             self.assertLess(max(green, blue), 15)
         small = pdf("Texto")
         self.assertLessEqual(len(process(small, "compress", {})), len(small))
+
+    def test_compression_limit_steps_down_until_it_fits(self):
+        data = heavy_photo()
+        base = process(data, "compress", {})
+        limit = len(base) * .4 / 1048576
+        fitted = process(data, "compress", {"targetMb": limit})
+        self.assertLessEqual(len(fitted), limit * 1048576)
+        self.assertLess(len(fitted), len(base))
+        with fitz.open("pdf", fitted) as doc:
+            self.assertEqual(doc[0].get_text().strip(), "Texto digital")
+            self.assertEqual(len(doc[0].get_images()), 1)
+        # Sin límite, el resultado es el de siempre.
+        self.assertEqual(len(process(data, "compress", {"targetMb": 0})), len(base))
+        # Si ya cabe, el archivo no se toca.
+        self.assertEqual(process(data, "compress", {"targetMb": len(data) / 1048576 + 1}), data)
+
+    def test_compression_limit_reports_when_it_cannot_be_reached(self):
+        data = heavy_photo()
+        impossible = process(data, "compress", {"targetMb": .2})
+        self.assertLessEqual(len(impossible), len(data))
+        small = pdf("Texto")
+        self.assertEqual(process(small, "compress", {"targetMb": 5}), small)
+
+    def test_compression_limit_validates_the_value(self):
+        for bad in ("2", -1, .01, 500, True, [1]):
+            with self.subTest(bad=bad):
+                with self.assertRaises(ValueError):
+                    process(pdf("Texto"), "compress", {"targetMb": bad})
 
     def test_compare_text_lines_extra_pages_and_truncation(self):
         before = pdf("Línea A\nAnterior", "Sin cambio")

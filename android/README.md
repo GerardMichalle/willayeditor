@@ -1,18 +1,16 @@
-# Pliego 3.2.2 para Android
+# Editor 1.1.0 para Android
 
-[Descargar Pliego.apk para Android](https://github.com/jceronch1/editor-pdf/releases/download/v3.2.2-android/Pliego.apk) · [Ver la pantalla del editor](Pliego-Android.png)
+Esta versión todavía no tiene un APK publicado. Genera el tuyo con [Compilar en Windows](#compilar-en-windows). Probada en un emulador con Android 16 (API 36), con modo claro y oscuro. [Ver la pantalla del editor](Editor-Android.png) · [Modo oscuro](Editor-Oscuro.png)
 
 ## Instalar y abrir
 
-1. Abre **Pliego.apk** desde **Archivos** y pulsa **Actualizar** si ya tienes Pliego, o **Instalar** si es la primera vez. Si Android te lo pide, autoriza la instalación desde Archivos.
-2. Busca un PDF en **Descargas**. Tócalo o mantén pulsado el archivo y elige **Abrir con → Pliego**. Selecciona **Solo una vez** para probar o **Siempre** para usar Pliego de forma predeterminada.
-3. Si ya estás editando otro documento, Pliego te avisa cuando hay cambios pendientes. Pulsa **Cancelar** para continuar con tu edición o **Descartar y abrir** para cambiar de documento. Si el PDF que quieres abrir está protegido, escribe la contraseña cuando se solicite.
-
-<img src="Pliego-Abrir-con.png" width="270" alt="El selector Abrir con de Android ofrece Pliego al tocar un PDF">
+1. Abre **Pliego.apk** (el archivo que genera el script) desde **Archivos** y pulsa **Actualizar** si ya la tienes, o **Instalar** si es la primera vez. Si Android te lo pide, autoriza la instalación desde Archivos.
+2. Busca un PDF en **Descargas**. Tócalo o mantén pulsado el archivo y elige **Abrir con → Editor**. Selecciona **Solo una vez** para probar o **Siempre** para usarla de forma predeterminada.
+3. Si ya estás editando otro documento, el editor te avisa cuando hay cambios pendientes. Pulsa **Cancelar** para continuar con tu edición o **Descartar y abrir** para cambiar de documento. Si el PDF que quieres abrir está protegido, escribe la contraseña cuando se solicite.
 
 Si otra aplicación abre directamente los PDF, busca la opción **Abrir con** en el menú del archivo. También puedes quitar la preferencia anterior en **Ajustes → Aplicaciones → aplicación que abre los PDF → Abrir de forma predeterminada → Borrar valores predeterminados**. Los nombres pueden variar según el teléfono.
 
-Al iniciar Pliego desde su icono verás el ejemplo de cuatro páginas. Toca la carpeta de la esquina superior derecha para elegir un archivo. Usa el selector inferior para pasar de página, separa dos dedos para ampliar y toca los cuatro cuadrados para mostrar u ocultar las herramientas.
+Al iniciar el editor desde su icono verás el ejemplo de cuatro páginas. Toca la carpeta de la esquina superior derecha para elegir un archivo. Usa el selector inferior para pasar de página, separa dos dedos para ampliar y toca los cuatro cuadrados para abrir el menú **Herramientas**, que incluye censurar datos, comprimir a un tamaño máximo y combinar con una lista. La luna de la esquina inferior cambia entre modo claro y oscuro, y las barras del sistema siguen el tema.
 
 El paquete ocupa 12,84 MB y admite la instalación desde Android 8.0. Mantén **Android System WebView** actualizado. Se probó en el emulador de Android 16. El rendimiento y el tamaño máximo de los archivos dependen de la memoria del dispositivo.
 
@@ -29,15 +27,15 @@ Guarda antes de salir o cambiar de aplicación. Para seguir editando en Android 
 
 ### Ejemplo en Android
 
-A la izquierda está el documento de práctica. A la derecha se ve la copia que se guardó y se volvió a abrir, con el título nuevo y la foto reducida y desplazada.
+El documento de práctica en modo claro y en modo oscuro.
 
-<img src="Pliego-Android.png" width="300" alt="Antes de editar el PDF"> <img src="Pliego-Editado.png" width="300" alt="Copia guardada y abierta en el teléfono">
+<img src="Editor-Android.png" width="270" alt="El editor en modo claro con el documento de práctica"> <img src="Editor-Oscuro.png" width="270" alt="El editor en modo oscuro con el documento de práctica">
 
 ## Asistente opcional
 
 La edición, el OCR y la conversión funcionan en el teléfono sin un servidor de escritorio. Solo el asistente necesita conectarse a un motor de IA.
 
-- **Ollama**. Toca el botón de destellos, selecciona Ollama e introduce la IPv4 privada del PC que ejecuta el servicio. El teléfono debe tener acceso al puerto 11434 en la misma red de confianza. Pulsa **Actualizar modelos** y elige un modelo local de conversación. La dirección 127.0.0.1 apunta al teléfono. Las conexiones locales usan HTTP sin cifrar. Revisa el destino y el texto antes de confirmar.
+- **Ollama**. Toca el botón del robot, selecciona Ollama e introduce la IPv4 privada del PC que ejecuta el servicio. El teléfono debe tener acceso al puerto 11434 en la misma red de confianza. Pulsa **Actualizar modelos** y elige un modelo local de conversación. La dirección 127.0.0.1 apunta al teléfono. Las conexiones locales usan HTTP sin cifrar. Revisa el destino y el texto antes de confirmar.
 - **Nube**. Selecciona OpenAI, Claude, Gemini, DeepSeek u OpenRouter, escribe tu clave de API y elige un modelo disponible en tu cuenta. Los modelos de Ollama marcados como remotos también usan la nube. El asistente pide confirmación para enviar el texto. Pueden aplicarse cargos del proveedor.
 
 ## Alcance
@@ -53,7 +51,7 @@ npm.cmd ci
 .\android\build.ps1
 ```
 
-El script compila la versión móvil del editor, añade los recursos locales, alinea y firma **dist/Pliego.apk** y comprueba la firma. Para depurar la vista web usa el parámetro `-DebugWebView` y el archivo separado **Pliego-debug.apk**. La versión de distribución desactiva esa opción.
+El script compila la versión móvil del editor, añade los recursos locales, alinea y firma **dist/Pliego.apk** (el nombre del archivo no cambia, pero la aplicación se llama Editor) y comprueba la firma. Para depurar la vista web usa el parámetro `-DebugWebView` y el archivo separado **Pliego-debug.apk**. La versión de distribución desactiva esa opción.
 
 **Conserva una copia privada de android/.signing** con el certificado y su contraseña para firmar futuras actualizaciones. Esta carpeta está excluida del repositorio y del APK.
 

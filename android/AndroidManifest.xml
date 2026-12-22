@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="io.github.jceronch1.pliego"
-    android:versionCode="30202" android:versionName="3.2.2">
+    android:versionCode="30203" android:versionName="1.1.0">
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="36" />
     <uses-permission android:name="android.permission.INTERNET" />
-    <application android:label="Pliego" android:icon="@drawable/ic_pliego"
+    <application android:label="Editor" android:icon="@drawable/ic_pliego"
         android:theme="@style/AppTheme" android:allowBackup="false"
         android:networkSecurityConfig="@xml/network_security">
         <activity android:name=".MainActivity" android:exported="true"

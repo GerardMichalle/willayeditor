@@ -19,6 +19,8 @@ import {
   FolderOpen,
   Check,
   ShieldCheck,
+  EyeOff,
+  FileSpreadsheet,
 } from 'lucide-react'
 import { api, prepareDoc, save, spec, type Doc, type Sheet } from './model'
 
@@ -41,6 +43,20 @@ const tools = [
     LockKeyhole,
     'Protegido',
   ],
+  [
+    'redact',
+    'Censurar datos',
+    'Borra de verdad texto e imágenes bajo recuadros, o datos como DNI y correos.',
+    EyeOff,
+    'Censurado',
+  ],
+  [
+    'batch',
+    'Combinar con lista',
+    'Rellena un formulario con cada fila de un CSV o Excel y genera un PDF por fila.',
+    FileSpreadsheet,
+    'Lote',
+  ],
   ['compress', 'Comprimir PDF', 'Optimiza el tamaño de las imágenes.', FileDown, 'Comprimido'],
   ['compare', 'Comparar versiones', 'Revisa las diferencias de texto por página.', FileDiff, 'Comparación'],
   ['txt', 'Extraer texto', 'Revisa y copia el texto en orden de lectura.', FileText, 'Texto'],
@@ -51,20 +67,39 @@ type Diff = {
   truncated: boolean
   pages: { number: number; added: string[]; removed: string[] }[]
 }
-export function ToolBar({ pick }: { pick: (action: Action) => void }) {
+// Grupos del menú de herramientas: título y acciones, en el orden en que se muestran.
+const groups: [string, Action[]][] = [
+  ['Páginas', ['merge', 'extract', 'rotate', 'number']],
+  ['Documento', ['watermark', 'protect', 'redact', 'compress']],
+  ['Lectura', ['compare', 'txt']],
+  ['Automatizar', ['batch']],
+]
+export function ToolMenu({ pick }: { pick: (action: Action) => void }) {
+  let order = 0
   return (
-    <div className="documentBar" id="documentToolbar" role="toolbar" aria-label="Herramientas del documento">
-      {tools.map(([action, label, , Icon], n) => (
-        <button
-          type="button"
-          key={action}
-          title={label}
-          onClick={() => pick(action)}
-          className={n < 3 ? 'pageAction' : n < 5 ? 'stampAction' : n < 7 ? 'fileAction' : 'readAction'}
-        >
-          <Icon />
-          <span>{label}</span>
-        </button>
+    <div className="toolsMenu" id="documentToolbar" role="toolbar" aria-label="Herramientas del documento">
+      {groups.map(([title, actions], g) => (
+        <div key={title} className={'toolsGroup tone' + g} role="group" aria-label={title}>
+          <span className="label-mono">{title}</span>
+          {actions.map((action) => {
+            const [, label, hint, Icon] = tools.find((t) => t[0] === action)!
+            return (
+              <button
+                type="button"
+                key={action}
+                aria-label={label}
+                style={{ '--i': order++ } as React.CSSProperties}
+                onClick={() => pick(action)}
+              >
+                <i>
+                  <Icon />
+                </i>
+                <b>{label}</b>
+                <small>{hint}</small>
+              </button>
+            )
+          })}
+        </div>
       ))}
     </div>
   )
@@ -96,7 +131,8 @@ export function Toolbox({ doc, pages, current, close, discuss, go, action, commi
   const [password, setPassword] = useState(''),
     [repeat, setRepeat] = useState('')
   const [diff, setDiff] = useState<Diff>(),
-    [done, setDone] = useState('')
+    [done, setDone] = useState(''),
+    [limit, setLimit] = useState('0')
   const item = tools.find((t) => t[0] === action)!
   const Icon = item[3]
   const canApply = action !== 'txt' && action !== 'compare'
@@ -166,6 +202,7 @@ export function Toolbox({ doc, pages, current, close, discuss, go, action, commi
           text: mark,
           opacity,
           password: action === 'protect' ? password : undefined,
+          targetMb: action === 'compress' && +limit ? +limit : undefined,
         }),
       )
       data.set('action', action)
@@ -180,7 +217,13 @@ export function Toolbox({ doc, pages, current, close, discuss, go, action, commi
       if (apply) {
         const result = await res.json()
         if (result.unchanged) {
-          setDone('Ya estaba optimizado. Se conservó el documento actual.')
+          setDone(
+            result.target?.reached
+              ? 'Ya pesa menos de ' + limit + ' MB. Se conservó el documento actual.'
+              : result.target
+                ? 'No se pudo reducir más. Se conservó el documento actual, que pesa más de ' + limit + ' MB.'
+                : 'Ya estaba optimizado. Se conservó el documento actual.',
+          )
           return
         }
         const next = prepareDoc(result.document)
@@ -188,7 +231,14 @@ export function Toolbox({ doc, pages, current, close, discuss, go, action, commi
           action === 'extract' ? 0 : action === 'merge' ? pages.length : (result.focus ?? current)
         const status =
           action === 'compress'
-            ? kb(result.previous) + ' → ' + kb(next.bytes)
+            ? kb(result.previous) +
+              ' → ' +
+              kb(next.bytes) +
+              (result.target
+                ? result.target.reached
+                  ? ' · cabe en ' + limit + ' MB'
+                  : ' · no se llegó a ' + limit + ' MB'
+                : '')
             : action === 'protect'
               ? 'Protección activada al exportar'
               : item[1] + ' · Cambio aplicado'
@@ -198,16 +248,26 @@ export function Toolbox({ doc, pages, current, close, discuss, go, action, commi
       const blob = await res.blob()
       if (!(await save(blob, name + '.pdf'))) return
       const previous = Number(res.headers.get('X-Original-Size'))
+      const reached = res.headers.get('X-Target-Reached')
       setDone(
         action === 'compress'
           ? blob.size >= previous
-            ? 'Ya estaba optimizado. Se conservó el tamaño original.'
+            ? reached === '0'
+              ? 'No se pudo reducir más. Se conservó el tamaño original.'
+              : reached === '1'
+                ? 'Ya pesa menos de ' + limit + ' MB. Se conservó el tamaño original.'
+                : 'Ya estaba optimizado. Se conservó el tamaño original.'
             : kb(previous) +
               ' → ' +
               kb(blob.size) +
               ' · ' +
               Math.round((1 - blob.size / previous) * 100) +
-              ' % menos'
+              ' % menos' +
+              (reached === '1'
+                ? ' · cabe en ' + limit + ' MB'
+                : reached === '0'
+                  ? ' · no se llegó a ' + limit + ' MB'
+                  : '')
           : 'Copia preparada · ' + kb(blob.size),
       )
       setPassword('')
@@ -390,6 +450,23 @@ export function Toolbox({ doc, pages, current, close, discuss, go, action, commi
                   />
                 </label>
               </>
+            )}
+            {action === 'compress' && (
+              <label>
+                Tamaño máximo
+                <select className="field" value={limit} onChange={(e) => setLimit(e.target.value)}>
+                  <option value="0">Sin límite: solo optimizar</option>
+                  <option value="1">1 MB</option>
+                  <option value="2">2 MB</option>
+                  <option value="5">5 MB</option>
+                  <option value="8">8 MB</option>
+                  <option value="25">25 MB</option>
+                </select>
+                <small>
+                  Con un límite, el editor baja la calidad de las imágenes poco a poco hasta que el PDF quepa.
+                  El texto y los dibujos no cambian.
+                </small>
+              </label>
             )}
             {action === 'protect' && (
               <>

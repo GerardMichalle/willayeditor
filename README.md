@@ -1,22 +1,29 @@
-# Pliego · Editor de PDF para Windows y Android
+# Editor de PDF · para Windows y Android
 
-## Android 3.2.2
+## Novedades de la versión 1.1.0
 
-**[Descargar Pliego.apk para Android](https://github.com/jceronch1/editor-pdf/releases/download/v3.2.2-android/Pliego.apk)** · 12,84 MB · [Guía paso a paso](android/README.md)
+- **Diseño nuevo**, con modo claro y oscuro, barra de herramientas en islas, menú **Herramientas** desplegable y transiciones suaves.
+- **Comprimir a un tamaño máximo**: elige 1, 2, 5, 8 o 25 MB y el editor baja la calidad de las imágenes hasta que el PDF quepa.
+- **Firma y sellos**: dibuja tu firma una vez, guárdala y colócala en cualquier página, junto con sellos como RECIBIDO o APROBADO con fecha.
+- **Censura real**: borra de verdad el texto y las imágenes bajo recuadros, o datos como DNI, correos, celulares, RUC y tarjetas.
+- **Combinar con lista**: rellena un formulario con cada fila de un CSV o Excel y genera un PDF por fila (en un ZIP) o un solo PDF.
+- **Asistente de IA** con un robot animado y la paleta naranja.
 
-Toca el APK en tu teléfono y pulsa **Instalar** o **Actualizar**. En **Archivos**, selecciona un PDF y elige **Abrir con → Pliego**. Puedes editar texto y mover, redimensionar o quitar imágenes. El OCR en español e inglés y las herramientas PDF funcionan sin internet. Con la flecha del botón azul puedes exportar a Word, Excel, TXT, PNG o JPG. El selector permite usar el documento completo, la página actual o un rango.
+<img src="capturas/editor-claro.png" width="440" alt="El editor en modo claro"> <img src="capturas/editor-oscuro.png" width="440" alt="El editor en modo oscuro">
 
-<img src="android/Pliego-Android.png" width="255" alt="Editor Android con el PDF de práctica y sus herramientas"> <img src="android/Pliego-Editado.png" width="255" alt="PDF guardado, con el título cambiado y la foto movida y reducida">
+## Android 1.1.0
+
+Esta versión todavía no tiene un APK publicado: se genera con `android\build.ps1` (la [guía](android/README.md) explica los pasos). Funciona sin internet y permite editar texto e imágenes, usar OCR en español e inglés y aplicar las herramientas PDF. Con la flecha del botón rojo puedes exportar a Word, Excel, TXT, PNG o JPG, usando el documento completo, la página actual o un rango.
+
+<img src="android/Editor-Android.png" width="255" alt="El editor en Android, modo claro"> <img src="android/Editor-Oscuro.png" width="255" alt="El editor en Android, modo oscuro">
 
 La guía también explica cómo conectar Ollama, configurar los proveedores de IA en la nube y compilar el APK. El código está en [android](android) y [src/mobile](src/mobile).
 
-## Windows 3.2.1
+## Windows 1.1.0
 
-Edita texto e imágenes, organiza páginas, rellena formularios y exporta a PDF, Word, Excel, PNG, JPG o texto. Pliego abre en el navegador y procesa el PDF en tu equipo. Incluye dos documentos de ejemplo y OCR en español e inglés.
+Edita texto e imágenes, organiza páginas, rellena formularios y exporta a PDF, Word, Excel, PNG, JPG o texto. El editor abre en el navegador y procesa el PDF en tu equipo. Incluye dos documentos de ejemplo y OCR en español e inglés.
 
-![Pliego 3.2.1 con una imagen seleccionada y la barra de herramientas visible](capturas/Imagenes.png)
-
-## Cómo abrir Pliego en Windows
+## Cómo abrir el editor en Windows
 
 Instala **Python 3.12**, **Node.js 22.12 o posterior** y **Git**. Abre PowerShell y ejecuta:
 
@@ -53,13 +60,13 @@ Abre la flecha junto a **Exportar PDF** y elige el formato. **Todo el documento*
 | PNG o JPG | Una imagen por página. Si seleccionas varias, se agrupan en un ZIP. |
 | TXT | Texto UTF-8 organizado por páginas. |
 
-Pliego intenta reconocer el texto de los escaneos durante la exportación en los formatos editables. Puedes revisar el resultado y elegir el modo de fondo en la herramienta **OCR**.
+El editor intenta reconocer el texto de los escaneos durante la exportación en los formatos editables. Puedes revisar el resultado y elegir el modo de fondo en la herramienta **OCR**.
 
 ![Exportación a Word con el selector de páginas](capturas/Exportar.png)
 
 ### Usar herramientas en el mismo documento
 
-Desde la barra puedes unir archivos, extraer o girar páginas, numerarlas, insertar una marca de agua, proteger y comprimir. Por ejemplo, para numerar las primeras tres páginas, pulsa **Numerar páginas**, escribe `1-3` en **Páginas** y pulsa **Aplicar al PDF**. Sigue trabajando en la misma pestaña y exporta al terminar. **Ctrl+Z** deshace la última operación.
+Desde el menú **Herramientas** puedes unir archivos, extraer o girar páginas, numerarlas, insertar una marca de agua, proteger, censurar datos, comprimir (con un tamaño máximo si lo necesitas), comparar versiones y combinar un formulario con una lista. Por ejemplo, para numerar las primeras tres páginas, pulsa **Numerar páginas**, escribe `1-3` en **Páginas** y pulsa **Aplicar al PDF**. Sigue trabajando en la misma pestaña y exporta al terminar. **Ctrl+Z** deshace la última operación.
 
 ### Editar un escaneo o una foto
 
@@ -73,9 +80,11 @@ En el ejemplo **Taller de arquitectura**, ve a la página 2 y abre **Estructura 
 
 ### Usar el asistente de IA
 
-Abre **Asistente IA → Configurar IA**. Con Ollama abierto, selecciona uno de los modelos instalados **En este equipo**. También puedes elegir OpenAI, Claude, Gemini, DeepSeek u OpenRouter e introducir tu propia clave. Pliego muestra el texto seleccionado y pide confirmación antes de enviarlo a un proveedor en la nube.
+Abre **Asistente IA → Configurar IA**. Con Ollama abierto, selecciona uno de los modelos instalados **En este equipo**. También puedes elegir OpenAI, Claude, Gemini, DeepSeek u OpenRouter e introducir tu propia clave. El editor muestra el texto seleccionado y pide confirmación antes de enviarlo a un proveedor en la nube.
 
 ## Pantallazos
+
+Estas capturas son de la versión anterior; las funciones son las mismas.
 
 | Tablas editables | Formularios interactivos |
 | --- | --- |
@@ -87,7 +96,7 @@ Abre **Asistente IA → Configurar IA**. Con Ollama abierto, selecciona uno de l
 
 ## Compilar el ejecutable
 
-Después de preparar el proyecto, ejecuta estos comandos en PowerShell. El archivo generado queda en `dist/Pliego 3.2.1.exe`.
+Después de preparar el proyecto, ejecuta estos comandos en PowerShell. El archivo generado queda en `dist/Editor 1.1.0.exe`.
 
 ```powershell
 .\.venv\Scripts\python.exe -m pip install pyinstaller==6.22.3
@@ -98,4 +107,4 @@ El [manual completo](docs/MANUAL.md) cubre atajos, columnas, pruebas y configura
 
 ## Licencias
 
-El repositorio conserva su [licencia MIT](LICENSE). PyMuPDF, el motor PDF, se ofrece bajo AGPL o licencia comercial. Si distribuyes un ejecutable que lo incorpora, revisa las condiciones aplicables. Los datos de OCR conservan su [licencia Apache 2.0](assets/ocr/LICENSE). [Licencia de PyMuPDF](https://pymupdf.readthedocs.io/en/latest/about.html)
+Este editor parte de Pliego, de jceronch1, y el repositorio conserva su [licencia MIT](LICENSE). PyMuPDF, el motor PDF, se ofrece bajo AGPL o licencia comercial. Si distribuyes un ejecutable que lo incorpora, revisa las condiciones aplicables. Los datos de OCR conservan su [licencia Apache 2.0](assets/ocr/LICENSE). [Licencia de PyMuPDF](https://pymupdf.readthedocs.io/en/latest/about.html)

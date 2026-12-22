@@ -39,25 +39,41 @@ import {
   HelpCircle,
   FileDown,
   PenLine,
-  Sparkles,
   LayoutGrid,
   PanelsTopLeft,
   FileText,
   Sheet as SheetIcon,
   FileType,
+  Signature as SignatureIcon,
 } from 'lucide-react'
 import '@fontsource-variable/inter'
+import '@fontsource/ibm-plex-mono/latin-400.css'
+import '@fontsource/ibm-plex-mono/latin-500.css'
+import './theme.css'
 import './style.css'
 import './studio.css'
 import { Assistant } from './Assistant'
-import { Toolbox, ToolBar, type Action } from './Toolbox'
+import { Toolbox, ToolMenu, type Action } from './Toolbox'
 import { readingOrder } from './structureModel'
 import { Structure } from './Structure'
+import { Firma } from './Firma'
+import { Censura } from './Censura'
+import { Lote } from './Lote'
 import './structure.css'
+import './acabado.css'
+import './firma.css'
+import './censura.css'
+import './lote.css'
+import './islas.css'
+import './movimiento.css'
 import { responsePages, replacedText, type Target } from './assistantText'
-import logo from './mark.svg'
+import { Marca } from './Marca'
+import { NOMBRE, VERSION } from './producto'
+import { Salida } from './Salida'
+import { Robot } from './Robot'
 import { Canvas, Thumb } from './Canvas'
 import { Inspector } from './Inspector'
+import { ThemeToggle } from './ThemeToggle'
 import {
   api,
   ApiError,
@@ -102,14 +118,14 @@ const labels = {
   password: 'PDF protegido',
   rename: 'Nombre del documento',
   ocr: 'Reconocer texto',
-  help: 'Cómo editar en Pliego',
+  help: 'Cómo editar en ' + NOMBRE,
   discard: 'Cambiar de documento',
   warning: 'Revisar antes de exportar',
   error: 'No se pudo completar la operación',
 }
 const message = (err: unknown) =>
   err instanceof TypeError && err.message === 'Failed to fetch'
-    ? 'No se pudo conectar con Pliego. Abre de nuevo el programa.'
+    ? 'No se pudo conectar con el editor. Abre de nuevo el programa.'
     : (err as Error).message
 const basename = (name: string) => name.replace(/\.pdf$/i, '')
 function App() {
@@ -121,8 +137,7 @@ function App() {
   const toImage = format === 'png' || format === 'jpg'
   const [doc, setDoc] = useState<Doc>()
   const [studio, setStudio] = useState(false),
-    [tools, setTools] = useState<Action>(),
-    [showTools, setShowTools] = useState(true)
+    [tools, setTools] = useState<Action>()
   const [comparison, setComparison] = useState<{ text: string }>()
   const [wholeScan, setWholeScan] = useState(false)
   const [scanMode, setScanMode] = useState('auto')
@@ -145,7 +160,10 @@ function App() {
   const [left, setLeft] = useState(innerWidth > 860),
     [right, setRight] = useState(innerWidth > 860)
   const [menu, setMenu] = useState(''),
-    [modal, setModal] = useState<Modal>()
+    [modal, setModal] = useState<Modal>(),
+    [sign, setSign] = useState(false),
+    [redact, setRedact] = useState(false),
+    [lote, setLote] = useState(false)
   const [busy, setBusy] = useState(import.meta.env.MODE === 'android' ? '' : 'Abriendo documento…'),
     [toast, setToast] = useState('')
   const [incomingPdf, setIncomingPdf] = useState(import.meta.env.MODE === 'android')
@@ -433,25 +451,29 @@ function App() {
         reader.onerror = reject
         reader.readAsDataURL(f)
       })
-      const img = new Image()
-      img.src = data
-      await img.decode()
-      if (img.width * img.height > 36e6) throw Error('Elige una imagen de hasta 36 megapíxeles.')
-      const factor = Math.min((p.w * 0.45) / img.width, (p.h * 0.45) / img.height, 1)
-      const w = img.width * factor,
-        h = img.height * factor
-      const y = (surface.current!.scrollTop + surface.current!.clientHeight / 2 - 30) / scale - h / 2
-      addBlock({
-        ...fresh((p.w - w) / 2, y),
-        kind: 'image',
-        w,
-        h,
-        data,
-        text: '',
-      })
+      await place(data)
     } catch (e) {
       fail(e)
     }
+  }
+  // Coloca una imagen (PNG o JPG en data URL) en el centro de la vista; `share` es la fracción de la página que ocupa.
+  async function place(data: string, share = 0.45) {
+    const img = new Image()
+    img.src = data
+    await img.decode()
+    if (img.width * img.height > 36e6) throw Error('Elige una imagen de hasta 36 megapíxeles.')
+    const factor = Math.min((p.w * share) / img.width, (p.h * share) / img.height, 1)
+    const w = img.width * factor,
+      h = img.height * factor
+    const y = (surface.current!.scrollTop + surface.current!.clientHeight / 2 - 30) / scale - h / 2
+    addBlock({
+      ...fresh((p.w - w) / 2, y),
+      kind: 'image',
+      w,
+      h,
+      data,
+      text: '',
+    })
   }
 
   function go(n: number, id?: string) {
@@ -526,7 +548,7 @@ function App() {
       setEditing(false)
       undo.current = []
       redo.current = []
-      document.title = next.name + ' · Pliego'
+      document.title = next.name + ' · ' + NOMBRE
       if (!mobile) setRight(true)
     } catch (e) {
       if (e instanceof ApiError && e.status === 401) {
@@ -554,13 +576,14 @@ function App() {
       if (response.status === 204) return
       if (!response.ok) throw Error('PDF inaccesible')
       const blob = await response.blob()
-      const name = decodeURIComponent(response.headers.get('X-Pliego-Name') || '')
-        .replace(/[\\/\x00-\x1f]/g, '-')
-        .trim() || 'Documento.pdf'
+      const name =
+        decodeURIComponent(response.headers.get('X-Pliego-Name') || '')
+          .replace(/[\\/\x00-\x1f]/g, '-')
+          .trim() || 'Documento.pdf'
       const pdfName = /\.pdf$/i.test(name) ? name : name + '.pdf'
       pdf = new File([blob], pdfName, { type: 'application/pdf' })
     } catch {
-      fail(new Error('Android no pudo leer el PDF. Descárgalo y ábrelo con el botón de carpeta de Pliego.'))
+      fail(new Error('Android no pudo leer el PDF. Descárgalo y ábrelo con el botón de carpeta del editor.'))
       return
     } finally {
       setBusy('')
@@ -882,10 +905,11 @@ function App() {
   }, [])
   // Defer external opens until the current operation or confirmation finishes.
   useEffect(() => {
-    if (import.meta.env.MODE !== 'android' || busy || modal || structure || tools) return
+    if (import.meta.env.MODE !== 'android' || busy || modal || structure || tools || sign || redact || lote)
+      return
     if (incomingPdf) openIncomingPdf()
     else if (!doc) load('structure')
-  }, [busy, modal, structure, tools, incomingPdf, doc])
+  }, [busy, modal, structure, tools, sign, redact, lote, incomingPdf, doc])
   useEffect(() => {
     const narrow = matchMedia('(max-width:860px)')
     const updatePanels = () => {
@@ -1012,7 +1036,7 @@ function App() {
   }, [dirty])
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
-      if (tools || structure) return
+      if (tools || structure || sign || redact || lote) return
       if (modal) {
         if (e.key === 'Escape') setModal(undefined)
         return
@@ -1189,8 +1213,10 @@ function App() {
         <>
           <header>
             <div className="brand">
-              <img src={logo} alt="" />
-              <span>Pliego {import.meta.env.MODE === 'android' ? '3.2.2' : '3.2.1'}</span>
+              <Marca ocupado={!!busy} />
+              <span>
+                {NOMBRE} {VERSION}
+              </span>
             </div>
             <i className="separator" />
             <div className="popover filename">
@@ -1248,7 +1274,7 @@ function App() {
               title="Asistente IA"
               onClick={() => openStudio(!studio)}
             >
-              <Sparkles />
+              <Robot />
               <span>Asistente IA</span>
             </button>
             <button
@@ -1347,75 +1373,102 @@ function App() {
             </div>
             {!preview ? (
               <div className="tools">
-                <button
-                  title="Editar texto"
-                  className={mode === 'edit' && !find ? 'selectedTool' : ''}
-                  onClick={() => tool('edit')}
-                >
-                  <TextCursorInput />
-                  <span>Editar texto</span>
-                </button>
-                <button
-                  title="Añadir texto (T)"
-                  className={mode === 'text' ? 'selectedTool' : ''}
-                  onClick={() => tool('text')}
-                >
-                  <Type />
-                  <span>Añadir texto</span>
-                </button>
-                <button title="Insertar imagen" onClick={() => picture.current?.click()}>
-                  <ImageIcon />
-                  <span>Imagen</span>
-                </button>
-                <button
-                  title="Resaltar"
-                  className={mode === 'mark' ? 'selectedTool' : ''}
-                  onClick={() => tool('mark')}
-                >
-                  <Highlighter />
-                  <span>Resaltar</span>
-                </button>
-                <i className="separator" />
-                <button title="Reconocimiento de texto en escaneos" onClick={askOcr}>
-                  <ScanText />
-                  <span>OCR</span>
-                </button>
-                <button
-                  title="Buscar y reemplazar (Ctrl+F)"
-                  className={find ? 'selectedTool' : ''}
-                  onClick={search}
-                >
-                  <Search />
-                  <span>Buscar</span>
-                </button>
-                <button
-                  title="Estructura, tablas y formularios"
-                  className="structureLaunch"
-                  onClick={() => {
-                    setEditing(false)
-                    setStructure(true)
-                    setToast('')
-                    setMenu('')
-                  }}
-                >
-                  <PanelsTopLeft />
-                  <span>Estructura</span>
-                </button>
-                <button
-                  title="Herramientas PDF"
-                  className="toolsLaunch"
-                  aria-expanded={showTools}
-                  aria-controls="documentToolbar"
-                  onClick={() => {
-                    setMenu('')
-                    setEditing(false)
-                    setShowTools(!showTools)
-                  }}
-                >
-                  <LayoutGrid />
-                  <span>Herramientas</span>
-                  {showTools ? <ChevronUp className="toolsCaret" /> : <ChevronDown className="toolsCaret" />}
-                </button>
+                <div className="isla">
+                  <button
+                    title="Editar texto"
+                    className={mode === 'edit' && !find ? 'selectedTool' : ''}
+                    onClick={() => tool('edit')}
+                  >
+                    <TextCursorInput />
+                    <span>Editar texto</span>
+                  </button>
+                  <button
+                    title="Añadir texto (T)"
+                    className={mode === 'text' ? 'selectedTool' : ''}
+                    onClick={() => tool('text')}
+                  >
+                    <Type />
+                    <span>Añadir texto</span>
+                  </button>
+                  <button title="Insertar imagen" onClick={() => picture.current?.click()}>
+                    <ImageIcon />
+                    <span>Imagen</span>
+                  </button>
+                  <button
+                    title="Firma y sellos"
+                    onClick={() => {
+                      setMenu('')
+                      setEditing(false)
+                      setSign(true)
+                    }}
+                  >
+                    <SignatureIcon />
+                    <span>Firma</span>
+                  </button>
+                  <button
+                    title="Resaltar"
+                    className={mode === 'mark' ? 'selectedTool' : ''}
+                    onClick={() => tool('mark')}
+                  >
+                    <Highlighter />
+                    <span>Resaltar</span>
+                  </button>
+                </div>
+                <div className="isla">
+                  <button title="Reconocimiento de texto en escaneos" onClick={askOcr}>
+                    <ScanText />
+                    <span>OCR</span>
+                  </button>
+                  <button
+                    title="Buscar y reemplazar (Ctrl+F)"
+                    className={find ? 'selectedTool' : ''}
+                    onClick={search}
+                  >
+                    <Search />
+                    <span>Buscar</span>
+                  </button>
+                  <button
+                    title="Estructura, tablas y formularios"
+                    className="structureLaunch"
+                    onClick={() => {
+                      setEditing(false)
+                      setStructure(true)
+                      setToast('')
+                      setMenu('')
+                    }}
+                  >
+                    <PanelsTopLeft />
+                    <span>Estructura</span>
+                  </button>
+                  <div className="popover toolsPop">
+                    <button
+                      title="Herramientas PDF"
+                      className="toolsLaunch"
+                      aria-expanded={menu === 'tools'}
+                      aria-controls="documentToolbar"
+                      onClick={() => {
+                        setEditing(false)
+                        toggle('tools')
+                      }}
+                    >
+                      <LayoutGrid />
+                      <span>Herramientas</span>
+                      <ChevronDown className="toolsCaret" />
+                    </button>
+                    {menu === 'tools' && (
+                      <ToolMenu
+                        pick={(action) => {
+                          setMenu('')
+                          setEditing(false)
+                          setToast('')
+                          if (action === 'redact') setRedact(true)
+                          else if (action === 'batch') setLote(true)
+                          else setTools(action)
+                        }}
+                      />
+                    )}
+                  </div>
+                </div>
               </div>
             ) : (
               <div className="tools previewMode">
@@ -1478,16 +1531,6 @@ function App() {
               )}
             </div>
           </nav>
-          {showTools && !preview && (
-            <ToolBar
-              pick={(action) => {
-                setMenu('')
-                setEditing(false)
-                setToast('')
-                setTools(action)
-              }}
-            />
-          )}
           <main>
             {left && (
               <aside className="pages">
@@ -1731,6 +1774,7 @@ function App() {
               <ShieldCheck />
               Editor local
               <i className="separator" />
+              <ThemeToggle />
               <button title="Ayuda y atajos" onClick={() => setModal('help')}>
                 <HelpCircle />
               </button>
@@ -1738,53 +1782,87 @@ function App() {
           </footer>
         </>
       )}
-      {tools && doc && (
-        <Toolbox
-          action={tools}
-          commit={(next, index, info) => commitRevision(next, { pages: next.pages, i: index }, info)}
-          doc={doc}
-          pages={pages}
-          current={i}
-          close={() => setTools(undefined)}
-          go={go}
-          discuss={(text) => {
-            setTools(undefined)
-            setComparison({ text })
-            openStudio(true)
-          }}
-        />
-      )}
-      {structure && doc && (
-        <Structure
-          pages={pages}
-          index={i}
-          doc={doc}
-          close={() => setStructure(false)}
-          onApply={(next, n, info) => {
-            apply({ pages: next, i: n })
-            setStructure(false)
-            setStudio(false)
-            setEditing(false)
-            setMode('edit')
-            setFind(false)
-            notify(info + ' · Ctrl+Z para deshacer')
-          }}
-          scan={(n) => {
-            setStructure(false)
-            go(n)
-            setWholeScan(false)
-            setModal('ocr')
-          }}
-        />
-      )}
-      {busy && (
-        <div className="shade busy">
-          <div>
-            <LoaderCircle className="spin" />
-            {busy}
+      <Salida activo={!!(tools && doc)}>
+        {tools && doc && (
+          <Toolbox
+            action={tools}
+            commit={(next, index, info) => commitRevision(next, { pages: next.pages, i: index }, info)}
+            doc={doc}
+            pages={pages}
+            current={i}
+            close={() => setTools(undefined)}
+            go={go}
+            discuss={(text) => {
+              setTools(undefined)
+              setComparison({ text })
+              openStudio(true)
+            }}
+          />
+        )}
+      </Salida>
+      <Salida activo={!!(lote && doc)}>
+        {lote && doc && <Lote doc={doc} pages={pages} current={i} close={() => setLote(false)} />}
+      </Salida>
+      <Salida activo={!!(redact && doc)}>
+        {redact && doc && (
+          <Censura
+            doc={doc}
+            pages={pages}
+            current={i}
+            commit={(next, index, info) => {
+              setRedact(false)
+              commitRevision(next, { pages: next.pages, i: index }, info)
+            }}
+            close={() => setRedact(false)}
+          />
+        )}
+      </Salida>
+      <Salida activo={!!(sign && doc && p)}>
+        {sign && doc && p && (
+          <Firma
+            colocar={async (png, share) => {
+              await place(png, share)
+              notify('Colocado en la página · arrástralo hasta su lugar')
+            }}
+            close={() => setSign(false)}
+          />
+        )}
+      </Salida>
+      <Salida activo={!!(structure && doc)}>
+        {structure && doc && (
+          <Structure
+            pages={pages}
+            index={i}
+            doc={doc}
+            close={() => setStructure(false)}
+            onApply={(next, n, info) => {
+              apply({ pages: next, i: n })
+              setStructure(false)
+              setStudio(false)
+              setEditing(false)
+              setMode('edit')
+              setFind(false)
+              notify(info + ' · Ctrl+Z para deshacer')
+            }}
+            scan={(n) => {
+              setStructure(false)
+              go(n)
+              setWholeScan(false)
+              setModal('ocr')
+            }}
+          />
+        )}
+      </Salida>
+      <Salida activo={!!busy}>
+        {busy && (
+          <div className="shade busy">
+            <div>
+              <LoaderCircle className="spin" />
+              {busy}
+            </div>
           </div>
-        </div>
-      )}
+        )}
+      </Salida>
       {dragging && (
         <div className="shade drop">
           <div>
@@ -1793,290 +1871,298 @@ function App() {
           </div>
         </div>
       )}
-      {toast && (
-        <div role="status" className="toast">
-          <Check />
-          {toast}
-        </div>
-      )}
-      {modal &&
-        dialog(
-          <>
-            {modal === 'help' && (
-              <>
-                <p>
-                  Haz clic sobre el texto para escribir. Pulsa Esc para salir del cuadro y arrástralo para
-                  moverlo. Los controles laterales cambian el ancho y las esquinas ajustan el tamaño de letra.
-                </p>
-                <p>
-                  El formato se aplica al cuadro completo. Para dar otro estilo a una palabra, selecciónala y
-                  pulsa <b>Separar selección en otro cuadro</b>. Usa <b>Unir líneas</b> para redistribuir el
-                  párrafo al cambiar su ancho.
-                </p>
-                <p>
-                  En <b>Estructura</b> puedes ordenar columnas, editar tablas y rellenar o crear campos. Abre{' '}
-                  <b>Ejemplo de estructura</b> desde el menú del archivo. En la cuarta página, prueba{' '}
-                  <b>OCR</b> para cambiar el título de la foto.
-                </p>
-                <p>
-                  Exporta una copia PDF o guarda un proyecto con el original y tus cambios para retomarlo con{' '}
-                  <b>Abrir PDF</b>. El proyecto incluye contenido previo a la edición. No lo uses para ocultar
-                  datos sensibles.
-                </p>
-                <div className="shortcuts">
-                  {[
-                    'Abrir · Ctrl+O',
-                    'Exportar · Ctrl+S',
-                    'Guardar proyecto · Ctrl+Mayús+S',
-                    'Buscar · Ctrl+F',
-                    'Deshacer · Ctrl+Z',
-                    'Rehacer · Ctrl+Y',
-                    'Duplicar · Ctrl+D',
-                    'Añadir texto · T',
-                  ].map((s) => (
-                    <span key={s}>{s}</span>
-                  ))}
-                </div>
-                <div className="buttons">
-                  <button className="primary" onClick={() => setModal(undefined)}>
-                    Entendido
-                  </button>
-                </div>
-              </>
-            )}
-            {(modal === 'rename' || modal === 'password') && (
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault()
-                  if (modal === 'rename' && doc) {
-                    const name = basename(input.trim().replace(/[\\/:*?"<>|]/g, '-')) + '.pdf'
-                    setDoc({ ...doc, name })
-                    document.title = name + ' · Pliego'
-                    setModal(undefined)
-                  } else load(source.current, input)
-                }}
-              >
-                {modal === 'password' && <p>{error}</p>}
-                <input
-                  autoFocus
-                  className="field"
-                  aria-label={labels[modal]}
-                  type={modal === 'password' ? 'password' : 'text'}
-                  value={input}
-                  onFocus={(e) => e.target.select()}
-                  onChange={(e) => setInput(e.target.value)}
-                />
-                <div className="buttons">
-                  {cancel}
-                  <button disabled={!input.trim()} className="primary">
-                    {modal === 'password' ? 'Abrir PDF' : 'Aplicar'}
-                  </button>
-                </div>
-              </form>
-            )}
-            {modal === 'convert' && (
-              <form
-                className="formatDialog"
-                onSubmit={(e) => {
-                  e.preventDefault()
-                  convert()
-                }}
-              >
-                <label>
-                  Formato
-                  <select
-                    className="field"
-                    aria-label="Formato de exportación"
-                    value={format}
-                    onChange={(e) => setFormat(e.target.value as ExportKind)}
-                  >
-                    {Object.entries(exportFormats).map(([id, label]) => (
-                      <option key={id} value={id}>
-                        {label}
-                      </option>
+      <Salida activo={!!toast}>
+        {toast && (
+          <div role="status" className="toast">
+            <Check />
+            {toast}
+          </div>
+        )}
+      </Salida>
+      <Salida activo={!!modal}>
+        {modal &&
+          dialog(
+            <>
+              {modal === 'help' && (
+                <>
+                  <p>
+                    Haz clic sobre el texto para escribir. Pulsa Esc para salir del cuadro y arrástralo para
+                    moverlo. Los controles laterales cambian el ancho y las esquinas ajustan el tamaño de
+                    letra.
+                  </p>
+                  <p>
+                    El formato se aplica al cuadro completo. Para dar otro estilo a una palabra, selecciónala
+                    y pulsa <b>Separar selección en otro cuadro</b>. Usa <b>Unir líneas</b> para redistribuir
+                    el párrafo al cambiar su ancho.
+                  </p>
+                  <p>
+                    En <b>Estructura</b> puedes ordenar columnas, editar tablas y rellenar o crear campos.
+                    Abre <b>Ejemplo de estructura</b> desde el menú del archivo. En la cuarta página, prueba{' '}
+                    <b>OCR</b> para cambiar el título de la foto.
+                  </p>
+                  <p>
+                    Exporta una copia PDF o guarda un proyecto con el original y tus cambios para retomarlo
+                    con <b>Abrir PDF</b>. El proyecto incluye contenido previo a la edición. No lo uses para
+                    ocultar datos sensibles.
+                  </p>
+                  <div className="shortcuts">
+                    {[
+                      'Abrir · Ctrl+O',
+                      'Exportar · Ctrl+S',
+                      'Guardar proyecto · Ctrl+Mayús+S',
+                      'Buscar · Ctrl+F',
+                      'Deshacer · Ctrl+Z',
+                      'Rehacer · Ctrl+Y',
+                      'Duplicar · Ctrl+D',
+                      'Añadir texto · T',
+                    ].map((s) => (
+                      <span key={s}>{s}</span>
                     ))}
-                  </select>
-                </label>
-                <label>
-                  Páginas
-                  <select
+                  </div>
+                  <div className="buttons">
+                    <button className="primary" onClick={() => setModal(undefined)}>
+                      Entendido
+                    </button>
+                  </div>
+                </>
+              )}
+              {(modal === 'rename' || modal === 'password') && (
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault()
+                    if (modal === 'rename' && doc) {
+                      const name = basename(input.trim().replace(/[\\/:*?"<>|]/g, '-')) + '.pdf'
+                      setDoc({ ...doc, name })
+                      document.title = name + ' · ' + NOMBRE
+                      setModal(undefined)
+                    } else load(source.current, input)
+                  }}
+                >
+                  {modal === 'password' && <p>{error}</p>}
+                  <input
+                    autoFocus
                     className="field"
-                    aria-label="Páginas para exportar"
-                    value={exportScope}
-                    onChange={(e) => {
-                      setError('')
-                      setExportScope(e.target.value)
-                    }}
-                  >
-                    <option value="all">Todo el documento ({pages.length})</option>
-                    <option value="current">Página actual ({i + 1})</option>
-                    <option value="custom">Páginas específicas</option>
-                  </select>
-                </label>
-                {exportScope === 'custom' && (
+                    aria-label={labels[modal]}
+                    type={modal === 'password' ? 'password' : 'text'}
+                    value={input}
+                    onFocus={(e) => e.target.select()}
+                    onChange={(e) => setInput(e.target.value)}
+                  />
+                  <div className="buttons">
+                    {cancel}
+                    <button disabled={!input.trim()} className="primary">
+                      {modal === 'password' ? 'Abrir PDF' : 'Aplicar'}
+                    </button>
+                  </div>
+                </form>
+              )}
+              {modal === 'convert' && (
+                <form
+                  className="formatDialog"
+                  onSubmit={(e) => {
+                    e.preventDefault()
+                    convert()
+                  }}
+                >
                   <label>
-                    Números o intervalos
-                    <input
-                      autoFocus
-                      className="field"
-                      placeholder="Ej. 1-3, 5"
-                      value={exportRange}
-                      onChange={(e) => {
-                        setError('')
-                        setExportRange(e.target.value)
-                      }}
-                    />
-                  </label>
-                )}
-                {format === 'docx' && (
-                  <label>
-                    Contenido de Word
+                    Formato
                     <select
                       className="field"
-                      aria-label="Contenido de Word"
-                      value={wordView}
-                      onChange={(e) => setWordView(e.target.value)}
+                      aria-label="Formato de exportación"
+                      value={format}
+                      onChange={(e) => setFormat(e.target.value as ExportKind)}
                     >
-                      <option value="editable">Texto y tablas editables</option>
-                      <option value="layout">Conservar diseño de cada página</option>
-                    </select>
-                  </label>
-                )}
-                {toImage && (
-                  <label>
-                    Resolución
-                    <select
-                      className="field"
-                      aria-label="Resolución"
-                      value={dpi}
-                      onChange={(e) => setDpi(Number(e.target.value))}
-                    >
-                      {[96, 150, 300].map((n) => (
-                        <option value={n} key={n}>
-                          {n} ppp
+                      {Object.entries(exportFormats).map(([id, label]) => (
+                        <option key={id} value={id}>
+                          {label}
                         </option>
                       ))}
                     </select>
                   </label>
-                )}
-                <p>
-                  {toImage
-                    ? 'Cada página se guarda como imagen. Cuando hay varias, se agrupan en un ZIP.'
-                    : format === 'docx'
-                      ? wordView === 'layout'
-                        ? 'Cada página se inserta como imagen completa. El texto queda dentro de la imagen.'
-                        : 'Word reorganiza el texto, las tablas y las imágenes. La distribución puede variar.'
-                      : format === 'xlsx'
-                        ? 'Cada hoja incluye el texto, las tablas detectadas en celdas y una vista de la página completa.'
-                        : 'Texto en UTF-8 con las columnas de las tablas separadas por tabulaciones.'}
-                </p>
-                {!toImage &&
-                  !(format === 'docx' && wordView === 'layout') &&
-                  pages.some(
-                    (page) => !page.ocr && (page.hasImages || hasNewImage(page) || scanCandidate(page)),
-                  ) && (
-                    <p>Se usará OCR local en los escaneos. Puede tardar. Revisa las palabras reconocidas.</p>
+                  <label>
+                    Páginas
+                    <select
+                      className="field"
+                      aria-label="Páginas para exportar"
+                      value={exportScope}
+                      onChange={(e) => {
+                        setError('')
+                        setExportScope(e.target.value)
+                      }}
+                    >
+                      <option value="all">Todo el documento ({pages.length})</option>
+                      <option value="current">Página actual ({i + 1})</option>
+                      <option value="custom">Páginas específicas</option>
+                    </select>
+                  </label>
+                  {exportScope === 'custom' && (
+                    <label>
+                      Números o intervalos
+                      <input
+                        autoFocus
+                        className="field"
+                        placeholder="Ej. 1-3, 5"
+                        value={exportRange}
+                        onChange={(e) => {
+                          setError('')
+                          setExportRange(e.target.value)
+                        }}
+                      />
+                    </label>
                   )}
-                {doc?.protected && <p>Este formato se guarda sin la contraseña del PDF.</p>}
-                {error && (
-                  <div className="error2" role="alert">
-                    {error}
+                  {format === 'docx' && (
+                    <label>
+                      Contenido de Word
+                      <select
+                        className="field"
+                        aria-label="Contenido de Word"
+                        value={wordView}
+                        onChange={(e) => setWordView(e.target.value)}
+                      >
+                        <option value="editable">Texto y tablas editables</option>
+                        <option value="layout">Conservar diseño de cada página</option>
+                      </select>
+                    </label>
+                  )}
+                  {toImage && (
+                    <label>
+                      Resolución
+                      <select
+                        className="field"
+                        aria-label="Resolución"
+                        value={dpi}
+                        onChange={(e) => setDpi(Number(e.target.value))}
+                      >
+                        {[96, 150, 300].map((n) => (
+                          <option value={n} key={n}>
+                            {n} ppp
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  )}
+                  <p>
+                    {toImage
+                      ? 'Cada página se guarda como imagen. Cuando hay varias, se agrupan en un ZIP.'
+                      : format === 'docx'
+                        ? wordView === 'layout'
+                          ? 'Cada página se inserta como imagen completa. El texto queda dentro de la imagen.'
+                          : 'Word reorganiza el texto, las tablas y las imágenes. La distribución puede variar.'
+                        : format === 'xlsx'
+                          ? 'Cada hoja incluye el texto, las tablas detectadas en celdas y una vista de la página completa.'
+                          : 'Texto en UTF-8 con las columnas de las tablas separadas por tabulaciones.'}
+                  </p>
+                  {!toImage &&
+                    !(format === 'docx' && wordView === 'layout') &&
+                    pages.some(
+                      (page) => !page.ocr && (page.hasImages || hasNewImage(page) || scanCandidate(page)),
+                    ) && (
+                      <p>
+                        Se usará OCR local en los escaneos. Puede tardar. Revisa las palabras reconocidas.
+                      </p>
+                    )}
+                  {doc?.protected && <p>Este formato se guarda sin la contraseña del PDF.</p>}
+                  {error && (
+                    <div className="error2" role="alert">
+                      {error}
+                    </div>
+                  )}
+                  <div className="buttons">
+                    {cancel}
+                    <button className="primary" type="submit">
+                      <Download />
+                      Exportar
+                    </button>
                   </div>
-                )}
-                <div className="buttons">
-                  {cancel}
-                  <button className="primary" type="submit">
-                    <Download />
-                    Exportar
-                  </button>
-                </div>
-              </form>
-            )}
-            {modal === 'ocr' && (
-              <>
-                <p>
-                  El reconocimiento se realiza en este equipo. Revisa las palabras detectadas antes de editar.
-                  {wholeScan && !scanCandidate(p) && ' Se omitirá la página actual.'}
-                  {' Ajusta las imágenes antes de corregir el texto reconocido.'}
-                </p>
-                <select
-                  className="field scanScope"
-                  aria-label="Páginas para OCR"
-                  value={wholeScan ? 'all' : 'page'}
-                  onChange={(e) => setWholeScan(e.target.value === 'all')}
-                >
-                  {scanCandidate(p) && !mixedScan && <option value="page">Página actual · {i + 1}</option>}
-                  {mixedScan && <option value="page">Imágenes de la página {i + 1}</option>}
-                  {!!scans && <option value="all">Todas las páginas escaneadas ({scans})</option>}
-                </select>
-                <select className="field" value={lang} onChange={(e) => setLang(e.target.value)}>
-                  <option value="spa+eng">Español e inglés</option>
-                  <option value="spa">Español</option>
-                  <option value="eng">Inglés</option>
-                </select>
-                <p>Fondo del escaneo</p>
-                <select
-                  className="field"
-                  aria-label="Fondo del escaneo"
-                  value={scanMode}
-                  onChange={(e) => setScanMode(e.target.value)}
-                >
-                  <option value="auto">Detección automática</option>
-                  <option value="foto">Fotografía o textura</option>
-                  <option value="papel">Papel o degradado</option>
-                </select>
-                <p>
-                  Al editar una línea se reconstruye el fondo de forma aproximada. La imagen original sigue
-                  siendo recuperable.
-                </p>
-                <div className="buttons">
-                  {cancel}
-                  <button className="primary" onClick={recognize}>
-                    Reconocer texto
-                  </button>
-                </div>
-              </>
-            )}
-            {modal === 'discard' && (
-              <>
-                <p>
-                  Hay cambios sin guardar. Al abrir otro documento se descartarán.{' '}
-                  {doc?.protected
-                    ? 'Para conservarlos, pulsa Cancelar y exporta una copia del PDF protegido.'
-                    : 'Guarda un proyecto si quieres continuar después.'}
-                </p>
-                <div className="buttons">
-                  {cancel}
-                  <button onClick={() => load(source.current)}>Descartar y abrir</button>
-                  {!doc?.protected && (
-                    <button className="primary" onClick={() => download(true)}>
-                      Guardar proyecto
+                </form>
+              )}
+              {modal === 'ocr' && (
+                <>
+                  <p>
+                    El reconocimiento se realiza en este equipo. Revisa las palabras detectadas antes de
+                    editar.
+                    {wholeScan && !scanCandidate(p) && ' Se omitirá la página actual.'}
+                    {' Ajusta las imágenes antes de corregir el texto reconocido.'}
+                  </p>
+                  <select
+                    className="field scanScope"
+                    aria-label="Páginas para OCR"
+                    value={wholeScan ? 'all' : 'page'}
+                    onChange={(e) => setWholeScan(e.target.value === 'all')}
+                  >
+                    {scanCandidate(p) && !mixedScan && <option value="page">Página actual · {i + 1}</option>}
+                    {mixedScan && <option value="page">Imágenes de la página {i + 1}</option>}
+                    {!!scans && <option value="all">Todas las páginas escaneadas ({scans})</option>}
+                  </select>
+                  <select className="field" value={lang} onChange={(e) => setLang(e.target.value)}>
+                    <option value="spa+eng">Español e inglés</option>
+                    <option value="spa">Español</option>
+                    <option value="eng">Inglés</option>
+                  </select>
+                  <p>Fondo del escaneo</p>
+                  <select
+                    className="field"
+                    aria-label="Fondo del escaneo"
+                    value={scanMode}
+                    onChange={(e) => setScanMode(e.target.value)}
+                  >
+                    <option value="auto">Detección automática</option>
+                    <option value="foto">Fotografía o textura</option>
+                    <option value="papel">Papel o degradado</option>
+                  </select>
+                  <p>
+                    Al editar una línea se reconstruye el fondo de forma aproximada. La imagen original sigue
+                    siendo recuperable.
+                  </p>
+                  <div className="buttons">
+                    {cancel}
+                    <button className="primary" onClick={recognize}>
+                      Reconocer texto
                     </button>
-                  )}
-                </div>
-              </>
-            )}
-            {(modal === 'warning' || modal === 'error') && (
-              <>
-                <p>{error}</p>
-                <div className="buttons">
-                  {modal === 'warning' ? (
-                    <>
-                      {cancel}
-                      <button className="primary" onClick={() => download(false, true)}>
-                        Exportar de todos modos
+                  </div>
+                </>
+              )}
+              {modal === 'discard' && (
+                <>
+                  <p>
+                    Hay cambios sin guardar. Al abrir otro documento se descartarán.{' '}
+                    {doc?.protected
+                      ? 'Para conservarlos, pulsa Cancelar y exporta una copia del PDF protegido.'
+                      : 'Guarda un proyecto si quieres continuar después.'}
+                  </p>
+                  <div className="buttons">
+                    {cancel}
+                    <button onClick={() => load(source.current)}>Descartar y abrir</button>
+                    {!doc?.protected && (
+                      <button className="primary" onClick={() => download(true)}>
+                        Guardar proyecto
                       </button>
-                    </>
-                  ) : (
-                    <button className="primary" onClick={() => setModal(undefined)}>
-                      Entendido
-                    </button>
-                  )}
-                </div>
-              </>
-            )}
-          </>,
-        )}
+                    )}
+                  </div>
+                </>
+              )}
+              {(modal === 'warning' || modal === 'error') && (
+                <>
+                  <p>{error}</p>
+                  <div className="buttons">
+                    {modal === 'warning' ? (
+                      <>
+                        {cancel}
+                        <button className="primary" onClick={() => download(false, true)}>
+                          Exportar de todos modos
+                        </button>
+                      </>
+                    ) : (
+                      <button className="primary" onClick={() => setModal(undefined)}>
+                        Entendido
+                      </button>
+                    )}
+                  </div>
+                </>
+              )}
+            </>,
+          )}
+      </Salida>
     </div>
   )
 }

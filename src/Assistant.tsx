@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useMemo } from 'react'
+import { Robot } from './Robot'
 import {
-  Sparkles,
   X,
   Settings2,
   RefreshCw,
@@ -468,7 +468,7 @@ export function Assistant({
       }}
     >
       <div className="sideTitle">
-        <Sparkles />
+        <Robot trabajando={busy} />
         Asistente IA
         <div className="grow" />
         <button

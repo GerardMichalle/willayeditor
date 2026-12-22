@@ -6,6 +6,19 @@
   if (!files || !ai) return
   document.documentElement.classList.add('android')
 
+  // Las barras del sistema siguen al tema de la interfaz (clase "dark" en <html>).
+  const bars = window.PliegoBars
+  if (bars) {
+    const root = document.documentElement
+    let last
+    const paint = () => {
+      const dark = root.classList.contains('dark')
+      if (dark !== last) bars.paint((last = dark))
+    }
+    new MutationObserver(paint).observe(root, { attributes: true, attributeFilter: ['class'] })
+    document.addEventListener('DOMContentLoaded', paint)
+  }
+
   const partSize = 192 * 1024
   const readPart = blob => new Promise((resolve, reject) => {
     const reader = new FileReader()
