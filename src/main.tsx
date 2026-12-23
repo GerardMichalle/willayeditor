@@ -36,6 +36,8 @@ import {
   TextCursorInput,
   ArrowLeft,
   Replace,
+  Crown,
+  Headset,
   HelpCircle,
   FileDown,
   PenLine,
@@ -59,11 +61,16 @@ import { Structure } from './Structure'
 import { Firma } from './Firma'
 import { Censura } from './Censura'
 import { Lote } from './Lote'
+import { Soporte } from './Soporte'
+import { Planes } from './Planes'
+import { contarExportacion, marcaPendiente, usarDocumento, useRestantes } from './plan'
 import './structure.css'
 import './acabado.css'
 import './firma.css'
 import './censura.css'
 import './lote.css'
+import './soporte.css'
+import './planes.css'
 import './islas.css'
 import './movimiento.css'
 import { responsePages, replacedText, type Target } from './assistantText'
@@ -163,7 +170,10 @@ function App() {
     [modal, setModal] = useState<Modal>(),
     [sign, setSign] = useState(false),
     [redact, setRedact] = useState(false),
-    [lote, setLote] = useState(false)
+    [lote, setLote] = useState(false),
+    [soporte, setSoporte] = useState(false),
+    [planes, setPlanes] = useState(false)
+  const restantes = useRestantes()
   const [busy, setBusy] = useState(import.meta.env.MODE === 'android' ? '' : 'Abriendo documento…'),
     [toast, setToast] = useState('')
   const [incomingPdf, setIncomingPdf] = useState(import.meta.env.MODE === 'android')
@@ -530,6 +540,9 @@ function App() {
     try {
       const next = await openFile(src, password)
       workspace.current = next.key
+      usarDocumento(
+        src instanceof File ? [src.name, src.size, src.lastModified].join('|') : src + '|' + next.name,
+      )
       setDoc(next)
       setStudio(false)
       setComparison(undefined)
@@ -607,9 +620,11 @@ function App() {
     }
     setBusy('Exportando ' + exportFormats[format] + '…')
     setModal(undefined)
+    const marca = format === 'txt' ? '' : marcaPendiente()
     try {
       const result = await api('convert', {
         key: doc.key,
+        marca,
         format,
         wordView,
         range: exportScope === 'all' ? '' : exportScope === 'current' ? String(i + 1) : exportRange,
@@ -638,7 +653,8 @@ function App() {
       const ext = blob.type.includes('zip') ? 'zip' : format
       const name = basename(doc.name) + '.' + ext
       if (!(await save(blob, name))) return
-      notify('Exportado · ' + name)
+      if (format !== 'txt') contarExportacion(marca)
+      notify('Exportado · ' + name + (marca ? ' · con marca de agua' : ''))
     } catch (err) {
       setError(message(err))
       setModal('convert')
@@ -666,6 +682,7 @@ function App() {
     }
     setModal(undefined)
     setBusy(asProject ? 'Guardando proyecto…' : 'Preparando PDF…')
+    const marca = asProject ? '' : marcaPendiente()
     try {
       const blob = asProject
         ? await project({ ...doc, pages })
@@ -673,6 +690,7 @@ function App() {
             await api('export', {
               key: doc.key,
               pages: pages.map((page) => spec(page)),
+              marca,
             })
           ).blob()
       const name = basename(doc.name) + (asProject ? '.pliego' : ' - editado.pdf')
@@ -681,12 +699,13 @@ function App() {
         if (continueOpening) setModal('discard')
         return
       }
+      if (!asProject) contarExportacion(marca)
       setDirty(false)
       if (continueOpening) {
         await load(source.current)
         return
       }
-      notify('Descarga preparada · ' + name)
+      notify('Descarga preparada · ' + name + (marca ? ' · con marca de agua' : ''))
     } catch (e) {
       fail(e)
     } finally {
@@ -905,11 +924,11 @@ function App() {
   }, [])
   // Defer external opens until the current operation or confirmation finishes.
   useEffect(() => {
-    if (import.meta.env.MODE !== 'android' || busy || modal || structure || tools || sign || redact || lote)
+    if (import.meta.env.MODE !== 'android' || busy || modal || structure || tools || sign || redact || lote || soporte || planes)
       return
     if (incomingPdf) openIncomingPdf()
     else if (!doc) load('structure')
-  }, [busy, modal, structure, tools, sign, redact, lote, incomingPdf, doc])
+  }, [busy, modal, structure, tools, sign, redact, lote, soporte, planes, incomingPdf, doc])
   useEffect(() => {
     const narrow = matchMedia('(max-width:860px)')
     const updatePanels = () => {
@@ -1036,7 +1055,7 @@ function App() {
   }, [dirty])
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
-      if (tools || structure || sign || redact || lote) return
+      if (tools || structure || sign || redact || lote || soporte || planes) return
       if (modal) {
         if (e.key === 'Escape') setModal(undefined)
         return
@@ -1184,7 +1203,7 @@ function App() {
         e.preventDefault()
         setDragging(false)
         const f = e.dataTransfer.files[0]
-        if (f && !busy && !tools && !modal && !structure) requestOpen(f)
+        if (f && !busy && !tools && !modal && !structure && !soporte && !planes) requestOpen(f)
       }}
     >
       <input
@@ -1263,6 +1282,24 @@ function App() {
                   >
                     <HelpCircle />
                     Ayuda y atajos
+                  </button>
+                  <button
+                    onClick={() => {
+                      setSoporte(true)
+                      setMenu('')
+                    }}
+                  >
+                    <Headset />
+                    Soporte
+                  </button>
+                  <button
+                    onClick={() => {
+                      setPlanes(true)
+                      setMenu('')
+                    }}
+                  >
+                    <Crown />
+                    Planes
                   </button>
                 </div>
               )}
@@ -1774,7 +1811,13 @@ function App() {
               <ShieldCheck />
               Editor local
               <i className="separator" />
+              <button className={'cupo' + (restantes ? '' : ' agotado')} onClick={() => setPlanes(true)}>
+                {restantes ? restantes + ' sin marca' : 'Con marca de agua'}
+              </button>
               <ThemeToggle />
+              <button title="Soporte" aria-label="Soporte" onClick={() => setSoporte(true)}>
+                <Headset />
+              </button>
               <button title="Ayuda y atajos" onClick={() => setModal('help')}>
                 <HelpCircle />
               </button>
@@ -1853,6 +1896,8 @@ function App() {
           />
         )}
       </Salida>
+      <Salida activo={planes}>{planes && <Planes close={() => setPlanes(false)} />}</Salida>
+      <Salida activo={soporte}>{soporte && <Soporte close={() => setSoporte(false)} />}</Salida>
       <Salida activo={!!busy}>
         {busy && (
           <div className="shade busy">

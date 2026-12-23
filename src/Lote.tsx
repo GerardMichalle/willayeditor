@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Check, FileSpreadsheet, FileText, FolderOpen, LoaderCircle, ShieldCheck, X } from 'lucide-react'
+import { contarExportacion, marcaPendiente } from './plan'
 import { api, save, spec, type Doc, type Sheet } from './model'
 import { camposDe, emparejar, leerLista, type Lista } from './loteModelo'
 
@@ -72,10 +73,12 @@ export function Lote({ doc, pages, current, close }: Props) {
       const data = new FormData()
       data.set('key', doc.key)
       data.set('pages', new Blob([JSON.stringify(pages.map((p) => spec(p)))]))
+      const marca = marcaPendiente()
       data.set(
         'options',
         JSON.stringify({
           rows: filas,
+          marca,
           mode: modo,
           flatten: modo === 'single' ? true : aplanar,
           names: modo === 'zip' && nombres >= 0 ? lista.filas.map((f) => f[nombres]) : undefined,
@@ -86,6 +89,7 @@ export function Lote({ doc, pages, current, close }: Props) {
       const res = await api('tools', data)
       const blob = await res.blob()
       if (!(await save(blob, base + (modo === 'zip' ? ' - lote.zip' : ' - lote.pdf')))) return
+      contarExportacion(marca)
       setHecho(
         (modo === 'zip'
           ? filas.length + (filas.length === 1 ? ' PDF' : ' PDF en un ZIP')

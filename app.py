@@ -376,7 +376,10 @@ def render():
 @app.post("/api/export")
 def export():
     req = request.json
-    data = export_pdf(lookup(req["key"]), req["pages"])
+    session = lookup(req["key"])
+    data = export_pdf(session, req["pages"])
+    if req.get("marca"):
+        data = pdf_tools.stamp(data, req["marca"], session.password)
     return Response(data, mimetype="application/pdf")
 
 
@@ -445,6 +448,8 @@ def convert():
             if not source.permissions & fitz.PDF_PERM_COPY and not source.authenticate(session.password) & 4:
                 abort(403, "Este documento requiere permiso para copiar el contenido.")
         data = export_pdf(session, req["pages"])
+        if req.get("marca"):
+            data = pdf_tools.stamp(data, req["marca"], session.password)
         with fitz.open("pdf", data) as doc:
             if doc.needs_pass and not doc.authenticate(session.password):
                 abort(401, "No se pudo abrir la versión editada.")
@@ -461,11 +466,15 @@ def tools():
     with LOCK:
         data = export_pdf(session, specs)
         report = {}
+        action = request.form["action"]
+        # La marca solo va en lo que se descarga, nunca en el documento que se sigue editando.
+        marca = "" if request.form.get("apply") == "1" else options.get("marca")
+        if marca and action == "batch":
+            data = pdf_tools.stamp(data, marca, session.password)
         result = pdf_tools.process(data, request.form["action"], options,
                                    extra.read() if extra else None, session.password, report)
         if isinstance(result, dict):
             return jsonify(result)
-        action = request.form["action"]
         if action == "batch":
             kind = "application/zip" if options.get("mode", "zip") == "zip" else "application/pdf"
             return Response(result, mimetype=kind, headers={"X-Batch-Count": str(len(options["rows"]))})
@@ -485,6 +494,9 @@ def tools():
             revision = register_pdf(result, session.name, password)
             return jsonify(document=revision, previous=len(data), focus=focus, target=target,
                            redacted=report.get("redacted"))
+        if marca:
+            password = options["password"] if action == "protect" else session.password
+            result = pdf_tools.stamp(result, marca, password)
     headers = {"X-Original-Size": str(len(data))}
     if "redacted" in report:
         headers["X-Redacted"] = str(report["redacted"])

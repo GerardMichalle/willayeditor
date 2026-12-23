@@ -114,6 +114,40 @@ def _rotation(page):
     return matrix
 
 
+# Fuentes habituales que no están en Windows y su reemplazo más parecido en ancho. Se mira el nombre
+# antes que la marca "con serifa" del PDF, que muchos generadores ponen mal.
+_SIMILAR = (
+    (r"dejavu.*mono|liberationmono", "Courier New"),
+    (r"dejavuserif", "Georgia"),
+    (r"liberationserif|tinos|notoserif", "Times New Roman"),
+    (r"dejavusans|verasans|opensans|notosans", "Verdana"),
+    (r"carlito", "Calibri"),
+    (r"liberationsans|arimo|helvetica|roboto|lato|nimbussan|sourcesans|sans(?!erif)", "Arial"),
+)
+
+
+def _width_error(chars, family, size):
+    """Cuánto difiere el ancho de las letras (sin espacios, que la justificación estira)."""
+    ink = [c for c in chars if not c["c"].isspace()]
+    if len(ink) < 8:
+        return None
+    real = sum(c["bbox"][2] - c["bbox"][0] for c in ink)
+    expected = _font(family, False, False).text_length("".join(c["c"] for c in ink), fontsize=size)
+    return abs(expected - real) / real if real > 0 else None
+
+
+def _sans_by_width(span):
+    """Una fuente desconocida marcada "con serifa" cuyo ancho no es de Times pero sí de una sin serifa."""
+    chars = span.get("chars", [])
+    bold = span["flags"] & fitz.TEXT_FONT_BOLD
+    serif = _width_error(chars, "Times New Roman", span["size"])
+    if bold or serif is None or serif <= .08:
+        return None
+    options = [(e, f) for f in ("Arial", "Verdana") if f in FONT_FAMILIES
+               and (e := _width_error(chars, f, span["size"])) is not None and e < .03]
+    return min(options)[1] if options else None
+
+
 def _style(span):
     name, flags = span["font"], span["flags"]
     key = _name_key(name)
@@ -121,10 +155,14 @@ def _style(span):
     if not family:
         family = next((f for prefix, f in _PREFIXES if prefix and key.startswith(prefix)), None)
     if not family:
+        family = next((f for pattern, f in _SIMILAR if re.search(pattern, key)), None)
+        if family and family not in FONT_FAMILIES:
+            family = "Arial"
+    if not family:
         if flags & fitz.TEXT_FONT_MONOSPACED or key.startswith("courier"):
             family = "Courier New"
         elif flags & fitz.TEXT_FONT_SERIFED or key.startswith("times"):
-            family = "Times New Roman"
+            family = (not key.startswith("times") and _sans_by_width(span)) or "Times New Roman"
         else:
             family = "Arial"
     return {
@@ -188,11 +226,15 @@ def _piece(span, local, angle, direction, vertical):
             d = max(.01, min(size * .025, r.width / 4, r.height / 4))
             stripes.append([x - d, y - d, x + d, y + d])
     else:
-        # Interceptar el interior sin tocar las métricas de filas adyacentes.
+        # Interceptar el interior sin tocar las métricas de filas adyacentes. La franja va del centro
+        # de la primera letra al de la última: en texto justificado el trozo vecino puede montarse un
+        # poco sobre los extremos, y redactar borra toda letra que la franja roce.
         mid = origin.y - .32 * size
-        delta = min(box.width * .08, size * .025)
-        stripe = fitz.Rect(box.x0 + delta, mid - .045 * size,
-                           box.x1 - delta, mid + .045 * size) * ~local
+        ink = [fitz.Rect(c["bbox"]) * local for c in span["chars"] if not c["c"].isspace() and not c["synthetic"]]
+        first, last = ((ink[0], ink[-1]) if ink else (box, box))
+        start, end = sorted(((first.x0 + first.x1) / 2, (last.x0 + last.x1) / 2))
+        stripe = fitz.Rect(start - .01, mid - .045 * size,
+                           end + .01, mid + .045 * size) * ~local
         stripes = [list(stripe)]
     return {
         "text": text, "x": origin.x, "base": origin.y,

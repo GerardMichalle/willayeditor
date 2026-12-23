@@ -257,6 +257,9 @@ nav {
   .tools {
     gap: 6px;
   }
+  .tools button {
+    padding: 0 9px;
+  }
 }
 @media (max-width: 620px) {
   .tools {
@@ -289,5 +292,18 @@ nav {
     height: 36px;
     min-width: 36px;
     padding: 0 7px;
+  }
+}
+
+/* Celulares angostos: botones un poco menos anchos para que las nueve herramientas entren sin desplazarse. */
+@media (max-width: 430px) {
+  .tools .isla button {
+    min-width: 34px;
+    width: 34px;
+  }
+}
+@media (max-width: 430px) {
+  .tools {
+    gap: 4px;
   }
 }

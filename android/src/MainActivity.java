@@ -184,7 +184,17 @@ public final class MainActivity extends Activity {
     private final class LocalContent extends WebViewClient {
         @Override
         public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
-            // Navigation never needs to leave the bundled editor.
+            // The editor never navigates away. Only the support links open in another app.
+            Uri uri = request.getUrl();
+            boolean support = "mailto".equals(uri.getScheme()) || "https".equals(uri.getScheme())
+                    && ("wa.me".equals(uri.getAuthority()) || "anydesk.com".equals(uri.getAuthority()));
+            if (support && request.isForMainFrame() && request.hasGesture()) {
+                try {
+                    startActivity(new Intent(Intent.ACTION_VIEW, uri));
+                } catch (ActivityNotFoundException ignored) {
+                    // No app can open it: the support window still offers to copy the message.
+                }
+            }
             return true;
         }
 

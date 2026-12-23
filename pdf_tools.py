@@ -375,6 +375,19 @@ def _batch(doc, data, encrypted, options):
     return buffer.getvalue()
 
 
+def stamp(data: bytes, text: str, password: str = "") -> bytes:
+    """Marca de agua del plan gratis en todas las páginas de una copia que se va a descargar."""
+    if not isinstance(text, str) or not 0 < len(text.strip()) <= 100:
+        raise ValueError("Marca de agua incorrecta.")
+    with fitz.open("pdf", data) as doc:
+        if doc.needs_pass and not doc.authenticate(password):
+            raise ValueError("No se pudo abrir el PDF para añadir la marca de agua.")
+        font = fitz.Font("hebo")
+        for page in doc:
+            _watermark(page, text, .2, font)
+        return doc.tobytes(garbage=3, deflate=True, encryption=fitz.PDF_ENCRYPT_KEEP)
+
+
 def process(data: bytes, action: str, options: dict, extra: bytes | None = None,
             password: str = "", report: dict | None = None) -> bytes | dict:
     """Genera un PDF o, para compare, las diferencias textuales por página.

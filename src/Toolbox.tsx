@@ -22,6 +22,7 @@ import {
   EyeOff,
   FileSpreadsheet,
 } from 'lucide-react'
+import { contarExportacion, marcaPendiente } from './plan'
 import { api, prepareDoc, save, spec, type Doc, type Sheet } from './model'
 
 const tools = [
@@ -192,6 +193,7 @@ export function Toolbox({ doc, pages, current, close, discuss, go, action, commi
       const data = new FormData()
       data.set('key', doc.key)
       data.set('pages', new Blob([JSON.stringify(pages.map((p) => spec(p)))]))
+      const marca = apply && canApply ? '' : marcaPendiente()
       data.set(
         'options',
         JSON.stringify({
@@ -200,6 +202,7 @@ export function Toolbox({ doc, pages, current, close, discuss, go, action, commi
           start: +start,
           position,
           text: mark,
+          marca,
           opacity,
           password: action === 'protect' ? password : undefined,
           targetMb: action === 'compress' && +limit ? +limit : undefined,
@@ -247,6 +250,7 @@ export function Toolbox({ doc, pages, current, close, discuss, go, action, commi
       }
       const blob = await res.blob()
       if (!(await save(blob, name + '.pdf'))) return
+      contarExportacion(marca)
       const previous = Number(res.headers.get('X-Original-Size'))
       const reached = res.headers.get('X-Target-Reached')
       setDone(

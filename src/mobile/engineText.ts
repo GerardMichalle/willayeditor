@@ -22,12 +22,37 @@ type Run = {
 }
 type Part = Omit<Run, 'letters'> & { text: string; spacing: number; width: number; stripes: pdf.Rect[] }
 
+// Fuentes sin serifa habituales: su nombre manda sobre la marca "con serifa" del PDF, que muchos generadores
+// ponen mal. Mismo criterio que _SIMILAR en motor.py (aquí solo hay Arial, Times y Courier).
+const SANS = /dejavu|vera ?sans|open ?sans|noto ?sans|carlito|liberation ?sans|arimo|helvetica|roboto|lato|sans(?![ -]?serif)/i
+
+/** Una fuente desconocida marcada "con serifa" cuyo ancho no es de Times pero sí de Arial. */
+function sansByWidth(letters: Run['letters'], size: number) {
+  const ink = letters.filter((g) => g.char.trim())
+  if (ink.length < 8) return false
+  const real = ink.reduce((total, g) => total + g.end - g.start, 0)
+  const error = (name: string) => {
+    const font = new pdf.Font(name)
+    try {
+      const width = ink.reduce(
+        (total, g) => total + font.advanceGlyph(font.encodeCharacter(g.char.codePointAt(0)!)) * size,
+        0,
+      )
+      return Math.abs(width - real) / real
+    } finally {
+      font.destroy()
+    }
+  }
+  return real > 0 && error('Times-Roman') > 0.08 && error('Helvetica') < 0.03
+}
+
 function fontInfo(font: pdf.Font): Face {
   const name = font.getName()
+  const sans = SANS.test(name) && !/dejavu ?serif/i.test(name)
   const family =
     font.isMono() || /courier|consolas/i.test(name)
       ? fonts[2]
-      : font.isSerif() || /times|georgia|cambria/i.test(name)
+      : !sans && (font.isSerif() || /times|georgia|cambria|serif/i.test(name))
         ? fonts[1]
         : fonts[0]
   return {
@@ -44,6 +69,14 @@ function round(n: number) {
 
 function partOf(run: Run): Part | undefined {
   const { letters, ...part } = run
+  const { face } = part
+  if (
+    face.font === fonts[1] &&
+    !face.bold &&
+    !/times|georgia|cambria|serif/i.test(face.originalFont) &&
+    sansByWidth(letters, part.size)
+  )
+    part.face = { ...face, font: fonts[0] }
   const { size, x, baseline, angle } = part
   if (!letters.length || !letters.some((g) => g.char.trim())) return
   // MuPDF sometimes inserts artificial spaces between tracked letters. Check
@@ -69,18 +102,16 @@ function partOf(run: Run): Part | undefined {
   const width = Math.max(0.1, ...letters.map((g) => g.end - x))
   const rotation = pdf.Matrix.rotate(angle)
   const mid = baseline - 0.32 * size
-  // A narrow strip through the baseline avoids touching adjacent rows.
+  // A narrow strip through the baseline avoids touching adjacent rows. It runs from the middle of the
+  // first letter to the middle of the last one: in justified text a neighbour may overlap the ends a
+  // little, and redaction removes every glyph the strip touches. Same rule as _piece in motor.py.
+  const centre = (g: (typeof ink)[number]) => (g.start + g.end) / 2
   // On diagonals use individual small glyph targets instead.
   const stripes =
     angle % 90 === 0
       ? [
           pdf.Rect.transform(
-            [
-              x + Math.min(width * 0.08, size * 0.025),
-              mid - 0.04 * size,
-              x + width - Math.min(width * 0.08, size * 0.025),
-              mid + 0.04 * size,
-            ],
+            [centre(ink[0]) - 0.01, mid - 0.04 * size, centre(ink[ink.length - 1]) + 0.01, mid + 0.04 * size],
             rotation,
           ),
         ]

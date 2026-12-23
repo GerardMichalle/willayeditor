@@ -299,6 +299,49 @@ function compare(a: PDFDocument, b: PDFDocument) {
   }
   return json({ total, pages, truncated: total > pages.length })
 }
+// Marca de agua del plan gratis en todas las páginas de una copia que se va a descargar.
+function stamp(data: Data, text: string, password = ''): Data {
+  const doc = open(data, password)
+  try {
+    for (let n = 0; n < doc.countPages(); n++) {
+      const page = doc.loadPage(n)
+      try {
+        paintMark(page, text, 0.2)
+      } finally {
+        page.destroy()
+      }
+    }
+    return write(doc)
+  } finally {
+    doc.destroy()
+  }
+}
+
+function paintMark(page: PDFPage, text: string, opacity: number) {
+  const [x, y, r, b] = page.getBounds(),
+    w = r - x,
+    h = b - y
+  const size = Math.min(w * 0.15, (w * 1.2) / Math.max(1, text.length))
+  const item = {
+    kind: 'text' as const,
+    font: 'Arial',
+    text,
+    size,
+    lineHeight: 1.16,
+    letterSpacing: 0,
+    color: '#455675',
+    opacity,
+    angle: -32,
+    x: w * 0.13,
+    y: h * 0.5 + w * 0.21 - size / 2,
+    w: w * 0.88,
+    h: size * 1.2,
+    align: 'center' as const,
+    bold: true,
+  }
+  paint(page, { hidden: [], items: [item], imageEdits: [] }, [], true)
+}
+
 async function tools(session: Session, form: FormData) {
   const action = form.get('action')
   const specs = JSON.parse(await (form.get('pages') as Blob).text())
@@ -335,7 +378,7 @@ async function tools(session: Session, form: FormData) {
         throw Error('Usa entre 1 y 127 bytes y evita las comas en la contraseña.')
       Object.assign(saving, { encrypt: 'aes-256', 'user-password': password, 'owner-password': password })
     } else if (action === 'batch') {
-      const bytes = await batch(source, opts)
+      const bytes = await batch(opts.marca ? stamp(source, opts.marca, session.password) : source, opts)
       return new Response(bytes, {
         headers: {
           'Content-Type': opts.mode === 'single' ? 'application/pdf' : 'application/zip',
@@ -368,28 +411,29 @@ async function tools(session: Session, form: FormData) {
             obj.put('Rotate', ((obj.getInheritable('Rotate').asNumber() || 0) + opts.degrees + 360) % 360)
             continue
           }
+          if (action === 'watermark') {
+            paintMark(page, opts.text, opts.opacity)
+            continue
+          }
           const [x, y, r, b] = page.getBounds(),
             w = r - x,
             h = b - y
-          const mark = action === 'watermark'
-          const text = mark ? opts.text : String(opts.start + ordinal)
-          const size = mark ? Math.min(w * 0.15, (w * 1.2) / Math.max(1, text.length)) : 11
           const item = {
             kind: 'text' as const,
             font: 'Arial',
-            text,
-            size,
+            text: String(opts.start + ordinal),
+            size: 11,
             lineHeight: 1.16,
             letterSpacing: 0,
-            color: mark ? '#455675' : '#243755',
-            opacity: mark ? opts.opacity : 1,
-            angle: mark ? -32 : 0,
-            x: mark ? w * 0.13 : 25,
-            y: mark ? h * 0.5 + w * 0.21 - size / 2 : h - 33,
-            w: mark ? w * 0.88 : w - 50,
-            h: size * 1.2,
-            align: mark ? 'center' : opts.position,
-            bold: mark,
+            color: '#243755',
+            opacity: 1,
+            angle: 0,
+            x: 25,
+            y: h - 33,
+            w: w - 50,
+            h: 11 * 1.2,
+            align: opts.position,
+            bold: false,
           }
           paint(page, { hidden: [], items: [item], imageEdits: [] }, [], true)
         } finally {
@@ -437,13 +481,26 @@ export async function request(path: string, req: any, signal?: AbortSignal): Pro
   if (!session) throw Error('Vuelve a abrir el documento para continuar.')
   if (path === 'original') return pdf(session.bytes)
   if (path === 'render') return render(session, req)
-  if (path === 'export') return pdf(await exportPdf(session, req.pages))
+  // Copia de salida, con la marca del plan gratis cuando corresponde.
+  const output = async () => {
+    const data = await exportPdf(session, req.pages)
+    return req.marca ? stamp(data, req.marca, session.password) : data
+  }
+  if (path === 'export') return pdf(await output())
   if (path === 'ocr-images') return stage(session, req.pages)
-  if (path === 'tools') return tools(session, req)
+  if (path === 'tools') {
+    const res = await tools(session, req)
+    const opts = JSON.parse(String(req.get('options')))
+    const download = req.get('apply') !== '1' && res.headers.get('Content-Type') === 'application/pdf'
+    if (!opts.marca || !download || req.get('action') === 'batch') return res
+    const password = req.get('action') === 'protect' ? opts.password : session.password
+    const data = stamp(new Uint8Array(await res.arrayBuffer()), opts.marca, password)
+    return new Response(data, { headers: res.headers })
+  }
   if (path.startsWith('ai/')) return ai(path, req, signal)
   if (path === 'convert') {
     if (!session.copy) throw Error('El PDF requiere permiso para copiar contenido.')
-    return convert(req, await exportPdf(session, req.pages), {
+    return convert(req, await output(), {
       password: session.password,
       ocr: (page) => recognize(page),
       grids,

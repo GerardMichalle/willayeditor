@@ -1,0 +1,142 @@
+/* Plan gratis: pantalla de planes y contador del pie */
+.planesBox {
+  width: min(760px, 95vw);
+}
+.planes {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  margin: 14px 0 6px;
+}
+.plan {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--color-line);
+  border-radius: 14px;
+}
+.plan.actual {
+  border-color: var(--color-brand-line);
+  background: var(--color-brand-faint);
+}
+.plan strong {
+  font-size: 22px;
+}
+.plan strong small {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--color-muted);
+}
+.plan ul {
+  flex: 1;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--color-ink-2);
+}
+.plan li {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+.plan li svg {
+  flex: 0 0 13px;
+  width: 13px;
+  height: 13px;
+  margin-top: 2px;
+  color: var(--color-ok-text);
+}
+.local button.cupo {
+  width: auto;
+  padding: 0 8px;
+  white-space: nowrap;
+  font-size: 11px;
+}
+.cupo.agotado {
+  color: var(--color-warn-text);
+}
+@media (max-width: 760px) {
+  .planes {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+@media (max-width: 430px) {
+  .planes {
+    grid-template-columns: 1fr;
+  }
+}
+/* En el celular el pie no tiene ancho para el rótulo «Editor local»: queda el contador y los botones. */
+@media (max-width: 430px) {
+  footer .local {
+    font-size: 0;
+  }
+  footer .local > svg,
+  footer .local .separator {
+    display: none;
+  }
+}
+/* Medios de pago. Aquí los colores van escritos: son los de cada marca y no cambian con el tema. */
+.medios {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 12px 0 4px;
+}
+.medios ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.medios li {
+  display: grid;
+  place-items: center;
+  min-width: 52px;
+  height: 30px;
+  padding: 0 9px;
+  border: 1px solid #d9dadd;
+  border-radius: 7px;
+  background: #fff;
+  font-size: 13px;
+  font-weight: 800;
+}
+.medios svg {
+  width: 30px;
+  height: 19px;
+}
+.medios .visa {
+  color: #1434cb;
+  font-style: italic;
+  letter-spacing: 0.04em;
+}
+.medios .paypal {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #003087;
+  font-style: italic;
+}
+.medios .paypal b {
+  color: #0070ba;
+  font-weight: 800;
+}
+/* Yape y Plin: los archivos ya vienen redondos y con su margen, aquí solo se les da el mismo tamaño. */
+.medios li.logo {
+  min-width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+.medios img {
+  width: 34px;
+  height: 34px;
+}

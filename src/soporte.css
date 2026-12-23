@@ -1,0 +1,119 @@
+/* Soporte: chat de ayuda y solicitud de soporte remoto */
+.soporteBox {
+  width: min(520px, 95vw);
+}
+.soporteTabs {
+  margin: 14px 0;
+}
+.soporteTabs button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 560;
+}
+.soporteTabs svg {
+  width: 16px;
+  height: 16px;
+}
+.soporteChat {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  height: min(280px, 36dvh);
+  overflow: auto;
+  padding: 12px;
+  border: 1px solid var(--color-line);
+  border-radius: 12px;
+  background: var(--color-canvas);
+}
+.soporteMensaje {
+  max-width: 85%;
+  padding: 9px 12px;
+  border-radius: 12px;
+  font-size: 13px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.soporteMensaje.soporte {
+  align-self: flex-start;
+  background: var(--color-paper);
+  border: 1px solid var(--color-line);
+  color: var(--color-ink);
+}
+.soporteMensaje.yo {
+  align-self: flex-end;
+  background: var(--color-brand-soft);
+  color: var(--color-brand-text);
+}
+.soporteMensaje .outline {
+  display: flex;
+  margin-top: 8px;
+}
+.soporteTemas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 10px 0;
+}
+.soporteTemas button {
+  padding: 5px 11px;
+  border: 1px solid var(--color-line-2);
+  border-radius: 999px;
+  font-size: 12px;
+  color: var(--color-ink-2);
+}
+.soporteTemas button:hover {
+  background: var(--color-hover);
+}
+.soporteEnvio {
+  display: flex;
+  gap: 8px;
+}
+.soporteEnvio .field {
+  flex: 1;
+  min-width: 0;
+}
+.soporteBox textarea.field {
+  height: auto;
+  padding-block: 8px;
+  resize: vertical;
+}
+.soporteBox small a {
+  color: var(--color-brand-text);
+  white-space: nowrap;
+}
+.soporteBox small a svg {
+  width: 12px;
+  height: 12px;
+  vertical-align: -1px;
+}
+.soporteBox a.primary,
+.soporteBox a.outline {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  text-decoration: none;
+}
+.soporteBox a[aria-disabled='true'] {
+  opacity: 0.5;
+  pointer-events: none;
+}
+.soporteBox a.primary {
+  background: var(--color-brand);
+  color: var(--color-on-solid);
+  font-weight: 570;
+  padding-inline: 15px;
+  min-height: 36px;
+  border-radius: 10px;
+}
+.soporteBox a.outline {
+  border: 1px solid var(--color-line-2);
+  background: var(--color-paper);
+  color: var(--color-ink);
+  padding-inline: 14px;
+  min-height: 36px;
+  border-radius: 10px;
+}
