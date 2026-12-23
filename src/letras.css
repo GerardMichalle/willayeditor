@@ -1,0 +1,21 @@
+/* Carlito (SIL OFL, assets/fuentes/OFL.txt) mide igual que Calibri: la reemplaza donde no está instalada */
+@font-face {
+  font-family: 'Calibri';
+  src: local('Calibri'), url('../assets/fuentes/Carlito-Regular.ttf');
+}
+@font-face {
+  font-family: 'Calibri';
+  font-weight: 700;
+  src: local('Calibri Bold'), url('../assets/fuentes/Carlito-Bold.ttf');
+}
+@font-face {
+  font-family: 'Calibri';
+  font-style: italic;
+  src: local('Calibri Italic'), url('../assets/fuentes/Carlito-Italic.ttf');
+}
+@font-face {
+  font-family: 'Calibri';
+  font-weight: 700;
+  font-style: italic;
+  src: local('Calibri Bold Italic'), url('../assets/fuentes/Carlito-BoldItalic.ttf');
+}

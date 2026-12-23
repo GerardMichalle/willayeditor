@@ -72,7 +72,7 @@ export type Doc = {
   sourcePages?: Sheet[]
 }
 export type Snapshot = { pages: Sheet[]; i: number; selected?: string }
-export type Mode = 'edit' | 'text' | 'mark' | 'preview'
+export type Mode = 'edit' | 'text' | 'mark' | 'preview' | 'hand'
 export const uid = () => crypto.randomUUID()
 export const clamp = (n: number, min: number, max: number) => Math.max(min, Math.min(max, n))
 export const round = (n: number) => Math.round(n * 100) / 100
@@ -161,6 +161,18 @@ export function widthOf(s: string, b: Block) {
   measure.font = (b.italic ? 'italic ' : '') + (b.bold ? 'bold ' : '') + '100px "' + b.font + '"'
   measure.fontKerning = 'none'
   return (measure.measureText(s).width * b.size) / 100 + [...s].length * b.letterSpacing
+}
+/** Ensancha las cajas del PDF cuando el mismo renglón mide un poco más al reescribirlo, para que no baje de línea. */
+function holgura(p: Sheet) {
+  for (const b of p.blocks) {
+    if (b.kind !== 'text' || !b.native || b.angle) continue
+    const need = Math.max(...b.text.split('\n').map((line) => widthOf(line, b))) + 1
+    if (need <= b.w || need > b.w * 1.15) continue
+    const x = b.x - (need - b.w) * (b.align === 'center' ? 0.5 : b.align === 'right' ? 1 : 0)
+    if (x < 0 || x + need > p.w) continue
+    b.x = Math.round(x * 1000) / 1000
+    b.w = Math.round(need * 1000) / 1000
+  }
 }
 export function layout(b: Block, p: Sheet, expand = false): Block {
   if (b.kind !== 'text') return b
@@ -367,6 +379,12 @@ export async function openFile(source: Source, password = ''): Promise<Doc> {
   const doc: Doc = await (await api('open', data)).json()
   doc.demo = source === 'demo'
   prepareDoc(doc)
+  // Las medidas de renglón deben hacerse con la letra ya cargada
+  if (doc.pages.some((p) => p.blocks.some((b) => b.font === 'Calibri')))
+    await Promise.all(
+      ['', 'bold ', 'italic ', 'italic bold '].map((s) => globalThis.document.fonts.load(s + '16px Calibri')),
+    ).catch(() => {})
+  doc.pages.forEach(holgura)
   if (restore) {
     const scanned = new Map<string, Block[]>()
     for (const p of restore.pages) {

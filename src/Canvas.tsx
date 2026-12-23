@@ -122,7 +122,7 @@ type Props = {
   add: (x: number, y: number, w?: number, h?: number) => void
   matches: string[]
 }
-type Drag = { b?: Block; handle: string; x: number; y: number; moved: boolean }
+type Drag = { b?: Block; handle: string; x: number; y: number; moved: boolean; tap?: boolean }
 export function Canvas({ p, session, scale, mode, selected, editing, select, change, add, matches }: Props) {
   const ref = useRef<HTMLDivElement>(null)
   const input = useRef<HTMLTextAreaElement>(null)
@@ -156,11 +156,16 @@ export function Canvas({ p, session, scale, mode, selected, editing, select, cha
       setMark(undefined)
       return
     }
-    if (preview || e.button !== 0 || e.target === input.current) return
+    if (preview || mode === 'hand' || e.button !== 0 || e.target === input.current) return
     const target = e.target as HTMLElement
     const id = target.closest<HTMLElement>('[data-id]')?.dataset.id
     const b = mode === 'edit' ? p.blocks.find((o) => o.id === id) : undefined
     const handle = target.dataset.handle || ''
+    // Con el dedo, arrastrar sobre lo que no está seleccionado desplaza la hoja; solo un toque lo elige.
+    if (e.pointerType === 'touch' && mode === 'edit' && !handle && (!b || b.id !== selected)) {
+      drag.current = { ...point(e), b, moved: false, handle, tap: true }
+      return
+    }
     e.preventDefault()
     ref.current?.setPointerCapture(e.pointerId)
     ghost.current = undefined
@@ -189,6 +194,7 @@ export function Canvas({ p, session, scale, mode, selected, editing, select, cha
       dy = pt.y - d.y
     if (!d.moved && Math.hypot(dx, dy) * scale < 3) return
     d.moved = true
+    if (d.tap) return
     const { b, handle } = d
     if (!b) {
       if (mode === 'mark' || mode === 'text')
@@ -233,6 +239,10 @@ export function Canvas({ p, session, scale, mode, selected, editing, select, cha
     drag.current = null
     setMark(undefined)
     setDraft(undefined)
+    if (d.tap && (d.moved || !b)) {
+      if (!d.moved) select()
+      return
+    }
     if (draft && b && d.moved) change(draft)
     else if (b && !d.handle && !d.moved && b.kind === 'text') {
       // Place the insertion point at the nearest glyph on a single click.

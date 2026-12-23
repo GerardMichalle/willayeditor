@@ -11,6 +11,7 @@ import {
   FilePlus2,
   Type,
   Image as ImageIcon,
+  Hand,
   Highlighter,
   ScanText,
   Search,
@@ -54,6 +55,7 @@ import '@fontsource-variable/inter'
 import '@fontsource/ibm-plex-mono/latin-400.css'
 import '@fontsource/ibm-plex-mono/latin-500.css'
 import './theme.css'
+import './letras.css'
 import './style.css'
 import './studio.css'
 import { Assistant } from './Assistant'
@@ -1056,7 +1058,7 @@ function App() {
   // Preview the pinch with the current bitmap and render only once on release.
   useEffect(() => {
     const el = surface.current
-    if (!el || import.meta.env.MODE !== 'android') return
+    if (!el) return
     const frame = el.querySelector<HTMLElement>('.sheetFrame')
     if (!frame) return
     let start = 0,
@@ -1522,6 +1524,14 @@ function App() {
               <div className="tools">
                 <div className="isla">
                   <button
+                    title="Mover por el documento sin cambiar nada"
+                    className={mode === 'hand' ? 'selectedTool' : ''}
+                    onClick={() => tool('hand')}
+                  >
+                    <Hand />
+                    <span>Mano</span>
+                  </button>
+                  <button
                     title="Editar texto"
                     className={mode === 'edit' && !find ? 'selectedTool' : ''}
                     onClick={() => tool('edit')}
@@ -1814,6 +1824,16 @@ function App() {
                 onMouseDown={(e) => {
                   if (e.target === e.currentTarget) select()
                 }}
+                // Con el dedo desplaza el navegador; la mano añade el arrastre con ratón.
+                onPointerDown={(e) => {
+                  if (mode !== 'hand' || e.pointerType !== 'mouse' || e.button !== 0) return
+                  e.preventDefault()
+                  e.currentTarget.setPointerCapture(e.pointerId)
+                }}
+                onPointerMove={(e) => {
+                  if (mode === 'hand' && e.currentTarget.hasPointerCapture(e.pointerId))
+                    e.currentTarget.scrollBy(-e.movementX, -e.movementY)
+                }}
               >
                 <Canvas
                   key={p.uid}
@@ -1907,7 +1927,9 @@ function App() {
             <span className="hint">
               {preview
                 ? 'Vista previa de la copia final'
-                : mode === 'text'
+                : mode === 'hand'
+                  ? 'Arrastra para moverte por el documento'
+                  : mode === 'text'
                   ? 'Haz clic o arrastra para crear un cuadro de texto'
                   : mode === 'mark'
                     ? 'Arrastra sobre la zona que quieres resaltar'

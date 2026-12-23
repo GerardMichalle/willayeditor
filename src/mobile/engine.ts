@@ -1,6 +1,7 @@
 import * as pdf from 'mupdf'
 import type { Block } from '../model'
 import { inspect, fonts, type Source } from './engineText'
+import { carlito } from './carlito'
 export { inspect, fonts }
 
 type Resources = Record<string, Record<string, pdf.PDFObject>>
@@ -71,6 +72,8 @@ function remove(page: pdf.PDFPage, rects: pdf.Rect[], kind: 'text' | 'image') {
 }
 
 function fontName(item: Edit) {
+  if (item.font === 'Calibri' && carlito.size)
+    return 'Carlito-' + (item.bold ? (item.italic ? 'BoldItalic' : 'Bold') : item.italic ? 'Italic' : 'Regular')
   if (item.font === 'Times New Roman')
     return 'Times-' + (item.bold ? (item.italic ? 'BoldItalic' : 'Bold') : item.italic ? 'Italic' : 'Roman')
   return (
@@ -96,7 +99,8 @@ function createLayer(page: pdf.PDFPage) {
   function typeface(name: string) {
     let face = typefaces.get(name)
     if (!face) {
-      const font = new pdf.Font(name)
+      const data = carlito.get(name)
+      const font = data ? new pdf.Font(name, data) : new pdf.Font(name)
       face = { font, key: register('Font', doc.addFont(font)) }
       typefaces.set(name, face)
     }

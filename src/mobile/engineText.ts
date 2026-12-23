@@ -1,7 +1,7 @@
 import * as pdf from 'mupdf'
 import type { Block } from '../model'
 
-export const fonts = ['Arial', 'Times New Roman', 'Courier New']
+export const fonts = ['Arial', 'Times New Roman', 'Courier New', 'Calibri']
 export type Source = Partial<Block> &
   Pick<Block, 'id' | 'text' | 'size' | 'x' | 'y' | 'w' | 'h'> & {
     _rects?: pdf.Rect[]
@@ -49,8 +49,9 @@ function sansByWidth(letters: Run['letters'], size: number) {
 function fontInfo(font: pdf.Font): Face {
   const name = font.getName()
   const sans = SANS.test(name) && !/dejavu ?serif/i.test(name)
-  const family =
-    font.isMono() || /courier|consolas/i.test(name)
+  const family = /calibri|carlito/i.test(name)
+    ? fonts[3]
+    : font.isMono() || /courier|consolas/i.test(name)
       ? fonts[2]
       : !sans && (font.isSerif() || /times|georgia|cambria|serif/i.test(name))
         ? fonts[1]
@@ -123,6 +124,34 @@ function partOf(run: Run): Part | undefined {
   return { ...part, text, width, spacing, stripes }
 }
 
+/** Si la letra de reemplazo es más ancha, junta un poco las letras para que no se parta ningún renglón. */
+function fit(parts: Part[]) {
+  const { face, size, spacing } = parts[0]
+  // Calibri se pinta con Carlito, que mide igual que la original
+  if (spacing || face.font === fonts[3]) return spacing
+  const style = face.bold ? (face.italic ? 'BoldOblique' : 'Bold') : face.italic ? 'Oblique' : ''
+  const name =
+    face.font === fonts[1]
+      ? 'Times-' + (face.bold ? (face.italic ? 'BoldItalic' : 'Bold') : face.italic ? 'Italic' : 'Roman')
+      : (face.font === fonts[2] ? 'Courier' : 'Helvetica') + (style && '-' + style)
+  const font = new pdf.Font(name)
+  try {
+    let tighten = 0
+    for (const part of parts) {
+      const letters = [...part.text]
+      const width = letters.reduce(
+        (total, c) => total + font.advanceGlyph(font.encodeCharacter(c.codePointAt(0)!)) * size,
+        0,
+      )
+      if (letters.length > 1 && width > part.width * 1.015)
+        tighten = Math.min(tighten, (part.width - width) / (letters.length - 1))
+    }
+    return round(Math.max(tighten, -0.05 * size))
+  } finally {
+    font.destroy()
+  }
+}
+
 const anchors = { left: 0, center: 0.5, right: 1 }
 function alignment(parts: Part[]) {
   const first = parts[0]
@@ -145,7 +174,7 @@ function joins(group: Part[], item: Part) {
     first.spacing === item.spacing &&
     gap >= 0.98 * first.size &&
     gap <= 1.75 * first.size &&
-    (group.length === 1 || Math.abs(gap - (group[1].baseline - first.baseline)) <= 0.065 * first.size) &&
+    (group.length === 1 || Math.abs(gap - (group[1].baseline - first.baseline)) <= 0.1 * first.size) &&
     !/^\s*(?:[•●▪–-]|\d+[.)])\s+/.test(item.text) &&
     alignment([...group, item])
   )
@@ -174,7 +203,8 @@ export function inspect(page: pdf.PDFPage) {
   function emit(parts: Part[], right?: number) {
     if (!parts.length) return
     const first = parts[0],
-      { face, size, color, spacing, angle } = first
+      { face, size, color, angle } = first
+    const spacing = fit(parts)
     const step =
       parts.length === 1
         ? 1.2 * size

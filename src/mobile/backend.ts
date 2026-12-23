@@ -1,8 +1,10 @@
 import { aiWeb } from './aiWeb'
+import sello from '../../assets/sello-willay.txt?raw'
 import { WEB } from '../producto'
 import { PDFDocument, PDFPage, ColorSpace, Matrix, emptyStore } from 'mupdf'
 import { ApiError } from '../model'
 import { inspect, paint, fonts } from './engine'
+import { carlito, cargarCarlito } from './carlito'
 import { applyFields, fields } from './forms'
 import { convert, selection } from './convert'
 import { recognize, grids } from './recognition'
@@ -115,6 +117,7 @@ async function register(bytes: Data, name: string, password = '', scans = new Ma
       }
       if (src % 6 === 5) await yieldFrame()
     }
+    if (index.some((p) => p.blocks.some((b) => b.font === 'Calibri'))) await cargarCarlito()
     const key = crypto.randomUUID()
     const encrypted = !doc.getTrailer().get('Encrypt').isNull()
     sessions.set(key, {
@@ -236,6 +239,8 @@ async function exportPdf(session: Session, specs: any[]) {
       }
       if (i % 4 === 3) await yieldFrame()
     }
+    // Solo las letras usadas: sin esto cada variante añade más de medio mega a la copia
+    if (carlito.size) doc.subsetFonts()
     return write(doc)
   } finally {
     doc.destroy()
@@ -302,13 +307,43 @@ function compare(a: PDFDocument, b: PDFDocument) {
   return json({ total, pages, truncated: total > pages.length })
 }
 // Marca de agua del plan gratis en todas las páginas de una copia que se va a descargar.
-function stamp(data: Data, text: string, password = ''): Data {
+// Sello del plan gratis en la esquina inferior derecha: los mismos trazos que usa Windows (pdf_tools.py).
+// Va dibujado dentro de la página, no como imagen ni texto, para que no se pueda seleccionar y borrar.
+const SELLO_OPACIDAD = 0.42
+function stamp(data: Data, _text: string, password = ''): Data {
   const doc = open(data, password)
   try {
+    const gs = doc.addObject({ Type: doc.newName('ExtGState'), CA: SELLO_OPACIDAD, ca: SELLO_OPACIDAD })
     for (let n = 0; n < doc.countPages(); n++) {
       const page = doc.loadPage(n)
       try {
-        paintMark(page, text, 0.2)
+        const [x, y, r, b] = page.getBounds(),
+          escala = Math.min(1.6, Math.max(0.5, Math.min(r - x, b - y) / 595)),
+          lado = 60 * escala,
+          margen = 20 * escala
+        const obj = page.getObject()
+        // Los recursos pueden ser heredados: la página recibe su propia copia del diccionario
+        const recursos = doc.newDictionary()
+        obj.getInheritable('Resources').forEach((v, k) => recursos.put(k, v))
+        const estados = doc.newDictionary()
+        recursos.get('ExtGState').forEach((v, k) => estados.put(k, v))
+        estados.put('WillaySello', gs)
+        recursos.put('ExtGState', estados)
+        obj.put('Resources', recursos)
+        // De las coordenadas del dibujo (120 × 120) a las del PDF, respetando giro y recorte
+        const cm = Matrix.concat(
+          [lado / 120, 0, 0, -lado / 120, r - margen - lado, b - margen],
+          Matrix.invert(page.getTransform()),
+        )
+        const antes = doc.addStream('q\n', {})
+        const despues = doc.addStream(`Q\nq /WillaySello gs ${cm.join(' ')} cm\n${sello}Q\n`, {})
+        const contenidos = doc.newArray()
+        contenidos.push(antes)
+        const previo = obj.get('Contents')
+        if (previo.isArray()) previo.forEach((c) => contenidos.push(c))
+        else if (!previo.isNull()) contenidos.push(previo)
+        contenidos.push(despues)
+        obj.put('Contents', contenidos)
       } finally {
         page.destroy()
       }
@@ -482,6 +517,9 @@ export async function request(path: string, req: any, signal?: AbortSignal): Pro
   const session = sessions.get(req instanceof FormData ? String(req.get('key')) : req.key)
   if (!session) throw Error('Vuelve a abrir el documento para continuar')
   if (path === 'original') return pdf(session.bytes)
+  // Quien elige Calibri en un documento que no la traía también necesita la letra
+  const sheets: any[] = req.pages ?? (req.page ? [req.page] : [])
+  if (sheets.some((s) => s?.items?.some((item: any) => item.font === 'Calibri'))) await cargarCarlito()
   if (path === 'render') return render(session, req)
   // Copia de salida, con la marca del plan gratis cuando corresponde.
   const output = async () => {

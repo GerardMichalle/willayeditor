@@ -1,5 +1,6 @@
 """Herramientas de documento de Pliego. Todas operan sobre copias en memoria."""
 
+from pathlib import Path
 from contextlib import contextmanager
 from difflib import SequenceMatcher
 import io
@@ -375,16 +376,40 @@ def _batch(doc, data, encrypted, options):
     return buffer.getvalue()
 
 
+# Sello del plan gratis: los mismos trazos que usa la versión web (src/mobile/backend.ts).
+# Va dibujado dentro de la página, no como imagen ni texto, para que no se pueda seleccionar y borrar.
+SELLO = Path(__file__).resolve().parent / "assets" / "sello-willay.txt"
+SELLO_OPACIDAD = .42
+
+
+def _sello(doc, page, trazos):
+    """Dibuja el sello redondo en la esquina inferior derecha, tal como se ve la página."""
+    w, h = page.rect.width, page.rect.height
+    escala = min(1.6, max(.5, min(w, h) / 595))
+    lado, margen = 60 * escala, 20 * escala
+    page.wrap_contents()
+    tinta = page._set_opacity(CA=SELLO_OPACIDAD, ca=SELLO_OPACIDAD)
+    # De las coordenadas del dibujo (120 × 120) a las del PDF, respetando giro y recorte
+    m = (fitz.Matrix(lado / 120, 0, 0, -lado / 120, w - margen - lado, h - margen) *
+         page.derotation_matrix * ~page.transformation_matrix)
+    cm = " ".join(f"{v:.5f}" for v in m)
+    xref = doc.get_new_xref()
+    doc.update_object(xref, "<<>>")
+    doc.update_stream(xref, f"q /{tinta} gs {cm} cm\n{trazos}Q\n".encode("ascii"))
+    contenidos = " ".join(f"{x} 0 R" for x in (*page.get_contents(), xref))
+    doc.xref_set_key(page.xref, "Contents", f"[{contenidos}]")
+
+
 def stamp(data: bytes, text: str, password: str = "") -> bytes:
-    """Marca de agua del plan gratis en todas las páginas de una copia que se va a descargar."""
+    """Sello del plan gratis en todas las páginas de una copia que se va a descargar."""
     if not isinstance(text, str) or not 0 < len(text.strip()) <= 100:
         raise ValueError("Marca de agua incorrecta.")
     with fitz.open("pdf", data) as doc:
         if doc.needs_pass and not doc.authenticate(password):
             raise ValueError("No se pudo abrir el PDF para añadir la marca de agua.")
-        font = fitz.Font("hebo")
+        trazos = SELLO.read_text(encoding="ascii")
         for page in doc:
-            _watermark(page, text, .2, font)
+            _sello(doc, page, trazos)
         return doc.tobytes(garbage=3, deflate=True, encryption=fitz.PDF_ENCRYPT_KEEP)
 
 

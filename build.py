@@ -22,5 +22,6 @@ subprocess.run([
     "--add-data", f"{root / 'assets' / 'demo.pdf'};assets",
     "--add-data", f"{root / 'assets' / 'estructura.pdf'};assets",
     "--add-data", f"{root / 'assets' / 'ocr'};assets/ocr",
+    "--add-data", f"{root / 'assets' / 'sello-willay.txt'};assets",
     "--collect-all", "pymupdf", "--collect-data", "docx", "--log-level", "WARN", str(root / "app.py")
 ], check=True, cwd=root)

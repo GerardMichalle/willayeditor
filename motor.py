@@ -260,7 +260,7 @@ def _can_join(parts, item):
     gap = item["base"] - last["base"]
     if item["style"] != first["style"] or not .98 * size <= gap <= 1.75 * size:
         return False
-    if len(parts) > 1 and abs(gap - (parts[1]["base"] - first["base"])) > .065 * size:
+    if len(parts) > 1 and abs(gap - (parts[1]["base"] - first["base"])) > .1 * size:
         return False
     return (not re.match(r"^\s*(?:[•●▪–-]|\d+[.)])\s+", item["text"])
             and _aligned([*parts, item]) is not None)

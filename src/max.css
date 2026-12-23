@@ -224,6 +224,9 @@
 .max .maxMano,
 .max .maxOjos,
 .max .maxLuz,
+.max.maxPC {
+  animation-iteration-count: 3;
+}
 .maxHero:hover .max *,
 .aiLaunch:hover .max *,
 .max.trabajando * {

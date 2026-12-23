@@ -519,8 +519,18 @@ aside {
 .object.mark {
   z-index: 2;
 }
-.android .mode-edit .object:not(.selected) {
+.mode-edit .object:not(.selected) {
   touch-action: pan-x pan-y;
+}
+/* La mano solo recorre el documento: nada de la hoja responde al toque */
+.surface:has(.mode-hand) {
+  cursor: grab;
+}
+.surface:has(.mode-hand):active {
+  cursor: grabbing;
+}
+.mode-hand .object {
+  pointer-events: none;
 }
 .android .mode-text, .android .mode-mark {
   touch-action: none;
