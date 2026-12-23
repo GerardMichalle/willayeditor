@@ -14,7 +14,9 @@ export type Atajo = 'sign' | 'merge' | 'compress' | 'batch' | 'redact'
 /** ¿Se abre el ejemplo sin preguntar? Con ?ejemplo y en las pruebas automáticas; a las personas se les muestra el panel. */
 export function abrirEjemploDirecto() {
   const q = new URLSearchParams(location.search)
-  return q.has('ejemplo') || (navigator.webdriver && !q.has('inicio'))
+  // Los robots de internet (como el que toma la miniatura en Vercel) ven el panel, igual que las personas
+  const local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname)
+  return q.has('ejemplo') || (local && navigator.webdriver && !q.has('inicio'))
 }
 
 const atajos = [
