@@ -21,11 +21,11 @@ function valor(info: Field, raw: unknown) {
     const found = info.options.find((o) => o.toLowerCase() === text.toLowerCase())
     if (found) return found
     if (info.editable) return text
-    throw Error(`«${text}» no es una opción de «${info.label}».`)
+    throw Error(`«${text}» no es una opción de «${info.label}»`)
   }
   if (!info.multiline) text = text.split(/\s+/).filter(Boolean).join(' ')
   if (info.maxLength && text.length > info.maxLength)
-    throw Error(`El campo «${info.label}» admite hasta ${info.maxLength} caracteres.`)
+    throw Error(`El campo «${info.label}» admite hasta ${info.maxLength} caracteres`)
   return text
 }
 
@@ -78,19 +78,19 @@ export async function batch(source: Uint8Array<ArrayBuffer>, opts: Options) {
     !rows.length ||
     !rows.every((r) => r && typeof r === 'object' && !Array.isArray(r))
   )
-    throw Error('La lista no tiene filas.')
+    throw Error('La lista no tiene filas')
   if (rows.length > BATCH_MAX)
-    throw Error(`La lista tiene ${rows.length} filas; el máximo por lote es ${BATCH_MAX}.`)
+    throw Error(`La lista tiene ${rows.length} filas; el máximo por lote es ${BATCH_MAX}`)
   if ((mode !== 'zip' && mode !== 'single') || typeof flatten !== 'boolean')
-    throw Error('Opciones de lote incorrectas.')
+    throw Error('Opciones de lote incorrectas')
   if (names != null && (!Array.isArray(names) || names.length !== rows.length))
-    throw Error('Opciones de lote incorrectas.')
+    throw Error('Opciones de lote incorrectas')
   const base = new PDFDocument(source)
   try {
     if (!base.getTrailer().get('Encrypt').isNull())
-      throw Error('Quita la protección del PDF antes de generar el lote.')
+      throw Error('Quita la protección del PDF antes de generar el lote')
     if (base.getTrailer().get('Root', 'AcroForm').isNull())
-      throw Error('Este PDF no tiene campos de formulario. Créalos en Estructura › Formularios.')
+      throw Error('Este PDF no tiene campos de formulario. Créalos en Estructura › Formularios')
   } finally {
     base.destroy()
   }
@@ -111,7 +111,7 @@ export async function batch(source: Uint8Array<ArrayBuffer>, opts: Options) {
     } finally {
       doc.destroy()
     }
-    if (total > BATCH_BYTES) throw Error('El lote pesaría demasiado. Genera menos filas por vez.')
+    if (total > BATCH_BYTES) throw Error('El lote pesaría demasiado. Genera menos filas por vez')
     if (n % 5 === 4) await new Promise((r) => setTimeout(r, 0))
   }
   if (mode === 'single') {

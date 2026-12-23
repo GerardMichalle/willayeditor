@@ -52,7 +52,7 @@ export async function recognize(
   mode = 'auto',
   source?: { blocks: Line[]; images: Area[] },
 ) {
-  if (!['spa', 'eng', 'spa+eng'].includes(lang)) throw Error('Elige español, inglés o ambos idiomas.')
+  if (!['spa', 'eng', 'spa+eng'].includes(lang)) throw Error('Elige español, inglés o ambos idiomas')
   const [, , w, h] = page.getBounds()
   const scale = Math.min(3.25, Math.sqrt(4500000 / (w * h)), 3600 / Math.max(w, h))
   const pix = page.toPixmap(Matrix.scale(scale, scale), ColorSpace.DeviceRGB, true, false)

@@ -23,45 +23,45 @@ import {
   FileSpreadsheet,
 } from 'lucide-react'
 import { contarExportacion, marcaPendiente } from './plan'
-import { WEB } from './producto'
+import { IA_PRONTO, SIN_IA } from './producto'
 import { api, prepareDoc, save, spec, type Doc, type Sheet } from './model'
 
 const tools = [
-  ['merge', 'Unir PDF', 'Añade otro documento al final.', FileStack, 'Unido'],
+  ['merge', 'Unir PDF', 'Añade otro documento al final', FileStack, 'Unido'],
   [
     'extract',
     'Extraer páginas',
-    'Conserva solo las páginas elegidas, en el orden indicado. Puedes deshacer la selección.',
+    'Conserva solo las páginas elegidas, en el orden indicado. Puedes deshacer la selección',
     Scissors,
     'Selección',
   ],
-  ['rotate', 'Girar páginas', 'Cambia la orientación del papel.', RotateCw, 'Girado'],
-  ['number', 'Numerar páginas', 'Coloca un número consecutivo al pie.', Hash, 'Numerado'],
-  ['watermark', 'Marca de agua', 'Añade texto diagonal semitransparente.', Stamp, 'Con marca'],
+  ['rotate', 'Girar páginas', 'Cambia la orientación del papel', RotateCw, 'Girado'],
+  ['number', 'Numerar páginas', 'Coloca un número consecutivo al pie', Hash, 'Numerado'],
+  ['watermark', 'Marca de agua', 'Añade texto diagonal semitransparente', Stamp, 'Con marca'],
   [
     'protect',
     'Proteger PDF',
-    'Protege el documento con una contraseña de apertura.',
+    'Protege el documento con una contraseña de apertura',
     LockKeyhole,
     'Protegido',
   ],
   [
     'redact',
     'Censurar datos',
-    'Borra de verdad texto e imágenes bajo recuadros, o datos como DNI y correos.',
+    'Borra de verdad texto e imágenes bajo recuadros, o datos como DNI y correos',
     EyeOff,
     'Censurado',
   ],
   [
     'batch',
     'Combinar con lista',
-    'Rellena un formulario con cada fila de un CSV o Excel y genera un PDF por fila.',
+    'Rellena un formulario con cada fila de un CSV o Excel y genera un PDF por fila',
     FileSpreadsheet,
     'Lote',
   ],
-  ['compress', 'Comprimir PDF', 'Optimiza el tamaño de las imágenes.', FileDown, 'Comprimido'],
-  ['compare', 'Comparar versiones', 'Revisa las diferencias de texto por página.', FileDiff, 'Comparación'],
-  ['txt', 'Extraer texto', 'Revisa y copia el texto en orden de lectura.', FileText, 'Texto'],
+  ['compress', 'Comprimir PDF', 'Optimiza el tamaño de las imágenes', FileDown, 'Comprimido'],
+  ['compare', 'Comparar versiones', 'Revisa las diferencias de texto por página', FileDiff, 'Comparación'],
+  ['txt', 'Extraer texto', 'Revisa y copia el texto en orden de lectura', FileText, 'Texto'],
 ] as const
 export type Action = (typeof tools)[number][0]
 type Diff = {
@@ -182,15 +182,15 @@ export function Toolbox({ doc, pages, current, close, discuss, go, action, commi
     try {
       if (action === 'txt') {
         if (!(await textFile(text))) return
-        setDone('Texto preparado para descargar.')
+        setDone('Texto preparado para descargar')
         return
       }
       if (action === 'protect' && (!password || password !== repeat))
-        throw Error('Introduce dos veces la misma contraseña.')
-      if ((action === 'merge' || action === 'compare') && !file) throw Error('Selecciona el segundo PDF.')
-      if (action === 'watermark' && !mark.trim()) throw Error('Escribe una marca de agua.')
+        throw Error('Introduce dos veces la misma contraseña')
+      if ((action === 'merge' || action === 'compare') && !file) throw Error('Selecciona el segundo PDF')
+      if (action === 'watermark' && !mark.trim()) throw Error('Escribe una marca de agua')
       if (action === 'number' && (!start || !Number.isInteger(+start)))
-        throw Error('El número de inicio debe ser entero.')
+        throw Error('El número de inicio debe ser entero')
       const data = new FormData()
       data.set('key', doc.key)
       data.set('pages', new Blob([JSON.stringify(pages.map((p) => spec(p)))]))
@@ -223,10 +223,10 @@ export function Toolbox({ doc, pages, current, close, discuss, go, action, commi
         if (result.unchanged) {
           setDone(
             result.target?.reached
-              ? 'Ya pesa menos de ' + limit + ' MB. Se conservó el documento actual.'
+              ? 'Ya pesa menos de ' + limit + ' MB. Se conservó el documento actual'
               : result.target
-                ? 'No se pudo reducir más. Se conservó el documento actual, que pesa más de ' + limit + ' MB.'
-                : 'Ya estaba optimizado. Se conservó el documento actual.',
+                ? 'No se pudo reducir más. Se conservó el documento actual, que pesa más de ' + limit + ' MB'
+                : 'Ya estaba optimizado. Se conservó el documento actual',
           )
           return
         }
@@ -258,10 +258,10 @@ export function Toolbox({ doc, pages, current, close, discuss, go, action, commi
         action === 'compress'
           ? blob.size >= previous
             ? reached === '0'
-              ? 'No se pudo reducir más. Se conservó el tamaño original.'
+              ? 'No se pudo reducir más. Se conservó el tamaño original'
               : reached === '1'
-                ? 'Ya pesa menos de ' + limit + ' MB. Se conservó el tamaño original.'
-                : 'Ya estaba optimizado. Se conservó el tamaño original.'
+                ? 'Ya pesa menos de ' + limit + ' MB. Se conservó el tamaño original'
+                : 'Ya estaba optimizado. Se conservó el tamaño original'
             : kb(previous) +
               ' → ' +
               kb(blob.size) +
@@ -315,7 +315,7 @@ export function Toolbox({ doc, pages, current, close, discuss, go, action, commi
               <span>− {doc.name}</span>
               <span>+ {file?.name}</span>
             </div>
-            {diff.truncated && <p>El informe es parcial por la extensión de las diferencias.</p>}
+            {diff.truncated && <p>El informe es parcial por la extensión de las diferencias</p>}
             {diff.pages.map((d) => (
               <div key={d.number} className="diffBlock">
                 <button
@@ -338,11 +338,11 @@ export function Toolbox({ doc, pages, current, close, discuss, go, action, commi
                     + {s}
                   </div>
                 ))}
-                {!d.added.length && !d.removed.length && <p>La página está presente en un solo archivo.</p>}
+                {!d.added.length && !d.removed.length && <p>La página está presente en un solo archivo</p>}
               </div>
             ))}
             <p>
-              Las imágenes, el formato y los cambios sin texto reconocible quedan fuera de esta comparación.
+              Las imágenes, el formato y los cambios sin texto reconocible quedan fuera de esta comparación
             </p>
             <div className="buttons">
               <button
@@ -362,7 +362,7 @@ export function Toolbox({ doc, pages, current, close, discuss, go, action, commi
                   >
                     Guardar TXT
                   </button>
-                  {!WEB && (
+                  {!SIN_IA && !IA_PRONTO && (
                     <button className="primary" onClick={() => discuss(diffText)}>
                       <Sparkles />
                       Analizar con IA
@@ -378,7 +378,7 @@ export function Toolbox({ doc, pages, current, close, discuss, go, action, commi
             <div className="docStrip">
               <FileText />
               <strong>{doc.name}</strong>
-              <span>{pages.length} pág.</span>
+              <span>{pages.length} pág</span>
             </div>
             {(action === 'merge' || action === 'compare') && (
               <label className="pickPdf">
@@ -401,7 +401,7 @@ export function Toolbox({ doc, pages, current, close, discuss, go, action, commi
                   value={range}
                   onChange={(e) => setRange(e.target.value)}
                 />
-                <small>Usa intervalos como 1-3, 5. Deja el campo vacío para incluir todas.</small>
+                <small>Usa intervalos como 1-3, 5. Deja el campo vacío para incluir todas</small>
               </label>
             )}
             {action === 'rotate' && (
@@ -471,7 +471,7 @@ export function Toolbox({ doc, pages, current, close, discuss, go, action, commi
                 </select>
                 <small>
                   Con un límite, el editor baja la calidad de las imágenes poco a poco hasta que el PDF quepa.
-                  El texto y los dibujos no cambian.
+                  El texto y los dibujos no cambian
                 </small>
               </label>
             )}
@@ -499,17 +499,17 @@ export function Toolbox({ doc, pages, current, close, discuss, go, action, commi
                     onChange={(e) => setRepeat(e.target.value)}
                   />
                 </label>
-                <small>Guárdala en un lugar seguro. Al exportar se usará cifrado AES-256.</small>
+                <small>Guárdala en un lugar seguro. Al exportar se usará cifrado AES-256</small>
               </>
             )}
             {action === 'compress' && (
               <p>
                 Las imágenes de alta resolución se pueden reducir a 180 ppp. Revisa las ilustraciones de
-                detalle antes de imprimir.
+                detalle antes de imprimir
               </p>
             )}
             {action === 'compare' && (
-              <p>Se comparan las líneas de texto. En escaneos, usa OCR antes de comparar.</p>
+              <p>Se comparan las líneas de texto. En escaneos, usa OCR antes de comparar</p>
             )}
             {action === 'txt' && (
               <textarea className="field extractedText" aria-label="Texto extraído" readOnly value={text} />
@@ -518,7 +518,7 @@ export function Toolbox({ doc, pages, current, close, discuss, go, action, commi
               <p className="toolNote">
                 <ShieldCheck />
                 Al aplicar, los cambios se integran en este PDF. Puedes deshacer con Ctrl+Z y exportar al
-                terminar.
+                terminar
               </p>
             )}
             {done && (
@@ -553,9 +553,9 @@ export function Toolbox({ doc, pages, current, close, discuss, go, action, commi
                     try {
                       await navigator.clipboard.writeText(text)
                       setError('')
-                      setDone('Texto copiado.')
+                      setDone('Texto copiado')
                     } catch {
-                      setError('Selecciona el texto y usa Ctrl+C para copiarlo.')
+                      setError('Selecciona el texto y usa Ctrl+C para copiarlo')
                     }
                   }}
                 >

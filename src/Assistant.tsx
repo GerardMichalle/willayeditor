@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, useMemo } from 'react'
-import { Robot } from './Robot'
+import { MaxCara, MaxEnPC } from './Max'
+import './max.css'
 import {
   X,
   Settings2,
@@ -103,6 +104,7 @@ type Pending = {
   target?: Target
   title: string
 }
+import { IA_PRONTO, WEB } from './producto'
 const android = import.meta.env.MODE === 'android'
 const msg = (e: unknown) => (e as Error).message
 const names: Record<string, string> = {
@@ -111,6 +113,7 @@ const names: Record<string, string> = {
   ollama: 'Ollama',
   openai: 'OpenAI',
   openrouter: 'OpenRouter',
+  willay: 'Willay IA (Claude, de Anthropic)',
   deepseek: 'DeepSeek',
 }
 export function Assistant({
@@ -132,7 +135,7 @@ export function Assistant({
   const [hostInput, setHostInput] = useState('')
   const ollamaHost = android ? hostInput.trim() || '127.0.0.1' : undefined
   const lan = !!ollamaHost && ollamaHost !== '127.0.0.1' && ollamaHost !== 'localhost'
-  const [provider, setProvider] = useState('ollama'),
+  const [provider, setProvider] = useState(WEB ? 'willay' : 'ollama'),
     [models, setModels] = useState<Record<string, string>>({})
   const [keys, setKeys] = useState<Record<string, string>>({}),
     [embedding, setEmbedding] = useState('')
@@ -235,7 +238,7 @@ export function Assistant({
     }
   }
   useEffect(() => {
-    if (visible && !catalog && !loading) refresh()
+    if (!IA_PRONTO && visible && !catalog && !loading) refresh()
   }, [visible])
   useEffect(() => () => abort.current?.abort(), [])
   useEffect(() => {
@@ -320,6 +323,7 @@ export function Assistant({
         }
         const r = await (await api('ai/generate', payload, ctl.signal)).json()
         if (ctl.signal.aborted) return
+        if (typeof r.restantes === 'number') notify(`Te quedan ${r.restantes} preguntas de IA este mes`)
         const entry: Result = {
           text: r.text,
           question: p.instruction,
@@ -346,19 +350,19 @@ export function Assistant({
   function submit() {
     setError('')
     if (!indices.length) {
-      setError('Indica un intervalo válido, por ejemplo 1-3, 5.')
+      setError('Indica un intervalo válido, por ejemplo 1-3, 5')
       return
     }
     if (!content.context.trim()) {
-      setError('No hay texto en este ámbito. Para escaneos, ejecuta OCR primero.')
+      setError('No hay texto en este ámbito. Para escaneos, ejecuta OCR primero')
       return
     }
     if ((task === 'ask' || isSearch) && !prompt.trim()) {
-      setError('Escribe una pregunta para continuar.')
+      setError('Escribe una pregunta para continuar')
       return
     }
     if (isSearch && parts.length > 160) {
-      setError('Elige un intervalo de páginas con hasta 160 fragmentos.')
+      setError('Elige un intervalo de páginas con hasta 160 fragmentos')
       return
     }
     if (
@@ -366,12 +370,12 @@ export function Assistant({
       (!model.trim() || (provider !== 'ollama' && !keys[provider]?.trim() && !selected?.configured))
     ) {
       setSettings(true)
-      setError('Selecciona el modelo y configura la conexión.')
+      setError('Selecciona el modelo y configura la conexión')
       return
     }
     if (isSearch && !embed) {
       setSettings(true)
-      setError('Selecciona un modelo local de embeddings.')
+      setError('Selecciona un modelo local de embeddings')
       return
     }
     const target =
@@ -428,7 +432,8 @@ export function Assistant({
       {viaNetwork ? 'Red local' : 'Local'}
     </>
   )
-  const connect = (
+  // En la web no hay nada que configurar: la conexión la pone Willay
+  const connect = WEB ? null : (
     <div className="aiConnection">
       <button
         className="modelTrigger"
@@ -453,6 +458,51 @@ export function Assistant({
     </p>
   )
   const compose = !settings && !pending && !historyView && !busy
+  if (IA_PRONTO)
+    return (
+      <aside
+        className="assistant"
+        style={{ display: visible ? 'flex' : 'none' }}
+        onKeyDown={(e) => {
+          e.stopPropagation()
+          if (e.key === 'Escape') close()
+        }}
+      >
+        <div className="sideTitle">
+          <MaxCara />
+          Max · Asistente IA
+          <div className="grow" />
+          <button title="Cerrar asistente" onClick={close}>
+            <X />
+          </button>
+        </div>
+        <div className="aiScroll">
+          <div className="maxHero maxPronto">
+            <MaxEnPC />
+            <strong>Muy pronto estará disponible</strong>
+            <p>Max se está preparando para leer tus documentos y ayudarte a entenderlos y mejorarlos</p>
+          </div>
+          <ul className="maxAvance">
+            <li>
+              <MessageCircle />
+              Preguntar sobre tu documento
+            </li>
+            <li>
+              <FileText />
+              Resumir lo más importante
+            </li>
+            <li>
+              <SpellCheck />
+              Corregir ortografía y redacción
+            </li>
+            <li>
+              <Languages />
+              Traducir a otro idioma
+            </li>
+          </ul>
+        </div>
+      </aside>
+    )
   return (
     <aside
       className="assistant"
@@ -468,8 +518,8 @@ export function Assistant({
       }}
     >
       <div className="sideTitle">
-        <Robot trabajando={busy} />
-        Asistente IA
+        <MaxCara trabajando={busy} />
+        Max · Asistente IA
         <div className="grow" />
         <button
           title="Historial de esta sesión"
@@ -556,7 +606,7 @@ export function Assistant({
                             current && {
                               ...current,
                               embeddings: [],
-                              ollamaError: 'Pulsa Actualizar modelos para conectar.',
+                              ollamaError: 'Pulsa Actualizar modelos para conectar',
                               providers: current.providers.map((p) =>
                                 p.id === 'ollama' ? { ...p, models: [] } : p,
                               ),
@@ -566,7 +616,7 @@ export function Assistant({
                     />
                     <small>
                       Deja el campo vacío para usar este teléfono o escribe la IP privada del equipo en tu
-                      red. Ollama debe aceptar conexiones en el puerto 11434.
+                      red. Ollama debe aceptar conexiones en el puerto 11434
                     </small>
                   </label>
                 )}
@@ -603,7 +653,7 @@ export function Assistant({
                 ) : (
                   <small>
                     Se detectaron {choices.filter((m) => !m.cloud).length} modelos de conversación locales y{' '}
-                    {choices.filter((m) => m.cloud).length} remotos.
+                    {choices.filter((m) => m.cloud).length} remotos
                   </small>
                 )}
                 <button className="outline refresh" disabled={loading} onClick={refresh}>
@@ -645,7 +695,7 @@ export function Assistant({
                   {!android && (
                     <>
                       {' '}
-                      También se admite la variable <b>{selected?.env}</b>.
+                      También se admite la variable <b>{selected?.env}</b>
                     </>
                   )}
                 </small>
@@ -672,7 +722,7 @@ export function Assistant({
             <p className="privacyNote">
               <ShieldCheck />
               Antes de usar un modelo remoto, podrás revisar el contenido y confirmar el envío. El proveedor
-              puede cobrar por el uso.
+              puede cobrar por el uso
             </p>
             <button
               className="primary aiRun"
@@ -699,12 +749,12 @@ export function Assistant({
             {viaNetwork && (
               <p>
                 Se enviará el texto por HTTP sin cifrar a <b>{pending.ollamaHost}:11434</b>. Usa una red de
-                confianza.
+                confianza
               </p>
             )}
             <p>
               Se compartirán la instrucción de {pending.title.toLowerCase()} y estos textos. Revisa que tengas
-              permiso para enviarlos. {pending.cloud && 'Puede haber costes de API.'}
+              permiso para enviarlos. {pending.cloud && 'Puede haber costes de API'}
             </p>
             <pre>
               {pending.instruction}
@@ -734,7 +784,7 @@ export function Assistant({
                 <Trash2 />
               </button>
             </h3>
-            {!history.length && <p>Aquí aparecerán las respuestas de esta sesión.</p>}
+            {!history.length && <p>Aquí aparecerán las respuestas de esta sesión</p>}
             {history.map((entry, j) => (
               <button
                 key={j}
@@ -759,8 +809,8 @@ export function Assistant({
             <h3>{isSearch ? 'Buscando fragmentos…' : 'Preparando respuesta…'}</h3>
             <p>
               {cloud
-                ? 'Consulta remota en curso.'
-                : 'Ollama puede tardar al cargar el modelo por primera vez.'}
+                ? 'Consulta remota en curso'
+                : 'Ollama puede tardar al cargar el modelo por primera vez'}
             </p>
             <button className="outline" onClick={stop}>
               <Square />
@@ -823,9 +873,9 @@ export function Assistant({
                 onClick={async () => {
                   try {
                     await navigator.clipboard.writeText(result.text)
-                    notify('Respuesta copiada.')
+                    notify('Respuesta copiada')
                   } catch {
-                    setError('Selecciona la respuesta y usa Ctrl+C.')
+                    setError('Selecciona la respuesta y usa Ctrl+C')
                   }
                 }}
               >
@@ -848,12 +898,12 @@ export function Assistant({
                 ) && (
                   <small className="caution" role="status">
                     La propuesta cambia cifras o su orden. Revisa fechas, importes y cantidades antes de
-                    aplicarla.
+                    aplicarla
                   </small>
                 )}
                 {proposedSize === null && (
                   <small className="caution">
-                    El texto podría desbordar el cuadro. Puedes abreviarlo o insertarlo en otra página.
+                    El texto podría desbordar el cuadro. Puedes abreviarlo o insertarlo en otra página
                   </small>
                 )}
                 {proposedSize && originalBox && proposedSize < originalBox.size && (
@@ -863,7 +913,7 @@ export function Assistant({
                   </label>
                 )}
                 {stale ? (
-                  <p>El texto original cambió. Vuelve a generar la propuesta.</p>
+                  <p>El texto original cambió. Vuelve a generar la propuesta</p>
                 ) : (
                   <button
                     className="primary aiRun"
@@ -890,7 +940,7 @@ export function Assistant({
               <FilePlus2 />
               Insertar en página nueva
             </button>
-            <small>Comprueba las respuestas y referencias con el documento original.</small>
+            <small>Comprueba las respuestas y referencias con el documento original</small>
             {warning}
           </div>
         ) : isSearch && hits.length ? (
@@ -931,11 +981,23 @@ export function Assistant({
           </div>
         ) : (
           <>
+            <div className="maxHero">
+              <MaxEnPC trabajando={busy} />
+              <div>
+                <strong>Hola, soy Max</strong>
+                <p>Leo tu documento y te ayudo a entenderlo y mejorarlo</p>
+                <span className="maxEstado">
+                  <i />
+                  {cloud ? 'Listo para ayudarte' : model ? 'Trabajando en tu equipo' : 'Falta conectar el modelo'}
+                </span>
+              </div>
+            </div>
             <div className="aiIntro">
               <h3>¿Qué quieres hacer?</h3>
               <div className="actionTiles">
                 {actions
-                  .filter((a) => a[0] !== 'compare' || diff)
+                  // La búsqueda por significado necesita un modelo local; en la web no existe
+                  .filter((a) => (a[0] !== 'compare' || diff) && !(WEB && a[0] === 'semantic'))
                   .map(([id, label, Icon]) => (
                     <button
                       key={id}
@@ -958,7 +1020,7 @@ export function Assistant({
                   aria-label="Contenido de la consulta"
                   onChange={(e) => setScope(e.target.value as Scope)}
                 >
-                  <option value="document">Documento completo · {pages.length} pág.</option>
+                  <option value="document">Documento completo · {pages.length} pág</option>
                   <option value="page">Página actual · {i + 1}</option>
                   {available && (
                     <option value="block">
@@ -996,20 +1058,20 @@ export function Assistant({
               {!isSearch && content.partial && (
                 <small className="caution">
                   Contenido parcial. Se seleccionaron fragmentos por longitud. Reduce el intervalo para leer
-                  el texto completo.
+                  el texto completo
                 </small>
               )}
-              {!indices.length && <small>Indica páginas del 1 al {pages.length}.</small>}
+              {!indices.length && <small>Indica páginas del 1 al {pages.length}</small>}
               {!isSearch &&
                 scope !== 'compare' &&
                 new Set(parts.map((p) => p.page)).size < indices.length && (
-                  <small>Hay páginas sin texto editable. Usa OCR para incluirlas.</small>
+                  <small>Hay páginas sin texto editable. Usa OCR para incluirlas</small>
                 )}
               {isSearch && (
                 <small>
                   {viaNetwork
-                    ? 'Ollama buscará en los fragmentos que envíes al equipo de la red local.'
-                    : 'Busca conceptos con Ollama aunque se expresen con otras palabras. Solo se usa el modelo local de embeddings.'}
+                    ? 'Ollama buscará en los fragmentos que envíes al equipo de la red local'
+                    : 'Busca conceptos con Ollama aunque se expresen con otras palabras. Solo se usa el modelo local de embeddings'}
                 </small>
               )}
             </div>

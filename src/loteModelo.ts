@@ -71,7 +71,7 @@ function csv(texto: string) {
   return filas
 }
 
-const NO_LEIBLE = 'No se pudo leer el archivo de Excel. Guárdalo de nuevo como .xlsx o como CSV.'
+const NO_LEIBLE = 'No se pudo leer el archivo de Excel. Guárdalo de nuevo como .xlsx o como CSV'
 const xml = (bytes: Uint8Array | undefined) => {
   if (!bytes) return null
   const doc = new DOMParser().parseFromString(strFromU8(bytes), 'application/xml')
@@ -129,7 +129,7 @@ function xlsx(bytes: Uint8Array) {
   } catch {
     throw Error(NO_LEIBLE)
   }
-  if (demasiado) throw Error('La hoja de Excel es demasiado grande.')
+  if (demasiado) throw Error('La hoja de Excel es demasiado grande')
   // La primera hoja según el libro; si algo falla, la primera por nombre.
   let ruta = ''
   const libro = xml(partes['xl/workbook.xml']),
@@ -177,7 +177,7 @@ function xlsx(bytes: Uint8Array) {
     for (const c of hijos(fila, 'c')) {
       if (c.parentElement !== fila) continue
       const col = columnaDe(c.getAttribute('r') ?? '') >= 0 ? columnaDe(c.getAttribute('r')!) : siguiente
-      if (col >= MAX_COLUMNAS) throw Error('La hoja tiene demasiadas columnas (máximo ' + MAX_COLUMNAS + ').')
+      if (col >= MAX_COLUMNAS) throw Error('La hoja tiene demasiadas columnas (máximo ' + MAX_COLUMNAS + ')')
       siguiente = col + 1
       const tipo = c.getAttribute('t')
       const v = hijos(c, 'v')[0]?.textContent ?? ''
@@ -196,32 +196,32 @@ function xlsx(bytes: Uint8Array) {
       celdas[col] = valor
     }
     filas.push(celdas)
-    if (filas.length > MAX_FILAS + 1000) throw Error('La hoja tiene demasiadas filas.')
+    if (filas.length > MAX_FILAS + 1000) throw Error('La hoja tiene demasiadas filas')
   }
   return filas
 }
 
 export async function leerLista(file: File): Promise<Lista> {
-  if (file.size > MAX_BYTES) throw Error('La lista pesa más de 5 MB.')
+  if (file.size > MAX_BYTES) throw Error('La lista pesa más de 5 MB')
   const bytes = new Uint8Array(await file.arrayBuffer())
   const zip = bytes[0] === 0x50 && bytes[1] === 0x4b
   if (String.fromCharCode(...bytes.subarray(0, 5)) === '%PDF-')
-    throw Error('Ese archivo es un PDF, no una lista. Elige un CSV o un Excel (.xlsx).')
+    throw Error('Ese archivo es un PDF, no una lista. Elige un CSV o un Excel (.xlsx)')
   if (/\.xls$/i.test(file.name) && !zip)
-    throw Error('El formato .xls antiguo no se admite. Guarda la hoja como .xlsx o como CSV.')
+    throw Error('El formato .xls antiguo no se admite. Guarda la hoja como .xlsx o como CSV')
   const texto = zip ? '' : decodificar(bytes)
   if (!zip && texto.includes('\0'))
-    throw Error('Ese archivo no parece una lista. Elige un CSV o un Excel (.xlsx).')
+    throw Error('Ese archivo no parece una lista. Elige un CSV o un Excel (.xlsx)')
   const todas = (zip ? xlsx(bytes) : csv(texto))
     .map((f) => f.map((c) => c.trim()))
     .filter((f) => f.some(Boolean))
-  if (todas.length < 2) throw Error('La lista necesita una fila de títulos y al menos una fila de datos.')
+  if (todas.length < 2) throw Error('La lista necesita una fila de títulos y al menos una fila de datos')
   const ancho = Math.max(...todas.map((f) => f.length))
-  if (ancho > MAX_COLUMNAS) throw Error('La lista tiene demasiadas columnas (máximo ' + MAX_COLUMNAS + ').')
+  if (ancho > MAX_COLUMNAS) throw Error('La lista tiene demasiadas columnas (máximo ' + MAX_COLUMNAS + ')')
   const filas = todas.slice(1).map((f) => Array.from({ length: ancho }, (_, i) => f[i] ?? ''))
   if (filas.length > MAX_FILAS)
     throw Error(
-      `La lista tiene ${filas.length} filas; el máximo por lote es ${MAX_FILAS}. Divídela en varias.`,
+      `La lista tiene ${filas.length} filas; el máximo por lote es ${MAX_FILAS}. Divídela en varias`,
     )
   const columnas = Array.from({ length: ancho }, (_, i) => todas[0][i] || 'Columna ' + (i + 1))
   return { columnas, filas }

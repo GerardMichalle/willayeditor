@@ -1,0 +1,149 @@
+/* Panel de inicio */
+.inicio {
+  height: 100%;
+  overflow: auto;
+  background: var(--color-canvas);
+  color: var(--color-ink);
+}
+.inicioBarra {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--color-line);
+  background: var(--color-paper);
+}
+.inicioBarra .grow {
+  margin-left: auto;
+  flex: 1;
+}
+.inicioMarca {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 700;
+  font-size: 18px;
+}
+.inicioMarca img {
+  width: 26px;
+  height: 26px;
+}
+.inicio button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 0 12px;
+  border: 1px solid var(--color-line);
+  border-radius: 11px;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  cursor: pointer;
+}
+.inicio button:hover {
+  border-color: var(--color-brand-line);
+}
+.inicio button svg {
+  width: 17px;
+  height: 17px;
+  flex: none;
+}
+.inicioCuerpo {
+  width: min(880px, 100% - 32px);
+  margin: 0 auto;
+  padding: 24px 0 32px;
+}
+.inicioSoltar {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 18px 20px 24px;
+  border: 2px dashed var(--color-line-2);
+  border-radius: 22px;
+  background: var(--color-paper);
+  text-align: center;
+}
+.inicioSoltar .maxPC {
+  width: 128px;
+  height: auto;
+  aspect-ratio: 4 / 3;
+}
+.inicioSoltar h1 {
+  margin: 0;
+  font-size: clamp(20px, 4vw, 26px);
+}
+.inicioSoltar p {
+  margin: 0;
+  color: var(--color-ink-2);
+}
+.inicio .inicioSoltar button.primary {
+  min-height: 46px;
+  margin-top: 4px;
+  padding: 0 28px;
+  border-color: var(--color-brand);
+  background: var(--color-brand);
+  color: var(--color-on-solid);
+  font-weight: 600;
+}
+.inicioOtros {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+.inicio h2 {
+  margin: 24px 0 10px;
+  font-size: 14px;
+  color: var(--color-ink-2);
+}
+.inicioAtajos {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+}
+.inicio .inicioAtajos button {
+  height: auto;
+  justify-content: flex-start;
+  white-space: normal;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 14px;
+  text-align: left;
+}
+.inicio .inicioAtajos svg {
+  width: 34px;
+  height: 34px;
+  padding: 7px;
+  border-radius: 10px;
+  background: var(--color-brand-soft);
+  color: var(--color-brand-text);
+}
+.inicioAtajos small {
+  color: var(--color-muted);
+  line-height: 1.4;
+}
+.inicioNota {
+  margin: 20px 0 0;
+  text-align: center;
+  font-size: 12px;
+  color: var(--color-muted);
+}
+@media (max-width: 760px) {
+  .inicioAtajos {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .inicioBarra {
+    padding: 10px 12px;
+  }
+}
+@media (max-width: 430px) {
+  .inicioBarra > button {
+    font-size: 0;
+    gap: 0;
+  }
+  .inicioMarca {
+    font-size: 16px;
+  }
+}

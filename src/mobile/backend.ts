@@ -1,3 +1,5 @@
+import { aiWeb } from './aiWeb'
+import { WEB } from '../producto'
 import { PDFDocument, PDFPage, ColorSpace, Matrix, emptyStore } from 'mupdf'
 import { ApiError } from '../model'
 import { inspect, paint, fonts } from './engine'
@@ -56,20 +58,20 @@ function limitBytes(opts: { targetMb?: unknown }) {
   const value = opts.targetMb
   if (value == null || value === 0 || value === false) return 0
   if (typeof value !== 'number' || !(value >= 0.2 && value <= 200))
-    throw Error('El tamaño máximo debe estar entre 0,2 y 200 MB.')
+    throw Error('El tamaño máximo debe estar entre 0,2 y 200 MB')
   return Math.floor(value * 1048576)
 }
 function open(bytes: Data, password = '') {
   if (!new TextDecoder().decode(bytes.subarray(0, 1024)).includes('%PDF-'))
-    throw Error('Selecciona un archivo PDF válido.')
+    throw Error('Selecciona un archivo PDF válido')
   const doc = new PDFDocument(bytes)
   try {
     const auth = doc.needsPassword() || password ? doc.authenticatePassword(password) : 1
-    if (!auth) throw new ApiError('Este PDF requiere una contraseña válida.', 401)
+    if (!auth) throw new ApiError('Este PDF requiere una contraseña válida', 401)
     if (!doc.hasPermission('edit') && !(auth & 4))
-      throw new ApiError('Se requiere la contraseña de propietario.', 401)
+      throw new ApiError('Se requiere la contraseña de propietario', 401)
     if (!doc.getTrailer().get('Root', 'Perms', 'DocMDP').isNull() || signed(bytes))
-      throw Error('El PDF tiene una firma digital. Usa una copia sin firmar.')
+      throw Error('El PDF tiene una firma digital. Usa una copia sin firmar')
     return doc
   } catch (error) {
     doc.destroy()
@@ -93,7 +95,7 @@ async function register(bytes: Data, name: string, password = '', scans = new Ma
   try {
     const index: Session['pages'] = [],
       pages = []
-    if (!doc.countPages()) throw Error('El PDF no tiene páginas.')
+    if (!doc.countPages()) throw Error('El PDF no tiene páginas')
     for (let src = 0; src < doc.countPages(); src++) {
       const page = doc.loadPage(src)
       try {
@@ -171,7 +173,7 @@ function originals(session: Session, spec: any) {
   const items = session.pages[spec.src]?.blocks || []
   if (!spec.ocr) return items
   const lines = session.scans.get(scanKey(spec.src, spec.ocr, spec.ocrMode))
-  if (!lines) throw Error('Repite el OCR para recuperar las líneas de esta página.')
+  if (!lines) throw Error('Repite el OCR para recuperar las líneas de esta página')
   return [...items, ...lines]
 }
 function apply(page: PDFPage, session: Session, spec: any, draw: boolean) {
@@ -206,7 +208,7 @@ function render(session: Session, req: any) {
 function duplicate(doc: PDFDocument, src: number) {
   const page = doc.loadPage(src)
   try {
-    if (page.getWidgets().length) throw Error('No se puede duplicar una página con campos.')
+    if (page.getWidgets().length) throw Error('No se puede duplicar una página con campos')
   } finally {
     page.destroy()
   }
@@ -375,7 +377,7 @@ async function tools(session: Session, form: FormData) {
     } else if (action === 'protect') {
       password = opts.password
       if (!password || /[,\x00-\x1f]/.test(password) || new TextEncoder().encode(password).length > 127)
-        throw Error('Usa entre 1 y 127 bytes y evita las comas en la contraseña.')
+        throw Error('Usa entre 1 y 127 bytes y evita las comas en la contraseña')
       Object.assign(saving, { encrypt: 'aes-256', 'user-password': password, 'owner-password': password })
     } else if (action === 'batch') {
       const bytes = await batch(opts.marca ? stamp(source, opts.marca, session.password) : source, opts)
@@ -478,7 +480,7 @@ export async function request(path: string, req: any, signal?: AbortSignal): Pro
     return new Response(null, { status: 204 })
   }
   const session = sessions.get(req instanceof FormData ? String(req.get('key')) : req.key)
-  if (!session) throw Error('Vuelve a abrir el documento para continuar.')
+  if (!session) throw Error('Vuelve a abrir el documento para continuar')
   if (path === 'original') return pdf(session.bytes)
   if (path === 'render') return render(session, req)
   // Copia de salida, con la marca del plan gratis cuando corresponde.
@@ -497,9 +499,9 @@ export async function request(path: string, req: any, signal?: AbortSignal): Pro
     const data = stamp(new Uint8Array(await res.arrayBuffer()), opts.marca, password)
     return new Response(data, { headers: res.headers })
   }
-  if (path.startsWith('ai/')) return ai(path, req, signal)
+  if (path.startsWith('ai/')) return WEB ? aiWeb(path, req, signal) : ai(path, req, signal)
   if (path === 'convert') {
-    if (!session.copy) throw Error('El PDF requiere permiso para copiar contenido.')
+    if (!session.copy) throw Error('El PDF requiere permiso para copiar contenido')
     return convert(req, await output(), {
       password: session.password,
       ocr: (page) => recognize(page),
@@ -519,7 +521,7 @@ export async function request(path: string, req: any, signal?: AbortSignal): Pro
         }
         return json({ blocks: publicBlocks(session.scans.get(key)!) })
       }
-      throw Error('Operación desconocida.')
+      throw Error('Operación desconocida')
     } finally {
       page.destroy()
     }

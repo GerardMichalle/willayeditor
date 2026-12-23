@@ -1,8 +1,9 @@
 import { useEffect } from 'react'
 import { Check, Crown, X } from 'lucide-react'
 import { MediosPago } from './MediosPago'
+import { InsigniaPro } from './InsigniaPro'
 import { useRestantes } from './plan'
-import { GRATIS_AL_MES } from './producto'
+import { GRATIS_AL_MES, IA_AVANZADAS, IA_GRATIS, IA_INSTITUCION, IA_PLUS, IA_PRO, IA_PRONTO } from './producto'
 
 const planes = [
   {
@@ -11,21 +12,41 @@ const planes = [
     nota: '',
     incluye: [
       GRATIS_AL_MES + ' documentos al mes sin marca',
+      IA_GRATIS + ' preguntas de IA a Max al mes',
       'Después sigue funcionando, con marca de agua de Willay',
     ],
   },
-  { nombre: 'Mensual', precio: 'S/ 9.90', nota: 'al mes', incluye: ['Sin marca de agua', 'Sin límite'] },
   {
-    nombre: 'Anual',
-    precio: 'S/ 89',
+    nombre: 'Plus',
+    precio: 'S/ 9.90',
+    nota: 'al mes',
+    incluye: ['Sin marca de agua', 'Documentos sin límite', 'IA Max: ' + IA_PLUS + ' preguntas al mes'],
+  },
+  {
+    nombre: 'Pro',
+    precio: 'S/ 19.90',
+    nota: 'al mes',
+    incluye: [
+      'Todo lo de Plus',
+      'IA Max: ' + IA_PRO + ' preguntas al mes',
+      IA_AVANZADAS + ' preguntas avanzadas para documentos difíciles',
+    ],
+  },
+  {
+    nombre: 'Pro anual',
+    precio: 'S/ 189.90',
     nota: 'al año',
-    incluye: ['Todo lo del plan mensual', 'Ahorras cerca de 3 meses'],
+    incluye: ['Todo lo de Pro', 'Ahorras S/ 48.90 al año'],
   },
   {
     nombre: 'Instituciones',
-    precio: 'S/ 39',
-    nota: 'al mes',
-    incluye: ['Varios usuarios', 'Gratis con su cuenta si ya usan el sistema de asistencia de Willay'],
+    precio: 'S/ 3.94',
+    nota: 'por usuario al mes',
+    incluye: [
+      'Mínimo 10 usuarios (S/\u00a039.40 al mes)',
+      'IA Max: ' + IA_INSTITUCION + ' preguntas por usuario',
+      'Gratis con su cuenta si ya usan el sistema de asistencia de Willay',
+    ],
   },
 ]
 
@@ -55,13 +76,16 @@ export function Planes({ close }: { close: () => void }) {
         </div>
         <p role="status">
           {quedan
-            ? 'Te ' + (quedan === 1 ? 'queda 1 documento' : 'quedan ' + quedan + ' documentos') + ' sin marca este mes.'
-            : 'Ya usaste tus documentos sin marca de este mes. Los nuevos saldrán con marca de agua.'}
+            ? 'Te ' + (quedan === 1 ? 'queda 1 documento' : 'quedan ' + quedan + ' documentos') + ' sin marca este mes'
+            : 'Ya usaste tus documentos sin marca de este mes. Los nuevos saldrán con marca de agua'}
         </p>
         <div className="planes">
           {planes.map((plan) => (
             <section key={plan.nombre} className={'plan' + (plan.nombre === 'Gratis' ? ' actual' : '')}>
-              <span className="label-mono">{plan.nombre}</span>
+              <span className="label-mono">
+                {plan.nombre}
+                {plan.nombre !== 'Gratis' && <InsigniaPro texto={plan.nombre === 'Plus' ? 'PLUS' : 'PRO'} />}
+              </span>
               <strong>
                 {plan.precio} <small>{plan.nota}</small>
               </strong>
@@ -80,7 +104,8 @@ export function Planes({ close }: { close: () => void }) {
           ))}
         </div>
         <MediosPago />
-        <p>Todavía no cobramos nada ni pedimos datos de pago. Los precios son referenciales.</p>
+        {IA_PRONTO && <p>El asistente de IA Max estará disponible muy pronto</p>}
+        <p>Todavía no cobramos nada ni pedimos datos de pago. Los precios son referenciales</p>
       </div>
     </div>
   )

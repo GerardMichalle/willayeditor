@@ -238,7 +238,7 @@ export function issue(p: Sheet, b: Block) {
   if (!b.changed || (b.kind === 'text' && !b.text.trim())) return ''
   const box = bounds(b)
   if (box.x < -0.1 || box.y < -0.1 || box.x + box.w > p.w + 0.1 || box.y + box.h > p.h + 0.1)
-    return 'El contenido sale de la página.'
+    return 'El contenido sale de la página'
   if (
     b.kind === 'text' &&
     p.blocks.some(
@@ -246,7 +246,7 @@ export function issue(p: Sheet, b: Block) {
         b.id !== o.id && o.kind === 'text' && intersects(box, bounds(o), Math.min(b.size, o.size) * 0.26),
     )
   )
-    return 'El cuadro se cruza con otro texto.'
+    return 'El cuadro se cruza con otro texto'
   return ''
 }
 function intersects(a: ReturnType<typeof bounds>, b: ReturnType<typeof bounds>, tolerance: number) {
@@ -278,7 +278,8 @@ export async function api(path: string, payload: object, signal?: AbortSignal) {
   })
   if (!res.ok) {
     const detail = await res.json().catch(() => ({}))
-    throw new ApiError(detail.error || 'El servicio local no pudo procesar el archivo.', res.status)
+    // Los mensajes del motor de Windows se muestran sin punto final
+    throw new ApiError(String(detail.error || 'El servicio local no pudo procesar el archivo').replace(/\.$/, ''), res.status)
   }
   return res
 }
@@ -300,7 +301,7 @@ const magic = 'PLIEGO-1\n'
 export async function project(doc: Doc) {
   if (doc.protected)
     throw Error(
-      'El formato de proyecto guarda el texto sin cifrar. Para este documento protegido, usa Exportar PDF para conservar la contraseña.',
+      'El formato de proyecto guarda el texto sin cifrar. Para este documento protegido, usa Exportar PDF para conservar la contraseña',
     )
   const pdf = await (await api('original', { key: doc.key })).blob()
   // Original widget metadata and OCR source lines are rebuilt from the embedded PDF.
@@ -354,9 +355,9 @@ export async function openFile(source: Source, password = ''): Promise<Doc> {
       header = await source.slice(0, start).text()
     const len = Number(header.slice(magic.length))
     if (!header.startsWith(magic) || !Number.isInteger(len) || len < 1 || len > source.size - start)
-      throw Error('El archivo de proyecto no es válido.')
+      throw Error('El archivo de proyecto no es válido')
     restore = JSON.parse(await source.slice(start, start + len).text())
-    if (!restore?.pages?.length || typeof restore.name !== 'string') throw Error('Proyecto incompleto.')
+    if (!restore?.pages?.length || typeof restore.name !== 'string') throw Error('Proyecto incompleto')
     data.set('file', source.slice(start + len), restore.name)
   } else data.set('file', source)
   if (password) data.set('password', password)
@@ -372,7 +373,7 @@ export async function openFile(source: Source, password = ''): Promise<Doc> {
         !Array.isArray(p.hidden) ||
         !(p.w > 0 && p.h > 0)
       )
-        throw Error('No se pudo recuperar esta página del proyecto.')
+        throw Error('No se pudo recuperar esta página del proyecto')
       for (const b of p.blocks) {
         if (
           !['text', 'mark', 'image'].includes(b.kind) ||
@@ -382,7 +383,7 @@ export async function openFile(source: Source, password = ''): Promise<Doc> {
           ![b.x, b.y, b.w, b.h, b.size, b.lineHeight, b.letterSpacing, b.angle ?? 0].every(Number.isFinite) ||
           (b.kind === 'image' && !b.embedded && !b.data?.match(/^data:image\/(jpeg|png);base64,/))
         )
-          throw Error('El proyecto contiene un objeto inválido.')
+          throw Error('El proyecto contiene un objeto inválido')
         if (!doc.fonts.includes(b.font)) b.font = 'Arial'
       }
       if (p.src !== null) {

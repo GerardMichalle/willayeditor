@@ -45,7 +45,7 @@ export function fields(page: PDFPage) {
       maxLength: widget.getMaxLen() || 0,
       editable: widget.isComboBox() && !!(flags & PDFWidget.CH_FIELD_IS_EDIT),
       boxes: [],
-      reason: kind === 'unsupported' ? 'Este tipo de campo requiere otro lector de PDF.' : '',
+      reason: kind === 'unsupported' ? 'Este tipo de campo requiere otro lector de PDF' : '',
     }
     const choice = widget.isCheckbox() || widget.isRadioButton() ? option(widget) : ''
     if (choice && !field.options.includes(choice)) field.options.push(choice)

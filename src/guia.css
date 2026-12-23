@@ -1,0 +1,68 @@
+/* Guía de la primera vez: oscurece todo menos el botón señalado y muestra una tarjeta a su lado */
+.guia {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+}
+.guiaMarco {
+  position: fixed;
+  border: 2px solid var(--color-brand);
+  border-radius: 12px;
+  box-shadow: 0 0 0 100vmax rgb(10 11 13 / 0.55);
+  pointer-events: none;
+  transition: left 0.25s, top 0.25s, width 0.25s, height 0.25s;
+}
+.guiaCarta {
+  position: fixed;
+  width: min(320px, calc(100vw - 24px));
+  padding: 18px;
+  border: 1px solid var(--color-line);
+  border-radius: 16px;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  box-shadow: 0 18px 50px -18px rgb(10 11 13 / 0.45);
+}
+.guiaCarta small {
+  color: var(--color-brand-text);
+  font-weight: 600;
+}
+.guiaCarta h2 {
+  margin: 6px 0;
+  font-size: 18px;
+}
+.guiaCarta p {
+  margin: 0 0 16px;
+  color: var(--color-ink-2);
+  line-height: 1.5;
+}
+.guiaBotones {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.guiaBotones button {
+  min-height: 38px;
+  padding: 0 14px;
+  border: 1px solid var(--color-line-2);
+  border-radius: 10px;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  cursor: pointer;
+}
+.guiaBotones .guiaSaltar {
+  margin-right: auto;
+  padding: 0 4px;
+  border-color: transparent;
+  color: var(--color-muted);
+}
+.guiaBotones .guiaSigue {
+  border-color: var(--color-brand);
+  background: var(--color-brand);
+  color: #fff;
+  font-weight: 600;
+}
+@media (prefers-reduced-motion: reduce) {
+  .guiaMarco {
+    transition: none;
+  }
+}

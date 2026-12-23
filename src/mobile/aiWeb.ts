@@ -1,0 +1,40 @@
+// Asistente en la versión web: la consulta va a nuestro servidor, que guarda la clave y cuenta el uso.
+import { IA_URL } from '../producto'
+
+const MODELO = 'claude-haiku-5-5'
+
+function equipo() {
+  let id = localStorage.getItem('willay-equipo')
+  if (!id) localStorage.setItem('willay-equipo', (id = crypto.randomUUID()))
+  return id
+}
+
+export async function aiWeb(
+  path: string,
+  req: { task?: string; context?: string; instruction?: string; allowCloud?: boolean },
+  signal?: AbortSignal,
+): Promise<Response> {
+  if (path === 'ai/catalog')
+    return Response.json({
+      providers: [{ id: 'willay', name: 'Willay IA', configured: true, env: '', models: [{ id: MODELO, cloud: true }] }],
+      embeddings: [],
+    })
+  if (path !== 'ai/generate') throw Error('Operación de IA no disponible en la web')
+  if (req.allowCloud !== true) throw Error('Confirma el envío del texto')
+  const { task, context, instruction } = req
+  let res: Response
+  try {
+    res = await fetch(IA_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ equipo: equipo(), task, context, instruction }),
+      signal,
+    })
+  } catch (error) {
+    signal?.throwIfAborted()
+    throw Error('No se pudo conectar con el asistente. Revisa tu internet')
+  }
+  const data = await res.json().catch(() => null)
+  if (!res.ok || !data) throw Error(data?.error || 'El asistente no pudo responder')
+  return Response.json({ ...data, cloud: true })
+}

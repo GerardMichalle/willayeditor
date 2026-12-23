@@ -8,56 +8,56 @@ export const temas: Tema[] = [
     titulo: 'Abrir un PDF',
     claves: /\b(abr\w*|cargar|importar|contrasena)\b/,
     respuesta:
-      'Pulsa «Abrir PDF» (Ctrl+O) o arrastra el archivo a la ventana. Si tiene contraseña, el editor te la pedirá.',
+      'Pulsa «Abrir PDF» (Ctrl+O) o arrastra el archivo a la ventana. Si tiene contraseña, el editor te la pedirá',
   },
   {
     id: 'texto',
     titulo: 'Editar texto',
     claves: /\b(texto|letra|fuente|escribir|corregir|palabra)\b/,
     respuesta:
-      'Haz clic sobre el texto para escribir y pulsa Esc para salir del cuadro. Para escribir algo nuevo usa «Añadir texto» (tecla T). Ctrl+Z deshace.',
+      'Haz clic sobre el texto para escribir y pulsa Esc para salir del cuadro. Para escribir algo nuevo usa «Añadir texto» (tecla T). Ctrl+Z deshace',
   },
   {
     id: 'escaneo',
     titulo: 'Escaneos y OCR',
     claves: /\b(ocr|escane\w*|foto|reconocer)\b/,
     respuesta:
-      'Abre el escaneo, pulsa «OCR», elige la página y el idioma y luego «Reconocer texto». Revisa el resultado en «Vista previa».',
+      'Abre el escaneo, pulsa «OCR», elige la página y el idioma y luego «Reconocer texto». Revisa el resultado en «Vista previa»',
   },
   {
     id: 'firma',
     titulo: 'Firma y sellos',
     claves: /\b(firm\w*|sello\w*)\b/,
     respuesta:
-      'Abre «Firma y sellos», dibuja tu firma o elige un sello y colócalo. Después arrástralo hasta su lugar.',
+      'Abre «Firma y sellos», dibuja tu firma o elige un sello y colócalo. Después arrástralo hasta su lugar',
   },
   {
     id: 'unir',
     titulo: 'Unir o separar páginas',
     claves: /\b(unir|juntar|combinar|separar|extraer|girar|numerar|pagina\w*)\b/,
     respuesta:
-      'En «Herramientas» tienes Unir PDF, Extraer páginas, Girar y Numerar. «Combinar con lista» rellena un formulario con cada fila de un CSV o Excel.',
+      'En «Herramientas» tienes Unir PDF, Extraer páginas, Girar y Numerar. «Combinar con lista» rellena un formulario con cada fila de un CSV o Excel',
   },
   {
     id: 'comprimir',
     titulo: 'Reducir el peso',
     claves: /\b(comprim\w*|pesa\w*|peso|reducir|megas?|mb)\b/,
     respuesta:
-      'En «Herramientas → Comprimir PDF» elige un tamaño máximo (1, 2, 5, 8 o 25 MB). Se baja la calidad de las imágenes; el texto no cambia.',
+      'En «Herramientas → Comprimir PDF» elige un tamaño máximo (1, 2, 5, 8 o 25 MB). Se baja la calidad de las imágenes; el texto no cambia',
   },
   {
     id: 'censurar',
     titulo: 'Ocultar datos',
     claves: /\b(censur\w*|ocultar|borrar datos|tachar|dni|privacidad)\b/,
     respuesta:
-      'Usa «Herramientas → Censurar datos»: borra de verdad lo que queda bajo los recuadros, o datos como DNI y correos. Revisa el resultado antes de compartirlo.',
+      'Usa «Herramientas → Censurar datos»: borra de verdad lo que queda bajo los recuadros, o datos como DNI y correos. Revisa el resultado antes de compartirlo',
   },
   {
     id: 'exportar',
     titulo: 'Guardar y exportar',
     claves: /\b(export\w*|guardar|descargar|word|excel|imagen|jpg|png)\b/,
     respuesta:
-      '«Exportar PDF» (Ctrl+S) guarda una copia. Con la flecha de al lado exportas a Word, Excel, PNG, JPG o TXT.',
+      '«Exportar PDF» (Ctrl+S) guarda una copia. Con la flecha de al lado exportas a Word, Excel, PNG, JPG o TXT',
   },
 ]
 

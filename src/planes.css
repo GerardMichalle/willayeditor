@@ -1,10 +1,10 @@
 /* Plan gratis: pantalla de planes y contador del pie */
 .planesBox {
-  width: min(760px, 95vw);
+  width: min(940px, 96vw);
 }
 .planes {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   gap: 10px;
   margin: 14px 0 6px;
 }
@@ -139,4 +139,30 @@
 .medios img {
   width: 34px;
   height: 34px;
+}
+
+.insigniaPro {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 7px 2px 5px;
+  border-radius: 99px;
+  background: linear-gradient(120deg, var(--color-pro-1), var(--color-pro-2));
+  color: var(--color-pro-texto);
+  font: 800 10px/1.3 'Inter Variable', sans-serif;
+  letter-spacing: 0.06em;
+}
+.insigniaPro svg {
+  width: 11px;
+  height: 11px;
+  stroke-width: 2.6;
+}
+.local button.cupo .insigniaPro:not(:last-child) {
+  margin-right: 6px;
+}
+.plan .label-mono {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
 }

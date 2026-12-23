@@ -232,7 +232,7 @@ export function editCells(p: Sheet, grid: Grid, values: Record<string, string>) 
         (c.row + 1) +
         ', columna ' +
         (c.col + 1) +
-        ' es demasiado largo. Acórtalo para no invadir otras celdas.'
+        ' es demasiado largo. Acórtalo para no invadir otras celdas'
       break
     }
     if (old && c.ids.length === 1 && (old.lines?.length || 1) === (fitted.lines?.length || 1)) {

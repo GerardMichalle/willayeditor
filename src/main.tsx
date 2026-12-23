@@ -39,6 +39,7 @@ import {
   Crown,
   Headset,
   HelpCircle,
+  Compass,
   FileDown,
   PenLine,
   LayoutGrid,
@@ -63,6 +64,9 @@ import { Censura } from './Censura'
 import { Lote } from './Lote'
 import { Soporte } from './Soporte'
 import { Planes } from './Planes'
+import { InsigniaPro } from './InsigniaPro'
+import { Guia, guiaPendiente } from './Guia'
+import { Inicio, abrirEjemploDirecto, type Atajo } from './Inicio'
 import { contarExportacion, marcaPendiente, usarDocumento, useRestantes } from './plan'
 import './structure.css'
 import './acabado.css'
@@ -75,9 +79,10 @@ import './islas.css'
 import './movimiento.css'
 import { responsePages, replacedText, type Target } from './assistantText'
 import { Marca } from './Marca'
-import { NOMBRE, VERSION, WEB } from './producto'
+import { NOMBRE, VERSION, WEB, SIN_IA } from './producto'
 import { Salida } from './Salida'
-import { Robot } from './Robot'
+import { MaxCara } from './Max'
+import './max.css'
 import { Canvas, Thumb } from './Canvas'
 import { Inspector } from './Inspector'
 import { ThemeToggle } from './ThemeToggle'
@@ -132,7 +137,7 @@ const labels = {
 }
 const message = (err: unknown) =>
   err instanceof TypeError && err.message === 'Failed to fetch'
-    ? 'No se pudo conectar con el editor. Abre de nuevo el programa.'
+    ? 'No se pudo conectar con el editor. Abre de nuevo el programa'
     : (err as Error).message
 const basename = (name: string) => name.replace(/\.pdf$/i, '')
 function App() {
@@ -172,9 +177,11 @@ function App() {
     [redact, setRedact] = useState(false),
     [lote, setLote] = useState(false),
     [soporte, setSoporte] = useState(false),
-    [planes, setPlanes] = useState(false)
+    [planes, setPlanes] = useState(false),
+    [guia, setGuia] = useState(false),
+    [atajo, setAtajo] = useState<Atajo>()
   const restantes = useRestantes()
-  const [busy, setBusy] = useState(import.meta.env.MODE === 'android' ? '' : 'Abriendo documento…'),
+  const [busy, setBusy] = useState(import.meta.env.MODE !== 'android' && abrirEjemploDirecto() ? 'Abriendo documento…' : ''),
     [toast, setToast] = useState('')
   const [incomingPdf, setIncomingPdf] = useState(import.meta.env.MODE === 'android')
   const [dirty, setDirty] = useState(false),
@@ -267,7 +274,7 @@ function App() {
     modify(update(p, b.id, delta), b.id, key)
   }
   function openStudio(show: boolean) {
-    if (show && WEB) return
+    if (show && SIN_IA) return
     setStudio(show)
     setMenu('')
     setFind(false)
@@ -281,7 +288,7 @@ function App() {
     const n = pages.findIndex((o) => o.uid === target.pageId)
     const original = pages[n]?.blocks.find((o) => o.id === target.id)
     if (!original || original.text !== target.before) {
-      notify('El texto cambió. Genera otra propuesta.')
+      notify('El texto cambió. Genera otra propuesta')
       return
     }
     const list = [...pages]
@@ -297,7 +304,7 @@ function App() {
         ?.querySelector('.object.selected')
         ?.scrollIntoView({ block: 'center', inline: 'nearest' }),
     )
-    notify('Cambio aplicado. Puedes deshacerlo con Ctrl+Z.')
+    notify('Cambio aplicado. Puedes deshacerlo con Ctrl+Z')
   }
   function insertResponse(text: string, title: string) {
     const extra = responsePages(text, title)
@@ -307,7 +314,7 @@ function App() {
     apply({ pages: list, i: i + 1, selected: extra[0].blocks[1].id })
     setEditing(false)
     openStudio(false)
-    notify('Respuesta insertada en ' + extra.length + ' pág.')
+    notify('Respuesta insertada en ' + extra.length + ' pág')
   }
   function reset() {
     if (!b || p.src === null) return
@@ -367,13 +374,13 @@ function App() {
       }
     }
     if (parts.length < 2) {
-      notify('Selecciona una parte del texto dentro de una línea.')
+      notify('Selecciona una parte del texto dentro de una línea')
       return
     }
     const next = update(p, b.id, null)
     modify({ ...next, blocks: [...next.blocks, ...parts] }, selectedPart || parts[0].id)
     setEditing(false)
-    notify('Texto separado en cuadros independientes.')
+    notify('Texto separado en cuadros independientes')
   }
   function back(forward = false) {
     const from = forward ? redo : undo,
@@ -454,8 +461,8 @@ function App() {
   }
   async function image(f: File) {
     try {
-      if (!['image/png', 'image/jpeg'].includes(f.type)) throw Error('Elige una imagen JPG o PNG.')
-      if (f.size > 20 * 1024 ** 2) throw Error('Elige una imagen de hasta 20 MB.')
+      if (!['image/png', 'image/jpeg'].includes(f.type)) throw Error('Elige una imagen JPG o PNG')
+      if (f.size > 20 * 1024 ** 2) throw Error('Elige una imagen de hasta 20 MB')
       const data = await new Promise<string>((resolve, reject) => {
         const reader = new FileReader()
         reader.onload = () => resolve(String(reader.result))
@@ -472,7 +479,7 @@ function App() {
     const img = new Image()
     img.src = data
     await img.decode()
-    if (img.width * img.height > 36e6) throw Error('Elige una imagen de hasta 36 megapíxeles.')
+    if (img.width * img.height > 36e6) throw Error('Elige una imagen de hasta 36 megapíxeles')
     const factor = Math.min((p.w * share) / img.width, (p.h * share) / img.height, 1)
     const w = img.width * factor,
       h = img.height * factor
@@ -502,7 +509,7 @@ function App() {
       (action === 'copy' || action === 'remove') &&
       (at.fields?.length || (action === 'copy' && at.newFields?.length))
     ) {
-      notify('Esta página contiene campos de formulario. Puedes moverla sin perder sus datos.')
+      notify('Esta página contiene campos de formulario. Puedes moverla sin perder sus datos')
       return
     }
     if (action === 'add')
@@ -597,7 +604,7 @@ function App() {
       const pdfName = /\.pdf$/i.test(name) ? name : name + '.pdf'
       pdf = new File([blob], pdfName, { type: 'application/pdf' })
     } catch {
-      fail(new Error('Android no pudo leer el PDF. Descárgalo y ábrelo con el botón de carpeta del editor.'))
+      fail(new Error('Android no pudo leer el PDF. Descárgalo y ábrelo con el botón de carpeta del editor'))
       return
     } finally {
       setBusy('')
@@ -616,7 +623,7 @@ function App() {
   async function convert() {
     if (!doc || busy) return
     if (exportScope === 'custom' && !exportRange.trim()) {
-      setError('Escribe las páginas que quieres exportar.')
+      setError('Escribe las páginas que quieres exportar')
       return
     }
     setBusy('Exportando ' + exportFormats[format] + '…')
@@ -675,7 +682,7 @@ function App() {
         setError(
           'Hay cuadros que se superponen o salen del papel en las páginas ' +
             warnings.join(', ') +
-            '. Puedes revisarlos en Vista previa antes de exportar.',
+            '. Puedes revisarlos en Vista previa antes de exportar',
         )
         setModal('warning')
         return
@@ -755,13 +762,13 @@ function App() {
       setWholeScan(!scanCandidate(p) && !mixedScan)
       setModal('ocr')
     } else if (p.ocr) {
-      notify('Esta página ya tiene OCR. Deshaz el reconocimiento para repetirlo.')
+      notify('Esta página ya tiene OCR. Deshaz el reconocimiento para repetirlo')
     } else if (p.blocks.some((o) => o.kind === 'text') || p.hidden.length) {
-      notify('El texto ya es editable. Haz clic en él para cambiarlo.')
+      notify('El texto ya es editable. Haz clic en él para cambiarlo')
     } else if (p.fields?.length || p.newFields?.length) {
-      notify('Usa Estructura → Formularios para editar los campos.')
+      notify('Usa Estructura → Formularios para editar los campos')
     } else {
-      notify('Añade una imagen o abre un PDF escaneado para reconocer texto.')
+      notify('Añade una imagen o abre un PDF escaneado para reconocer texto')
     }
   }
   async function recognize() {
@@ -845,7 +852,7 @@ function App() {
       }
       if (first < 0)
         throw Error(
-          'No se detectó texto nuevo en las imágenes. Comprueba el idioma, el fondo y la nitidez del escaneo.',
+          'No se detectó texto nuevo en las imágenes. Comprueba el idioma, el fondo y la nitidez del escaneo',
         )
       const snapshot = {
         pages: list,
@@ -862,7 +869,7 @@ function App() {
       } else {
         apply(snapshot)
         setMode('edit')
-        notify(info + '. Revisa el texto antes de guardarlo.')
+        notify(info + '. Revisa el texto antes de guardarlo')
       }
     } catch (e) {
       fail(e)
@@ -901,7 +908,7 @@ function App() {
     apply({ pages: list, i: hit.idx, selected: hit.block.id })
     setEditing(false)
     setCurrent(0)
-    notify(all ? 'Se reemplazaron ' + hits.length + ' coincidencias.' : 'Texto reemplazado.')
+    notify(all ? 'Se reemplazaron ' + hits.length + ' coincidencias' : 'Texto reemplazado')
   }
   const toggle = (id: string) => setMenu(menu === id ? '' : id)
   function search() {
@@ -916,7 +923,8 @@ function App() {
   }
   useEffect(() => {
     if (import.meta.env.MODE !== 'android') {
-      load(new URLSearchParams(location.search).get('ejemplo') === 'estructura' ? 'structure' : 'demo')
+      if (abrirEjemploDirecto())
+        load(new URLSearchParams(location.search).get('ejemplo') === 'estructura' ? 'structure' : 'demo')
       return
     }
     const receivePdf = () => setIncomingPdf(true)
@@ -928,8 +936,21 @@ function App() {
     if (import.meta.env.MODE !== 'android' || busy || modal || structure || tools || sign || redact || lote || soporte || planes)
       return
     if (incomingPdf) openIncomingPdf()
-    else if (!doc) load('structure')
+    else if (!doc && abrirEjemploDirecto()) load('structure')
   }, [busy, modal, structure, tools, sign, redact, lote, soporte, planes, incomingPdf, doc])
+  // Si se entró por un acceso directo del inicio, se abre esa herramienta al cargar el documento.
+  useEffect(() => {
+    if (!doc || !atajo) return
+    if (atajo === 'sign') setSign(true)
+    else if (atajo === 'batch') setLote(true)
+    else if (atajo === 'redact') setRedact(true)
+    else setTools(atajo)
+    setAtajo(undefined)
+  }, [doc?.key])
+  // La primera vez, la guía aparece cuando ya hay un documento en pantalla y los botones existen.
+  useEffect(() => {
+    if (doc && guiaPendiente()) setGuia(true)
+  }, [!!doc])
   useEffect(() => {
     const narrow = matchMedia('(max-width:860px)')
     const updatePanels = () => {
@@ -1057,7 +1078,7 @@ function App() {
   }, [dirty])
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
-      if (tools || structure || sign || redact || lote || soporte || planes) return
+      if (tools || structure || sign || redact || lote || soporte || planes || guia) return
       if (modal) {
         if (e.key === 'Escape') setModal(undefined)
         return
@@ -1230,6 +1251,24 @@ function App() {
           e.target.value = ''
         }}
       />
+      {!doc && !busy && (
+        <Inicio
+          abrir={(a) => {
+            setAtajo(a)
+            file.current?.click()
+          }}
+          nuevo={() => {
+            setAtajo(undefined)
+            load('blank')
+          }}
+          ejemplo={() => {
+            setAtajo(undefined)
+            load('demo')
+          }}
+          planes={() => setPlanes(true)}
+          soporte={() => setSoporte(true)}
+        />
+      )}
       {doc && p && (
         <>
           <header>
@@ -1287,6 +1326,15 @@ function App() {
                   </button>
                   <button
                     onClick={() => {
+                      setGuia(true)
+                      setMenu('')
+                    }}
+                  >
+                    <Compass />
+                    Ver guía
+                  </button>
+                  <button
+                    onClick={() => {
                       setSoporte(true)
                       setMenu('')
                     }}
@@ -1307,14 +1355,14 @@ function App() {
               )}
             </div>
             <div className="grow" />
-            {!WEB && (
+            {!SIN_IA && (
               <button
                 className="aiLaunch"
                 aria-pressed={studio}
                 title="Asistente IA"
                 onClick={() => openStudio(!studio)}
               >
-                <Robot />
+                <MaxCara />
                 <span>Asistente IA</span>
               </button>
             )}
@@ -1759,7 +1807,7 @@ function App() {
                     },
                     id,
                   )
-                  notify('OCR desactivado en esta página. Puedes repetirlo después de mover la imagen.')
+                  notify('OCR desactivado en esta página. Puedes repetirlo después de mover la imagen')
                 }}
                 close={() => setRight(false)}
                 change={change}
@@ -1815,8 +1863,13 @@ function App() {
               <ShieldCheck />
               Editor local
               <i className="separator" />
-              <button className={'cupo' + (restantes ? '' : ' agotado')} onClick={() => setPlanes(true)}>
-                {restantes ? restantes + ' sin marca' : 'Con marca de agua'}
+              <button
+                className={'cupo' + (restantes ? '' : ' agotado')}
+                title="Ver planes"
+                onClick={() => setPlanes(true)}
+              >
+                <InsigniaPro />
+                {!restantes && <span>Con marca de agua</span>}
               </button>
               <ThemeToggle />
               <button title="Soporte" aria-label="Soporte" onClick={() => setSoporte(true)}>
@@ -1900,6 +1953,7 @@ function App() {
           />
         )}
       </Salida>
+      {guia && doc && !busy && !modal && <Guia close={() => setGuia(false)} />}
       <Salida activo={planes}>{planes && <Planes close={() => setPlanes(false)} />}</Salida>
       <Salida activo={soporte}>{soporte && <Soporte close={() => setSoporte(false)} />}</Salida>
       <Salida activo={!!busy}>
@@ -1937,22 +1991,22 @@ function App() {
                   <p>
                     Haz clic sobre el texto para escribir. Pulsa Esc para salir del cuadro y arrástralo para
                     moverlo. Los controles laterales cambian el ancho y las esquinas ajustan el tamaño de
-                    letra.
+                    letra
                   </p>
                   <p>
                     El formato se aplica al cuadro completo. Para dar otro estilo a una palabra, selecciónala
                     y pulsa <b>Separar selección en otro cuadro</b>. Usa <b>Unir líneas</b> para redistribuir
-                    el párrafo al cambiar su ancho.
+                    el párrafo al cambiar su ancho
                   </p>
                   <p>
                     En <b>Estructura</b> puedes ordenar columnas, editar tablas y rellenar o crear campos.
                     Abre <b>Ejemplo de estructura</b> desde el menú del archivo. En la cuarta página, prueba{' '}
-                    <b>OCR</b> para cambiar el título de la foto.
+                    <b>OCR</b> para cambiar el título de la foto
                   </p>
                   <p>
                     Exporta una copia PDF o guarda un proyecto con el original y tus cambios para retomarlo
                     con <b>Abrir PDF</b>. El proyecto incluye contenido previo a la edición. No lo uses para
-                    ocultar datos sensibles.
+                    ocultar datos sensibles
                   </p>
                   <div className="shortcuts">
                     {[
@@ -2092,14 +2146,14 @@ function App() {
                   )}
                   <p>
                     {toImage
-                      ? 'Cada página se guarda como imagen. Cuando hay varias, se agrupan en un ZIP.'
+                      ? 'Cada página se guarda como imagen. Cuando hay varias, se agrupan en un ZIP'
                       : format === 'docx'
                         ? wordView === 'layout'
-                          ? 'Cada página se inserta como imagen completa. El texto queda dentro de la imagen.'
-                          : 'Word reorganiza el texto, las tablas y las imágenes. La distribución puede variar.'
+                          ? 'Cada página se inserta como imagen completa. El texto queda dentro de la imagen'
+                          : 'Word reorganiza el texto, las tablas y las imágenes. La distribución puede variar'
                         : format === 'xlsx'
-                          ? 'Cada hoja incluye el texto, las tablas detectadas en celdas y una vista de la página completa.'
-                          : 'Texto en UTF-8 con las columnas de las tablas separadas por tabulaciones.'}
+                          ? 'Cada hoja incluye el texto, las tablas detectadas en celdas y una vista de la página completa'
+                          : 'Texto en UTF-8 con las columnas de las tablas separadas por tabulaciones'}
                   </p>
                   {!toImage &&
                     !(format === 'docx' && wordView === 'layout') &&
@@ -2107,10 +2161,10 @@ function App() {
                       (page) => !page.ocr && (page.hasImages || hasNewImage(page) || scanCandidate(page)),
                     ) && (
                       <p>
-                        Se usará OCR local en los escaneos. Puede tardar. Revisa las palabras reconocidas.
+                        Se usará OCR local en los escaneos. Puede tardar. Revisa las palabras reconocidas
                       </p>
                     )}
-                  {doc?.protected && <p>Este formato se guarda sin la contraseña del PDF.</p>}
+                  {doc?.protected && <p>Este formato se guarda sin la contraseña del PDF</p>}
                   {error && (
                     <div className="error2" role="alert">
                       {error}
@@ -2130,8 +2184,8 @@ function App() {
                   <p>
                     El reconocimiento se realiza en este equipo. Revisa las palabras detectadas antes de
                     editar.
-                    {wholeScan && !scanCandidate(p) && ' Se omitirá la página actual.'}
-                    {' Ajusta las imágenes antes de corregir el texto reconocido.'}
+                    {wholeScan && !scanCandidate(p) && ' Se omitirá la página actual'}
+                    {' Ajusta las imágenes antes de corregir el texto reconocido'}
                   </p>
                   <select
                     className="field scanScope"
@@ -2161,7 +2215,7 @@ function App() {
                   </select>
                   <p>
                     Al editar una línea se reconstruye el fondo de forma aproximada. La imagen original sigue
-                    siendo recuperable.
+                    siendo recuperable
                   </p>
                   <div className="buttons">
                     {cancel}
@@ -2176,8 +2230,8 @@ function App() {
                   <p>
                     Hay cambios sin guardar. Al abrir otro documento se descartarán.{' '}
                     {doc?.protected
-                      ? 'Para conservarlos, pulsa Cancelar y exporta una copia del PDF protegido.'
-                      : 'Guarda un proyecto si quieres continuar después.'}
+                      ? 'Para conservarlos, pulsa Cancelar y exporta una copia del PDF protegido'
+                      : 'Guarda un proyecto si quieres continuar después'}
                   </p>
                   <div className="buttons">
                     {cancel}

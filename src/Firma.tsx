@@ -105,7 +105,7 @@ export function Firma({ colocar, close }: Props) {
   async function colocarFirma() {
     const recorte = lienzo.current && trazos.length ? recortar(lienzo.current, 14) : null
     if (!recorte) {
-      setError('Dibuja tu firma en el recuadro.')
+      setError('Dibuja tu firma en el recuadro')
       return
     }
     const png = recorte.toDataURL('image/png')
@@ -256,7 +256,7 @@ export function Firma({ colocar, close }: Props) {
           <p className="toolNote">
             <ShieldCheck />
             Se coloca como una imagen en la página actual: puedes moverla y cambiar su tamaño. Es una firma
-            visible, no una firma digital con certificado.
+            visible, no una firma digital con certificado
           </p>
           {error && (
             <div role="alert" className="error2">

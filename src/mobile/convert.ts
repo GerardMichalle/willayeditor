@@ -37,11 +37,11 @@ export function selection(range: string, count: number) {
   const pages = new Set<number>()
   for (const group of range.split(',')) {
     const match = group.match(/^\s*(\d{1,10})(?:\s*[-–—]\s*(\d{1,10}))?\s*$/)
-    if (!match) throw Error('Rango de páginas incorrecto. Prueba con 1-3,5.')
+    if (!match) throw Error('Rango de páginas incorrecto. Prueba con 1-3,5')
     const first = Number(match[1]),
       last = Number(match[2] || match[1])
     if (first < 1 || last > count || first > last)
-      throw Error(`Usa páginas del 1 al ${count} e intervalos en orden ascendente.`)
+      throw Error(`Usa páginas del 1 al ${count} e intervalos en orden ascendente`)
     for (let n = first; n <= last; n++) pages.add(n - 1)
   }
   return [...pages]
@@ -56,7 +56,7 @@ function pageArea(page: PDFPage): Area {
 function render(page: PDFPage, area: Area, dpi: number, jpg = false) {
   const { x, y, w, h } = area
   const scale = Math.min(dpi / 72, 10000 / Math.max(w, h), Math.sqrt(32_000_000 / (w * h)))
-  if (!Number.isFinite(scale) || scale <= 0) throw Error('La página tiene dimensiones inválidas.')
+  if (!Number.isFinite(scale) || scale <= 0) throw Error('La página tiene dimensiones inválidas')
   const bounds: Rect = [0, 0, Math.ceil(w * scale), Math.ceil(h * scale)]
   const pix = new Pixmap(ColorSpace.DeviceRGB, bounds, false)
   try {
@@ -238,13 +238,13 @@ export async function convert(req: Request, pdf: Uint8Array, hooks: Hooks = {}):
   const doc = new PDFDocument(pdf)
   try {
     const auth = doc.needsPassword() || hooks.password ? doc.authenticatePassword(hooks.password || '') : 1
-    if (!auth) throw Error('La contraseña del PDF es incorrecta.')
+    if (!auth) throw Error('La contraseña del PDF es incorrecta')
     if (!doc.hasPermission('copy') && !(auth & 4))
-      throw Error('Se requiere permiso para copiar el contenido.')
+      throw Error('Se requiere permiso para copiar el contenido')
     const indices = selection(req.range || '', doc.countPages())
     const { format, dpi = 150 } = req
     const pictures = format === 'png' || format === 'jpg'
-    if (pictures && ![96, 150, 300].includes(dpi)) throw Error('Elige una resolución de 96, 150 o 300 ppp.')
+    if (pictures && ![96, 150, 300].includes(dpi)) throw Error('Elige una resolución de 96, 150 o 300 ppp')
     const layout = format === 'docx' && req.wordView === 'layout'
     const archive = pictures && indices.length > 1 ? new Archive() : null
     const word = format === 'docx' ? new WordWriter(layout) : null
@@ -263,7 +263,7 @@ export async function convert(req: Request, pdf: Uint8Array, hooks: Hooks = {}):
           if (word) word.addPage(parts.length ? parts : [picture(page, bounds, 150)])
           else if (excel) excel.addPage(index + 1, parts, picture(page, bounds, 96))
           else if (format === 'txt') pages.push(`Página ${index + 1}\n\n${plainText(parts)}`)
-          else throw Error('Formato de exportación desconocido.')
+          else throw Error('Formato de exportación desconocido')
         }
       } finally {
         page.destroy()

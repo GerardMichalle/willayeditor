@@ -7,7 +7,7 @@ type Mensaje = { de: 'yo' | 'soporte'; texto: string; remoto?: boolean }
 
 const saludo: Mensaje = {
   de: 'soporte',
-  texto: 'Hola, soy la ayuda automática del editor. Elige un tema o escribe tu duda.',
+  texto: 'Hola, soy la ayuda automática del editor. Elige un tema o escribe tu duda',
 }
 const vacia: Solicitud = { nombre: '', institucion: '', contacto: '', problema: '', anydesk: '' }
 
@@ -38,8 +38,8 @@ export function Soporte({ close }: { close: () => void }) {
       : {
           de: 'soporte',
           texto: persona
-            ? 'Puedes pedir que una persona te ayude con soporte remoto.'
-            : 'No tengo una respuesta para eso. Puedes pedir soporte remoto y lo revisamos contigo.',
+            ? 'Puedes pedir que una persona te ayude con soporte remoto'
+            : 'No tengo una respuesta para eso. Puedes pedir soporte remoto y lo revisamos contigo',
           remoto: true,
         }
     setMensajes((m) => [...m, { de: 'yo', texto: pregunta }, respuesta])
@@ -142,7 +142,7 @@ export function Soporte({ close }: { close: () => void }) {
           </>
         ) : (
           <div className="toolBody">
-            <p>Cuéntanos qué pasa y envía la solicitud. Te responderemos para coordinar la conexión.</p>
+            <p>Cuéntanos qué pasa y envía la solicitud. Te responderemos para coordinar la conexión</p>
             <label>
               Nombre
               <input maxLength={60} autoComplete="name" {...campo('nombre')} />
@@ -170,14 +170,14 @@ export function Soporte({ close }: { close: () => void }) {
               </small>
             </label>
             <p className="toolNote">
-              No envíes contraseñas. Acepta una conexión remota solo después de coordinarla con nosotros.
+              No envíes contraseñas. Acepta una conexión remota solo después de coordinarla con nosotros
             </p>
             {aviso && (
               <div className="toolSuccess" role="status">
                 {aviso}
               </div>
             )}
-            {!completa && <small>Completa nombre, contacto y problema para enviar.</small>}
+            {!completa && <small>Completa nombre, contacto y problema para enviar</small>}
             <div className="buttons">
               <button className="outline" disabled={!completa} onClick={copiar}>
                 <Copy /> Copiar

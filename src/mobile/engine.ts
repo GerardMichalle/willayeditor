@@ -9,7 +9,7 @@ type ImageEdit = { id: string; box: number[] | null }
 type Spec = { hidden?: string[]; items?: Edit[]; imageEdits?: ImageEdit[]; ocr?: string }
 
 function number(n: number) {
-  if (!Number.isFinite(n) || Math.abs(n) > 1e8) throw Error('Medida fuera de rango.')
+  if (!Number.isFinite(n) || Math.abs(n) > 1e8) throw Error('Medida fuera de rango')
   return n.toFixed(7).replace(/\.?0+$/, '')
 }
 const values = (array: number[]) => array.map(number).join(' ')
@@ -49,7 +49,7 @@ export function appendContent(page: pdf.PDFPage, content: string, additions: Res
 function remove(page: pdf.PDFPage, rects: pdf.Rect[], kind: 'text' | 'image') {
   if (!rects.length) return
   if (page.getAnnotations().some((annot) => annot.getType() === 'Redact'))
-    throw Error('Hay marcas de censura pendientes. Resuélvelas antes de editar la página.')
+    throw Error('Hay marcas de censura pendientes. Resuélvelas antes de editar la página')
   const object = page.getObject()
   const old = object.get('Annots'),
     keep = page._doc.newArray()
@@ -133,7 +133,7 @@ function createLayer(page: pdf.PDFPage) {
           gid = selected.font.encodeCharacter(code)
         }
         if (!gid) {
-          if (!invisible) throw Error('La fuente seleccionada no incluye el carácter «' + char + '».')
+          if (!invisible) throw Error('La fuente seleccionada no incluye el carácter «' + char + '»')
           gid = selected.font.encodeCharacter('?')
         }
         return {
@@ -198,12 +198,12 @@ function createLayer(page: pdf.PDFPage) {
       )
     } else if (edit.kind === 'image') {
       if (!edit.data || !/^data:image\/(png|jpeg);base64,/.test(edit.data))
-        throw Error('Usa una imagen PNG o JPG.')
+        throw Error('Usa una imagen PNG o JPG')
       const data = atob(edit.data.slice(edit.data.indexOf(',') + 1))
       const image = new pdf.Image(Uint8Array.from(data, (c) => c.charCodeAt(0)))
       try {
         if (image.getWidth() * image.getHeight() > 36000000)
-          throw Error('La imagen supera los 36 megapíxeles.')
+          throw Error('La imagen supera los 36 megapíxeles')
         placeImage(image, [w, 0, 0, -h, x, y + h])
       } finally {
         image.destroy()
@@ -255,7 +255,7 @@ function transformImages(page: pdf.PDFPage, edits: ImageEdit[], layer: Layer) {
             const dest = changes.get(id)
             if (!dest) return
             const [x, y, w, h] = dest
-            if (w <= 0 || h <= 0) throw Error('Tamaño de imagen inválido.')
+            if (w <= 0 || h <= 0) throw Error('Tamaño de imagen inválido')
             const delta: pdf.Matrix = [
               w / width,
               0,
@@ -277,10 +277,10 @@ function transformImages(page: pdf.PDFPage, edits: ImageEdit[], layer: Layer) {
   } finally {
     display.destroy()
   }
-  if (hits.length !== edits.length) throw Error('No se pudo identificar la imagen original.')
+  if (hits.length !== edits.length) throw Error('No se pudo identificar la imagen original')
   remove(page, hits, 'image')
   if (inspect(page).images.length !== count - hits.length)
-    throw Error('Las imágenes se superponen y no se pudieron separar con precisión.')
+    throw Error('Las imágenes se superponen y no se pudieron separar con precisión')
 }
 
 // Interpolate surrounding pixels for each changed word on photographic scans.
@@ -348,7 +348,7 @@ export function paint(page: pdf.PDFPage, spec: Spec, originals: Source[], draw: 
   const hidden = new Set(spec.hidden ?? [])
   const removed = originals.filter((b) => hidden.has(b.id))
   if (removed.length !== hidden.size)
-    throw Error('No se pudo identificar el texto original. Vuelve a abrir el documento.')
+    throw Error('No se pudo identificar el texto original. Vuelve a abrir el documento')
   const layer = createLayer(page)
   try {
     transformImages(page, spec.imageEdits ?? [], layer)
@@ -357,7 +357,7 @@ export function paint(page: pdf.PDFPage, spec: Spec, originals: Source[], draw: 
       const source = digital.some((b) => !b._rects)
         ? inspect(page).blocks.filter((b) => hidden.has(b.id))
         : digital
-      if (source.length !== digital.length) throw Error('Falta el texto de origen.')
+      if (source.length !== digital.length) throw Error('Falta el texto de origen')
       remove(
         page,
         source.flatMap((b) => b._rects ?? []),

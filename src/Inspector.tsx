@@ -200,8 +200,8 @@ export function Inspector({
           <h3>{scan ? 'Página sin texto digital' : 'Selecciona un elemento'}</h3>
           <p>
             {scan
-              ? 'Reconoce el texto de la imagen para corregirlo.'
-              : 'Haz clic en un texto para editar su contenido y ajustar el formato.'}
+              ? 'Reconoce el texto de la imagen para corregirlo'
+              : 'Haz clic en un texto para editar su contenido y ajustar el formato'}
           </p>
           {scan && (
             <button className="primary" onClick={ocr}>
@@ -211,8 +211,8 @@ export function Inspector({
           {p.ocr && p.blocks.some((item) => item.embedded) && (
             <p>
               {ocrEdited
-                ? 'Para mover imágenes sin desalinear las correcciones, deshaz las ediciones de OCR.'
-                : 'Seleccionar una imagen desactiva el OCR de esta página. Puedes repetirlo después.'}
+                ? 'Para mover imágenes sin desalinear las correcciones, deshaz las ediciones de OCR'
+                : 'Seleccionar una imagen desactiva el OCR de esta página. Puedes repetirlo después'}
             </p>
           )}
           {!ocrEdited && p.blocks.some((item) => item.embedded) && (
@@ -258,10 +258,10 @@ export function Inspector({
                 <ChevronDown />
               </div>
               {b.ocr ? (
-                <small>Texto reconocido por OCR. Revisa cada palabra.</small>
+                <small>Texto reconocido por OCR. Revisa cada palabra</small>
               ) : fallback ? (
                 <small>
-                  Al editar, {b.font} sustituirá a {original}.
+                  Al editar, {b.font} sustituirá a {original}
                 </small>
               ) : null}
               <div className="sizeStyle">
@@ -332,7 +332,7 @@ export function Inspector({
               {b.kind === 'image' && (
                 <p className="imageTip">
                   Arrastra para mover. Usa las esquinas para cambiar el tamaño o Mayús para ajustar ancho y
-                  alto por separado.
+                  alto por separado
                 </p>
               )}
             </section>

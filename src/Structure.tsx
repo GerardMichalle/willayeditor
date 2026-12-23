@@ -203,8 +203,8 @@ export function Structure({ pages, index, doc, close, onApply, scan }: Props) {
     for (const f of formPage.newFields || []) {
       const name = normalize(f.name)
       if (!name || /[.\x00-\x1f]/.test(name))
-        return 'El campo necesita un nombre sin puntos ni saltos de línea.'
-      if (names.has(name)) return 'El nombre de cada campo debe ser único en todo el documento.'
+        return 'El campo necesita un nombre sin puntos ni saltos de línea'
+      if (names.has(name)) return 'El nombre de cada campo debe ser único en todo el documento'
       names.add(name)
     }
     return ''
@@ -241,7 +241,7 @@ export function Structure({ pages, index, doc, close, onApply, scan }: Props) {
         : tab === 'flow' && flow?.rest
           ? 'No cabe todo el texto. ' +
             (flow.rest.length === 1 ? 'Sobra 1 carácter' : `Sobran ${flow.rest.length} caracteres`) +
-            '. Reduce el tamaño o añade cuadros.'
+            '. Reduce el tamaño o añade cuadros'
           : ''
   const canSave = !!pending && !attention && (tab !== 'flow' || !flow || !!source?.trim())
   const editingFlow = tab === 'flow' && !!flow
@@ -277,7 +277,7 @@ export function Structure({ pages, index, doc, close, onApply, scan }: Props) {
   }
   function step(i: number) {
     if (pending && !editingFlow) {
-      setError('Aplica los cambios de esta página o pulsa Restablecer antes de cambiar de hoja.')
+      setError('Aplica los cambios de esta página o pulsa Restablecer antes de cambiar de hoja')
       return
     }
     setDraw(undefined)
@@ -291,7 +291,7 @@ export function Structure({ pages, index, doc, close, onApply, scan }: Props) {
   function changeTab(t: Tab) {
     if (t === tab) return
     if (pending) {
-      setError('Aplica los cambios o pulsa Restablecer antes de cambiar de herramienta.')
+      setError('Aplica los cambios o pulsa Restablecer antes de cambiar de herramienta')
       return
     }
     reset()
@@ -399,7 +399,7 @@ export function Structure({ pages, index, doc, close, onApply, scan }: Props) {
     <div className="structEmpty">
       <ScanText />
       <b>Esta página necesita reconocimiento</b>
-      <p>Reconoce las palabras del escaneo para editar su contenido.</p>
+      <p>Reconoce las palabras del escaneo para editar su contenido</p>
       <button className="outline" onClick={() => scan(n)}>
         Abrir OCR
       </button>
@@ -431,8 +431,8 @@ export function Structure({ pages, index, doc, close, onApply, scan }: Props) {
         </h3>
         <p>
           {fields.length
-            ? 'Haz clic en el campo de la hoja para localizarlo aquí. Los controles se conservan en el PDF.'
-            : 'Crea campos interactivos en una página plana. Selecciona un tipo y dibuja el área sobre el PDF.'}
+            ? 'Haz clic en el campo de la hoja para localizarlo aquí. Los controles se conservan en el PDF'
+            : 'Crea campos interactivos en una página plana. Selecciona un tipo y dibuja el área sobre el PDF'}
         </p>
         <div className="structRow">
           <button
@@ -453,7 +453,7 @@ export function Structure({ pages, index, doc, close, onApply, scan }: Props) {
           </button>
         </div>
         {count > 0 && (
-          <p className="noteAmber">Pendientes obligatorios · {count}. Puedes guardar un borrador.</p>
+          <p className="noteAmber">Pendientes obligatorios · {count}. Puedes guardar un borrador</p>
         )}
         {fields.map((f) => {
           const isNew = !page.fields?.some((o) => o.id === f.id)
@@ -549,7 +549,7 @@ export function Structure({ pages, index, doc, close, onApply, scan }: Props) {
             <>
               <p>
                 Modifica las celdas y revisa el ajuste en la hoja. Las celdas ambiguas se mantienen
-                bloqueadas.
+                bloqueadas
               </p>
               <select
                 aria-label="Tabla activa"
@@ -623,7 +623,7 @@ export function Structure({ pages, index, doc, close, onApply, scan }: Props) {
                     Fila {selectedCell.row + 1} · Columna {selectedCell.col + 1}
                   </label>
                   {selectedCell.locked ? (
-                    <small>Contenido ambiguo. Revisa los cuadros individuales de la página.</small>
+                    <small>Contenido ambiguo. Revisa los cuadros individuales de la página</small>
                   ) : (
                     <textarea
                       aria-label="Texto de la celda"
@@ -661,7 +661,7 @@ export function Structure({ pages, index, doc, close, onApply, scan }: Props) {
           ) : (
             <p>
               Sin tablas detectadas. Si hay filas y columnas de tamaño uniforme, delimita la tabla
-              manualmente.
+              manualmente
             </p>
           )}
           {!loading && (
@@ -706,7 +706,7 @@ export function Structure({ pages, index, doc, close, onApply, scan }: Props) {
                   Dibujar área
                 </button>
               </div>
-              <small>La cuadrícula divide un área en partes iguales. Sus guías no se imprimen.</small>
+              <small>La cuadrícula divide un área en partes iguales. Sus guías no se imprimen</small>
             </div>
           )}
         </>
@@ -746,7 +746,7 @@ export function Structure({ pages, index, doc, close, onApply, scan }: Props) {
                 Orden de lectura{' '}
                 <span>{ordered.length === 1 ? '1 cuadro' : `${ordered.length} cuadros`}</span>
               </h3>
-              <p>Elige el orden para el asistente y el archivo TXT. Usa las flechas para corregirlo.</p>
+              <p>Elige el orden para el asistente y el archivo TXT. Usa las flechas para corregirlo</p>
               <div className="structRow">
                 <button
                   className="outline"
@@ -797,7 +797,7 @@ export function Structure({ pages, index, doc, close, onApply, scan }: Props) {
                   <h4>Redistribuir texto</h4>
                   <p>
                     Selecciona cuadros en el orden de lectura, incluso en otras páginas. Cada uno conservará
-                    su tipografía y posición.
+                    su tipografía y posición
                   </p>
                   {group.length > 0 && (
                     <div className="chain">
@@ -834,7 +834,7 @@ export function Structure({ pages, index, doc, close, onApply, scan }: Props) {
               <h3>Texto entre cuadros</h3>
               <p>
                 El párrafo se ajusta al ancho de cada cuadro. Pulsa otro cuadro en la página para añadirlo al
-                final con su contenido.
+                final con su contenido
               </p>
               <textarea
                 id="flow-text"
@@ -858,7 +858,7 @@ export function Structure({ pages, index, doc, close, onApply, scan }: Props) {
               <div className="chain">
                 {group.map(({ page: i, block: b }, j) => (
                   <button key={i + b.id} title={b.text} onClick={() => step(i)}>
-                    {j + 1} · pág. {i + 1} · {flow?.count[j]} lín.
+                    {j + 1} · pág. {i + 1} · {flow?.count[j]} lín
                   </button>
                 ))}
               </div>
@@ -874,7 +874,7 @@ export function Structure({ pages, index, doc, close, onApply, scan }: Props) {
               </button>
               {flowWarning && (
                 <p className="noteAmber">
-                  Hay cuadros superpuestos. Comprueba las posiciones en la vista previa.
+                  Hay cuadros superpuestos. Comprueba las posiciones en la vista previa
                 </p>
               )}
             </>
@@ -982,7 +982,7 @@ export function Structure({ pages, index, doc, close, onApply, scan }: Props) {
           <div className="structConfirm">
             <div>
               <h3>Hay cambios sin aplicar</h3>
-              <p>Si cierras esta ventana se perderán.</p>
+              <p>Si cierras esta ventana se perderán</p>
               <div className="structRow">
                 <button className="outline" onClick={() => setDiscard(false)}>
                   Seguir editando

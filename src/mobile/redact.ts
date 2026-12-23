@@ -20,28 +20,28 @@ type Options = { areas?: unknown; terms?: unknown; presets?: unknown }
 function request(opts: Options, count: number) {
   const { areas = [], terms = [], presets = [] } = opts
   if (!Array.isArray(areas) || !Array.isArray(terms) || !Array.isArray(presets))
-    throw Error('Opciones de censura incorrectas.')
+    throw Error('Opciones de censura incorrectas')
   if (areas.length > MAX_AREAS || terms.length > MAX_TERMS)
-    throw Error('Hay demasiados recuadros o frases para censurar de una vez.')
+    throw Error('Hay demasiados recuadros o frases para censurar de una vez')
   const byPage = new Map<number, Rect[]>()
   for (const area of areas as Area[]) {
-    if (!area || typeof area !== 'object') throw Error('Opciones de censura incorrectas.')
+    if (!area || typeof area !== 'object') throw Error('Opciones de censura incorrectas')
     const { page, x, y, w, h } = area
     if (!Number.isInteger(page) || page < 0 || page >= count)
-      throw Error('Un recuadro apunta a una página que no existe.')
+      throw Error('Un recuadro apunta a una página que no existe')
     if (![x, y, w, h].every((v) => typeof v === 'number' && Math.abs(v) < 1e6) || !(w > 0) || !(h > 0))
-      throw Error('Un recuadro de censura no es válido.')
+      throw Error('Un recuadro de censura no es válido')
     byPage.set(page, [...(byPage.get(page) ?? []), [x, y, x + w, y + h]])
   }
   const clean: string[] = []
   for (const term of terms) {
-    if (typeof term !== 'string') throw Error('Escribe las frases como texto.')
+    if (typeof term !== 'string') throw Error('Escribe las frases como texto')
     const text = term.split(/\s+/).filter(Boolean).join(' ')
     if (!text) continue
-    if (text.length > 200) throw Error('Cada frase puede tener hasta 200 caracteres.')
+    if (text.length > 200) throw Error('Cada frase puede tener hasta 200 caracteres')
     clean.push(text)
   }
-  if (presets.some((p) => typeof p !== 'string' || !(p in PRESETS))) throw Error('Tipo de dato desconocido.')
+  if (presets.some((p) => typeof p !== 'string' || !(p in PRESETS))) throw Error('Tipo de dato desconocido')
   return { byPage, terms: clean, presets: [...new Set(presets as string[])] }
 }
 

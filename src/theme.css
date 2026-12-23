@@ -56,6 +56,20 @@
   --color-ai-line: #ffd3b3;
   --color-ai-text: #b84a1c;
 
+  /* Cabecera de Max: oscura en los dos temas */
+  --color-ia-noche: #171a2e;
+  --color-ia-claro: #f7f8ff;
+  --color-ia-halo-1: rgb(240 128 60 / 0.55);
+  --color-ia-halo-2: rgb(124 92 255 / 0.55);
+  --color-ia-malla: rgb(255 255 255 / 0.22);
+  --color-ia-violeta: #7c5cff;
+  --color-ia-vivo: #3ddc97;
+
+  /* Etiqueta PRO: dorada en los dos temas */
+  --color-pro-1: #ffd56a;
+  --color-pro-2: #f0a020;
+  --color-pro-texto: #3d2600;
+
   /* Sobre el documento: igual en claro y oscuro porque la hoja no cambia */
   --color-sel: #2563eb;
   --color-sel-soft: #eaf1fe;

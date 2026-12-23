@@ -64,7 +64,7 @@ export function Lote({ doc, pages, current, close }: Props) {
     if (ocupado || !lista) return
     setError('')
     setHecho('')
-    if (!asignados.length) return setError('Asigna al menos una columna a un campo del formulario.')
+    if (!asignados.length) return setError('Asigna al menos una columna a un campo del formulario')
     setOcupado(true)
     try {
       const filas = lista.filas.map((fila) =>
@@ -120,7 +120,7 @@ export function Lote({ doc, pages, current, close }: Props) {
           </button>
         </div>
         <div className="toolBody">
-          <p>Rellena este formulario con cada fila de una lista (CSV o Excel) y genera un PDF por fila.</p>
+          <p>Rellena este formulario con cada fila de una lista (CSV o Excel) y genera un PDF por fila</p>
           <div className="docStrip">
             <FileText />
             <strong>{doc.name}</strong>
@@ -132,7 +132,7 @@ export function Lote({ doc, pages, current, close }: Props) {
             <p className="toolNote">
               <ShieldCheck />
               Este PDF no tiene campos de formulario. Créalos en Estructura › Formularios, o abre una
-              plantilla que ya los tenga, y vuelve aquí.
+              plantilla que ya los tenga, y vuelve aquí
             </p>
           ) : (
             <>
@@ -224,7 +224,7 @@ export function Lote({ doc, pages, current, close }: Props) {
                   ) : (
                     <small className="loteAyuda">
                       Cada fila ocupa las mismas páginas de la plantilla, una detrás de otra. El texto queda
-                      fijo.
+                      fijo
                     </small>
                   )}
                   <p className="loteResumen">

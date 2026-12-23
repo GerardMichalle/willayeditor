@@ -115,7 +115,7 @@ export function Censura({ doc, pages, current, commit, close }: Props) {
       const res = await api('tools', data)
       const result = await res.json()
       if (result.unchanged) {
-        setAviso('No se encontró nada que censurar. Revisa las frases o dibuja un recuadro sobre el dato.')
+        setAviso('No se encontró nada que censurar. Revisa las frases o dibuja un recuadro sobre el dato')
         return
       }
       const n = result.redacted as number
@@ -173,7 +173,7 @@ export function Censura({ doc, pages, current, commit, close }: Props) {
                 key={index}
                 ref={lienzo}
                 className="censuraLienzo cambia"
-                aria-label="Página para censurar. Arrastra para dibujar un recuadro."
+                aria-label="Página para censurar. Arrastra para dibujar un recuadro"
                 style={{ aspectRatio: p.w + ' / ' + p.h }}
                 onPointerDown={empezar}
                 onPointerMove={seguir}
@@ -200,7 +200,7 @@ export function Censura({ doc, pages, current, commit, close }: Props) {
               </div>
             </div>
             <small>
-              Arrastra sobre la página para tapar una zona. Pulsa la X de un recuadro para quitarlo.
+              Arrastra sobre la página para tapar una zona. Pulsa la X de un recuadro para quitarlo
             </small>
           </div>
 
@@ -232,12 +232,12 @@ export function Censura({ doc, pages, current, commit, close }: Props) {
               />
             </label>
             <small>
-              La búsqueda solo encuentra texto digital. En un escaneo, dibuja recuadros o usa OCR antes.
+              La búsqueda solo encuentra texto digital. En un escaneo, dibuja recuadros o usa OCR antes
             </small>
             <p className="toolNote">
               <ShieldCheck />
               Se borra de verdad el texto y los píxeles bajo cada zona, y se vacían los metadatos del PDF. Al
-              aplicar puedes deshacer con Ctrl+Z; el PDF exportado ya no conserva lo censurado.
+              aplicar puedes deshacer con Ctrl+Z; el PDF exportado ya no conserva lo censurado
             </p>
             {aviso && <div className="toolSuccess aviso">{aviso}</div>}
             {error && (
