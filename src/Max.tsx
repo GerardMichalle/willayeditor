@@ -38,14 +38,6 @@ export function MaxCara({ trabajando = false }: { trabajando?: boolean }) {
 export function MaxEnPC({ trabajando = false }: { trabajando?: boolean }) {
   return (
     <svg className={'max maxPC' + (trabajando ? ' trabajando' : '')} viewBox="0 0 200 150" aria-hidden="true">
-      {/* destellos */}
-      {[
-        [30, 34],
-        [172, 26],
-        [182, 80],
-      ].map(([x, y], i) => (
-        <path key={i} className="maxChispa" style={{ animationDelay: i * 0.7 + 's' }} d={`M${x} ${y - 9}q2 7 9 9q-7 2-9 9q-2-7-9-9q7-2 9-9Z`} fill="#ffcf3f" />
-      ))}
       {/* cuerpo */}
       <path d="M58 132c0-34 16-52 42-52s42 18 42 52Z" fill="#e02d2d" {...linea} />
       <g transform="translate(50 6)">

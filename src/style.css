@@ -1485,3 +1485,7 @@ footer .separator {
     display: none;
   }
 }
+
+.brand span {
+  white-space: nowrap;
+}

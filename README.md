@@ -1,3 +1,9 @@
+# Willay Editor
+
+Editor de PDF para navegador, Windows y Android, hecho a partir de [Pliego](https://github.com/jceronch1/editor-pdf) de jceronch1.
+
+**Licencias:** el código de Pliego es MIT (ver [LICENSE](LICENSE)). La versión web y la de Android incluyen [MuPDF](https://mupdf.com), que es AGPL-3.0, así que la aplicación compilada se distribuye bajo AGPL-3.0 y este repositorio es su código fuente.
+
 # Editor de PDF · para Windows y Android
 
 ## Novedades de la versión 1.1.0

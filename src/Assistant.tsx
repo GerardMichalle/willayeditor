@@ -16,7 +16,7 @@ import {
   Minimize2,
   ScanSearch,
   ListChecks,
-  WandSparkles,
+  PencilLine,
   MessageCircle,
   TableProperties,
   LoaderCircle,
@@ -54,7 +54,7 @@ type Catalog = { providers: Provider[]; ollamaError?: string; embeddings: string
 const actions = [
   ['ask', 'Preguntar', MessageCircle, '¿Qué quieres saber del documento?'],
   ['summarize', 'Resumir', FileText, 'Ej. Resume en cinco puntos principales'],
-  ['rewrite', 'Reescribir', WandSparkles, 'Ej. Usa un tono formal y directo'],
+  ['rewrite', 'Reescribir', PencilLine, 'Ej. Usa un tono formal y directo'],
   ['proofread', 'Corregir', SpellCheck, 'Ej. Corrige ortografía y puntuación'],
   ['translate', 'Traducir', Languages, 'Indicaciones de traducción (opcional)'],
   ['shorten', 'Abreviar', Minimize2, 'Ej. Conserva los datos y reduce a la mitad'],

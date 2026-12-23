@@ -12,7 +12,6 @@ import {
   X,
   ArrowDownToLine,
   LoaderCircle,
-  Sparkles,
   ArrowRight,
   Copy,
   FileText,
@@ -364,7 +363,6 @@ export function Toolbox({ doc, pages, current, close, discuss, go, action, commi
                   </button>
                   {!SIN_IA && !IA_PRONTO && (
                     <button className="primary" onClick={() => discuss(diffText)}>
-                      <Sparkles />
                       Analizar con IA
                     </button>
                   )}

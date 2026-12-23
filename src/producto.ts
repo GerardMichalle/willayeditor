@@ -26,3 +26,6 @@ export const IA_URL: string =
 export const IA_PRONTO = true
 /** En el navegador sin servidor de IA, el asistente se oculta (salvo que se anuncie como próximo). */
 export const SIN_IA = WEB && !IA_URL && !IA_PRONTO
+
+// Lo exige la licencia AGPL del motor de PDF (MuPDF): quien usa la versión web debe poder ver el código
+export const CODIGO_URL = 'https://github.com/GerardMichalle/willayeditor'
