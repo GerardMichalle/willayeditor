@@ -4,7 +4,7 @@
     android:versionCode="30203" android:versionName="1.1.0">
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="36" />
     <uses-permission android:name="android.permission.INTERNET" />
-    <application android:label="Editor" android:icon="@drawable/ic_pliego"
+    <application android:label="Willay Editor" android:icon="@drawable/ic_pliego"
         android:theme="@style/AppTheme" android:allowBackup="false"
         android:networkSecurityConfig="@xml/network_security">
         <activity android:name=".MainActivity" android:exported="true"

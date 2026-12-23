@@ -2,9 +2,11 @@ import { build } from 'vite'
 import { copyFile, mkdir } from 'node:fs/promises'
 import { resolve } from 'node:path'
 
-const outDir = resolve('android/.build/www')
+// `node android/bundle.mjs web` genera la versión para navegador; sin argumento, la de Android.
+const web = process.argv[2] === 'web'
+const outDir = resolve(web ? 'build/web' : 'android/.build/www')
 await build({
-  mode: 'android',
+  mode: web ? 'web' : 'android',
   build: { target: 'es2022', outDir, emptyOutDir: true, assetsInlineLimit: 0, chunkSizeWarningLimit: 1500 },
 })
 const files = {

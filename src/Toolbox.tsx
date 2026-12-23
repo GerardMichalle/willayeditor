@@ -23,6 +23,7 @@ import {
   FileSpreadsheet,
 } from 'lucide-react'
 import { contarExportacion, marcaPendiente } from './plan'
+import { WEB } from './producto'
 import { api, prepareDoc, save, spec, type Doc, type Sheet } from './model'
 
 const tools = [
@@ -361,10 +362,12 @@ export function Toolbox({ doc, pages, current, close, discuss, go, action, commi
                   >
                     Guardar TXT
                   </button>
-                  <button className="primary" onClick={() => discuss(diffText)}>
-                    <Sparkles />
-                    Analizar con IA
-                  </button>
+                  {!WEB && (
+                    <button className="primary" onClick={() => discuss(diffText)}>
+                      <Sparkles />
+                      Analizar con IA
+                    </button>
+                  )}
                 </>
               )}
             </div>

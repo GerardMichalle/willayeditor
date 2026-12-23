@@ -6,6 +6,7 @@
   "scripts": {
     "build:android": "tsc --noEmit && node android/bundle.mjs",
     "build": "tsc --noEmit && vite build --outDir web",
+    "build:web": "tsc --noEmit && node android/bundle.mjs web",
     "test": "node tests/editor.mjs"
   },
   "dependencies": {

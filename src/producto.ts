@@ -1,5 +1,7 @@
 // Nombre y versión que se muestran en pantalla. Es el único sitio donde cambiarlos.
-export const NOMBRE = 'Editor'
+export const NOMBRE = 'Willay Editor'
+/** Versión para navegador publicada: procesa en el equipo como Android, sin servidor ni asistente de IA. */
+export const WEB = import.meta.env.MODE === 'web'
 export const VERSION = '1.1.0'
 
 // Contactos de soporte. Deja WHATSAPP vacío mientras no haya un número real: el botón no se muestra.

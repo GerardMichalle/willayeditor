@@ -75,7 +75,7 @@ import './islas.css'
 import './movimiento.css'
 import { responsePages, replacedText, type Target } from './assistantText'
 import { Marca } from './Marca'
-import { NOMBRE, VERSION } from './producto'
+import { NOMBRE, VERSION, WEB } from './producto'
 import { Salida } from './Salida'
 import { Robot } from './Robot'
 import { Canvas, Thumb } from './Canvas'
@@ -267,6 +267,7 @@ function App() {
     modify(update(p, b.id, delta), b.id, key)
   }
   function openStudio(show: boolean) {
+    if (show && WEB) return
     setStudio(show)
     setMenu('')
     setFind(false)
@@ -950,7 +951,8 @@ function App() {
     if (unused.length) api('close', { keys: unused }).catch(() => {})
   }, [state, doc])
   useEffect(() => {
-    if (import.meta.env.MODE === 'android') return
+    // Sin servidor no hay sesiones que mantener ni cerrar.
+    if (import.meta.env.MODE === 'android' || WEB) return
     const id = setInterval(() => api('ping', { keys: [...sessions.current] }).catch(() => {}), 30000)
     const end = (e: PageTransitionEvent) => {
       if (!e.persisted)
@@ -1305,15 +1307,17 @@ function App() {
               )}
             </div>
             <div className="grow" />
-            <button
-              className="aiLaunch"
-              aria-pressed={studio}
-              title="Asistente IA"
-              onClick={() => openStudio(!studio)}
-            >
-              <Robot />
-              <span>Asistente IA</span>
-            </button>
+            {!WEB && (
+              <button
+                className="aiLaunch"
+                aria-pressed={studio}
+                title="Asistente IA"
+                onClick={() => openStudio(!studio)}
+              >
+                <Robot />
+                <span>Asistente IA</span>
+              </button>
+            )}
             <button
               className={'preview ' + (preview ? 'selectedTool' : '')}
               title="Vista previa"
