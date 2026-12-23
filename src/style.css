@@ -1468,3 +1468,20 @@ footer .separator {
   margin-top: 6px;
   font-weight: 400;
 }
+
+/* Volver al panel de inicio */
+.alInicio {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+}
+.alInicio svg {
+  width: 18px;
+  height: 18px;
+}
+@media (max-width: 760px) {
+  .alInicio span {
+    display: none;
+  }
+}

@@ -245,10 +245,12 @@ try {
   await block('Casa del Río').waitFor()
   await title('Archivo y proyecto').click()
   await button('Nuevo PDF en blanco').click()
-  await page.getByRole('dialog').getByText('Cancelar').click()
+  // Ya no se pregunta: el cambio queda guardado en «Mis borradores»
+  await button('Inicio').click()
+  await page.locator('.abrirBorrador').first().click()
   await block('Casa del Río').waitFor()
   assert.deepEqual(errors, [])
-  console.log('✓ Proyecto editable, restauración y cancelación del cambio de archivo')
+  console.log('✓ Proyecto editable, restauración y borrador al cambiar de archivo')
 } catch (error) {
   await snap('error').catch(() => {})
   console.error('Diálogos abiertos', await page.locator('[role=dialog]').allTextContents())

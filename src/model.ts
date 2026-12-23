@@ -303,10 +303,13 @@ export async function project(doc: Doc) {
     throw Error(
       'El formato de proyecto guarda el texto sin cifrar. Para este documento protegido, usa Exportar PDF para conservar la contraseña',
     )
-  const pdf = await (await api('original', { key: doc.key })).blob()
+  return empaquetar(doc.name, doc.pages, await originalDe(doc.key))
+}
+export const originalDe = async (key: string) => (await api('original', { key })).blob()
+export function empaquetar(name: string, pages: Sheet[], pdf: Blob) {
   // Original widget metadata and OCR source lines are rebuilt from the embedded PDF.
   const meta = new Blob([
-    JSON.stringify({ name: doc.name, pages: doc.pages.map(({ fields, recognized, ...sheet }) => sheet) }),
+    JSON.stringify({ name, pages: pages.map(({ fields, recognized, ...sheet }) => sheet) }),
   ])
   return new Blob([magic, meta.size.toString().padStart(10, '0'), meta, pdf], {
     type: 'application/octet-stream',

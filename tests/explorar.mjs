@@ -90,7 +90,6 @@ try {
   await obj('Casa del Valle').waitFor()
   await t('Archivo y proyecto').click()
   await btn('Abrir ejemplo').click()
-  await btn('Descartar y abrir').click()
   await settle()
   await t('Archivo y proyecto').click()
   await btn('Cambiar nombre').click()

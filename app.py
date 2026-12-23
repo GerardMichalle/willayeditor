@@ -552,7 +552,7 @@ def main():
                     if time.monotonic() - last_seen > (43200 if documents else 90):
                         os._exit(0)
         threading.Thread(target=monitor, daemon=True).start()
-        webbrowser.open(url + "?ejemplo=estructura")
+        webbrowser.open(url)
     elif sys.stdout:
         print(url, flush=True)
     server.run()

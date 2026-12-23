@@ -1,5 +1,7 @@
 // Panel de inicio: lo primero que ve la persona, en lugar de un documento de prueba.
-import { Combine, Crown, EyeOff, FilePlus2, FileDown, FolderOpen, Headset, PenLine, Sparkles, TableProperties } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { Combine, Crown, EyeOff, FilePlus2, FileDown, FileText, FolderOpen, Headset, PenLine, Sparkles, TableProperties, Trash2 } from 'lucide-react'
+import { completarVista, eliminarBorrador, listarBorradores, type Borrador } from './borradores'
 import { MaxEnPC } from './Max'
 import { ThemeToggle } from './ThemeToggle'
 import { NOMBRE } from './producto'
@@ -29,9 +31,92 @@ type Props = {
   ejemplo: () => void
   planes: () => void
   soporte: () => void
+  continuar: (id: string) => void
 }
 
-export function Inicio({ abrir, nuevo, ejemplo, planes, soporte }: Props) {
+const fecha = new Intl.DateTimeFormat('es-PE', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })
+
+function Vista({ mini }: { mini?: Blob }) {
+  const [url, setUrl] = useState('')
+  useEffect(() => {
+    if (!mini) return
+    const u = URL.createObjectURL(mini)
+    setUrl(u)
+    return () => URL.revokeObjectURL(u)
+  }, [mini])
+  return <span className="vista">{url ? <img src={url} alt="" /> : <FileText />}</span>
+}
+
+function MisBorradores({ continuar }: { continuar: (id: string) => void }) {
+  const [lista, setLista] = useState<Borrador[]>([])
+  const [borrar, setBorrar] = useState('')
+  const [todos, setTodos] = useState(false)
+  useEffect(() => {
+    let vigente = true
+    async function cargar() {
+      const todas = await listarBorradores()
+      if (!vigente) return
+      setLista(todas)
+      // Una por una, para no exigirle demasiado a una PC modesta
+      for (const b of todas.filter((b) => !b.mini).slice(0, 8)) {
+        const mini = await completarVista(b.id).catch(() => undefined)
+        if (!vigente) return
+        if (mini) setLista((l) => l.map((x) => (x.id === b.id ? { ...x, mini } : x)))
+      }
+    }
+    cargar().catch(() => {})
+    return () => void (vigente = false)
+  }, [])
+  if (!lista.length) return null
+  async function eliminar(id: string) {
+    await eliminarBorrador(id)
+    setLista((l) => l.filter((b) => b.id !== id))
+  }
+  return (
+    <div aria-label="Mis borradores">
+      <h2>Mis borradores</h2>
+      <ul className="inicioBorradores">
+        {(todos ? lista : lista.slice(0, 8)).map((b) => (
+          <li key={b.id}>
+            <button className="abrirBorrador" onClick={() => continuar(b.id)} title={'Continuar ' + b.nombre}>
+              <Vista mini={b.mini} />
+              <strong>{b.nombre}</strong>
+              <small>{fecha.format(b.actualizado)}</small>
+              <small>
+                {b.paginas} {b.paginas === 1 ? 'página' : 'páginas'}
+              </small>
+            </button>
+            {borrar === b.id ? (
+              <div className="confirmarBorrar">
+                <span>¿Eliminar este borrador?</span>
+                <button className="confirmar" onClick={() => eliminar(b.id)}>
+                  Sí, eliminar
+                </button>
+                <button onClick={() => setBorrar('')}>No</button>
+              </div>
+            ) : (
+              <button
+                className="quitar"
+                onClick={() => setBorrar(b.id)}
+                title="Eliminar borrador"
+                aria-label={'Eliminar ' + b.nombre}
+              >
+                <Trash2 />
+              </button>
+            )}
+          </li>
+        ))}
+      </ul>
+      {!todos && lista.length > 8 && (
+        <button className="verTodos" onClick={() => setTodos(true)}>
+          Ver todos ({lista.length})
+        </button>
+      )}
+    </div>
+  )
+}
+
+export function Inicio({ abrir, nuevo, ejemplo, planes, soporte, continuar }: Props) {
   return (
     <div className="inicio" role="main">
       <div className="inicioBarra">
@@ -71,6 +156,8 @@ export function Inicio({ abrir, nuevo, ejemplo, planes, soporte }: Props) {
             </button>
           </div>
         </div>
+
+        <MisBorradores continuar={continuar} />
 
         <div aria-label="Accesos directos">
           <h2>Accesos directos</h2>

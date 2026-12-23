@@ -48,6 +48,7 @@ import {
   Sheet as SheetIcon,
   FileType,
   Signature as SignatureIcon,
+  House,
 } from 'lucide-react'
 import '@fontsource-variable/inter'
 import '@fontsource/ibm-plex-mono/latin-400.css'
@@ -67,6 +68,7 @@ import { Planes } from './Planes'
 import { InsigniaPro } from './InsigniaPro'
 import { Guia, guiaPendiente } from './Guia'
 import { Inicio, abrirEjemploDirecto, type Atajo } from './Inicio'
+import { leerBorrador, useAutoguardado } from './borradores'
 import { contarExportacion, marcaPendiente, usarDocumento, useRestantes } from './plan'
 import './structure.css'
 import './acabado.css'
@@ -186,6 +188,9 @@ function App() {
   const [incomingPdf, setIncomingPdf] = useState(import.meta.env.MODE === 'android')
   const [dirty, setDirty] = useState(false),
     [dragging, setDragging] = useState(false)
+  const autoguardado = useAutoguardado(doc, pages, dirty, () =>
+    notify('No se pudo guardar el borrador. Guarda un proyecto para no perder tus cambios'),
+  )
   const [zoom, setZoom] = useState<number | 'auto' | 'page' | 'width'>('auto')
   const [size, setSize] = useState({
     w: innerWidth - 485,
@@ -202,6 +207,7 @@ function App() {
   type Revision = Snapshot & { doc: Doc }
   const sessions = useRef(new Set<string>())
   const workspace = useRef('')
+  const volver = useRef(false)
   const source = useRef<Source>('demo'),
     undo = useRef<Revision[]>([]),
     redo = useRef<Revision[]>([])
@@ -539,7 +545,7 @@ function App() {
     setMode('edit')
     if (mobile) setLeft(false)
   }
-  async function load(src: Source, password = '') {
+  async function load(src: Source, password = '', borrador?: { id: string; origen: string }) {
     setBusy('Abriendo documento…')
     setModal(undefined)
     setMenu('')
@@ -548,9 +554,11 @@ function App() {
     try {
       const next = await openFile(src, password)
       workspace.current = next.key
-      usarDocumento(
-        src instanceof File ? [src.name, src.size, src.lastModified].join('|') : src + '|' + next.name,
-      )
+      const origen =
+        borrador?.origen ??
+        (src instanceof File ? [src.name, src.size, src.lastModified].join('|') : src + '|' + next.name)
+      usarDocumento(origen)
+      autoguardado.empezar(next, borrador?.id, origen)
       setDoc(next)
       setStudio(false)
       setComparison(undefined)
@@ -581,12 +589,54 @@ function App() {
       setBusy('')
     }
   }
-  function requestOpen(src: Source) {
+  async function requestOpen(src: Source) {
     setMenu('')
-    if (dirty) {
+    volver.current = false
+    // Los cambios quedan en «Mis borradores»; solo se pregunta si no se pudieron guardar
+    const guardado = await autoguardado.guardarYa()
+    if (dirty && (doc?.protected || !guardado)) {
       source.current = src
       setModal('discard')
     } else load(src)
+  }
+  function salir() {
+    autoguardado.empezar()
+    setDoc(undefined)
+    setState({ pages: [], i: 0, selected: undefined })
+    setDirty(false)
+    setModal(undefined)
+    setMenu('')
+    setEditing(false)
+    setStudio(false)
+    setComparison(undefined)
+    setTools(undefined)
+    setStructure(false)
+    setSign(false)
+    setRedact(false)
+    setLote(false)
+    setFind(false)
+    setAtajo(undefined)
+    undo.current = []
+    redo.current = []
+    document.title = NOMBRE
+  }
+  async function irAlInicio() {
+    setMenu('')
+    setEditing(false)
+    const guardado = await autoguardado.guardarYa()
+    if (dirty && (doc?.protected || !guardado)) {
+      volver.current = true
+      setModal('discard')
+    } else salir()
+  }
+  const continuar = () => (volver.current ? salir() : load(source.current))
+  async function abrirBorrador(id: string) {
+    try {
+      const { archivo, origen } = await leerBorrador(id)
+      await load(archivo, '', { id, origen })
+    } catch (e) {
+      fail(e)
+    }
   }
   async function openIncomingPdf() {
     setIncomingPdf(false)
@@ -710,7 +760,7 @@ function App() {
       if (!asProject) contarExportacion(marca)
       setDirty(false)
       if (continueOpening) {
-        await load(source.current)
+        await continuar()
         return
       }
       notify('Descarga preparada · ' + name + (marca ? ' · con marca de agua' : ''))
@@ -1068,14 +1118,17 @@ function App() {
   }, [p?.uid])
   useEffect(() => {
     const exit = (e: BeforeUnloadEvent) => {
-      if (dirty) {
+      // Solo avisa si algo todavía no llegó a los borradores
+      const sinGuardar = autoguardado.pendiente() || (dirty && doc?.protected)
+      autoguardado.guardarYa()
+      if (sinGuardar) {
         e.preventDefault()
         e.returnValue = true
       }
     }
     window.addEventListener('beforeunload', exit)
     return () => window.removeEventListener('beforeunload', exit)
-  }, [dirty])
+  }, [dirty, doc])
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (tools || structure || sign || redact || lote || soporte || planes || guia) return
@@ -1267,6 +1320,7 @@ function App() {
           }}
           planes={() => setPlanes(true)}
           soporte={() => setSoporte(true)}
+          continuar={abrirBorrador}
         />
       )}
       {doc && p && (
@@ -1278,6 +1332,10 @@ function App() {
                 {NOMBRE} {VERSION}
               </span>
             </div>
+            <button className="alInicio" onClick={irAlInicio} title="Volver al inicio" aria-label="Inicio">
+              <House />
+              <span>Inicio</span>
+            </button>
             <i className="separator" />
             <div className="popover filename">
               <button onClick={() => toggle('file')} title="Archivo y proyecto">
@@ -2228,14 +2286,16 @@ function App() {
               {modal === 'discard' && (
                 <>
                   <p>
-                    Hay cambios sin guardar. Al abrir otro documento se descartarán.{' '}
+                    Hay cambios sin guardar. Si continúas, se descartarán.{' '}
                     {doc?.protected
                       ? 'Para conservarlos, pulsa Cancelar y exporta una copia del PDF protegido'
                       : 'Guarda un proyecto si quieres continuar después'}
                   </p>
                   <div className="buttons">
                     {cancel}
-                    <button onClick={() => load(source.current)}>Descartar y abrir</button>
+                    <button onClick={continuar}>
+                      {volver.current ? 'Descartar y salir' : 'Descartar y abrir'}
+                    </button>
                     {!doc?.protected && (
                       <button className="primary" onClick={() => download(true)}>
                         Guardar proyecto

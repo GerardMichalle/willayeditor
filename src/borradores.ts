@@ -1,0 +1,219 @@
+// Borradores: copia automática del trabajo en este equipo (IndexedDB), sin cuenta ni internet.
+// El PDF y los cambios se guardan por separado: el PDF solo se vuelve a copiar cuando cambia.
+import { useEffect, useRef } from 'react'
+import { api, empaquetar, originalDe, spec, uid, type Doc, type Sheet } from './model'
+
+export type Borrador = {
+  id: string
+  nombre: string
+  actualizado: number
+  paginas: number
+  /** Identidad del documento de partida, para no contarlo dos veces en el plan gratis */
+  origen: string
+  /** Vista previa de la primera página */
+  mini?: Blob
+}
+type Ficha = Borrador & { clave: string; pages: Sheet[] }
+
+const BASE = 'willay-borradores'
+let base: Promise<IDBDatabase> | undefined
+
+function abrirBase() {
+  base ??= new Promise<IDBDatabase>((ok, mal) => {
+    const pedido = indexedDB.open(BASE, 1)
+    pedido.onupgradeneeded = () => {
+      pedido.result.createObjectStore('fichas', { keyPath: 'id' })
+      pedido.result.createObjectStore('archivos')
+    }
+    pedido.onsuccess = () => ok(pedido.result)
+    pedido.onerror = () => mal(pedido.error)
+  }).catch((e) => {
+    base = undefined
+    throw e
+  })
+  return base
+}
+
+function pedir<T>(pedido: IDBRequest<T>) {
+  return new Promise<T>((ok, mal) => {
+    pedido.onsuccess = () => ok(pedido.result)
+    pedido.onerror = () => mal(pedido.error)
+  })
+}
+
+async function escribir(cambios: (fichas: IDBObjectStore, archivos: IDBObjectStore) => void) {
+  const t = (await abrirBase()).transaction(['fichas', 'archivos'], 'readwrite')
+  cambios(t.objectStore('fichas'), t.objectStore('archivos'))
+  await new Promise<void>((ok, mal) => {
+    t.oncomplete = () => ok()
+    t.onerror = t.onabort = () => mal(t.error)
+  })
+}
+
+const leerFicha = async (id: string) =>
+  pedir<Ficha | undefined>((await abrirBase()).transaction('fichas').objectStore('fichas').get(id))
+
+export async function listarBorradores(): Promise<Borrador[]> {
+  const fichas = await pedir<Ficha[]>(
+    (await abrirBase()).transaction('fichas').objectStore('fichas').getAll(),
+  )
+  return fichas
+    .map(({ id, nombre, actualizado, paginas, origen, mini }) => ({
+      id,
+      nombre,
+      actualizado,
+      paginas,
+      origen,
+      mini,
+    }))
+    .sort((a, b) => b.actualizado - a.actualizado)
+}
+
+/** Devuelve el borrador como archivo de proyecto, listo para abrirse con el editor. */
+export async function leerBorrador(id: string) {
+  const ficha = await leerFicha(id)
+  const pdf = await pedir<Blob | undefined>(
+    (await abrirBase()).transaction('archivos').objectStore('archivos').get(id),
+  )
+  if (!ficha || !pdf) throw Error('No se encontró el borrador')
+  const archivo = new File([empaquetar(ficha.nombre, ficha.pages, pdf)], ficha.nombre + '.pliego')
+  return { archivo, origen: ficha.origen }
+}
+
+/** Dibuja la vista previa de un borrador que todavía no la tiene. */
+export async function completarVista(id: string) {
+  const ficha = await leerFicha(id)
+  const pdf = await pedir<Blob | undefined>(
+    (await abrirBase()).transaction('archivos').objectStore('archivos').get(id),
+  )
+  if (!ficha || !pdf) return
+  const datos = new FormData()
+  datos.set('file', pdf, ficha.nombre)
+  const { key } = await (await api('open', datos)).json()
+  try {
+    const mini = await miniatura(id, key, ficha.pages[0])
+    // Se vuelve a leer: entretanto pudo eliminarse o guardarse de nuevo
+    const ahora = await leerFicha(id)
+    if (mini && ahora && !ahora.mini) await escribir((fichas) => void fichas.put({ ...ahora, mini }))
+    return mini
+  } finally {
+    await api('close', { key }).catch(() => {})
+  }
+}
+
+// La vista previa solo se vuelve a dibujar cuando cambia la primera página
+const dibujadas = new Map<string, string>()
+async function miniatura(id: string, clave: string, p: Sheet, previa?: Blob) {
+  const page = spec(p)
+  const huella = clave + JSON.stringify(page)
+  if (previa && dibujadas.get(id) === huella) return previa
+  try {
+    const scale = Math.min(280 / p.w, 360 / p.h)
+    const mini = await (await api('render', { key: clave, page, preview: true, scale })).blob()
+    dibujadas.set(id, huella)
+    return mini
+  } catch {
+    // Sin vista previa el borrador se guarda igual
+    return previa
+  }
+}
+
+export const eliminarBorrador = (id: string) =>
+  escribir((fichas, archivos) => {
+    fichas.delete(id)
+    archivos.delete(id)
+  })
+
+async function guardar(id: string, doc: Doc, pages: Sheet[], origen: string) {
+  const previa = await leerFicha(id)
+  const pdf = previa?.clave === doc.key ? undefined : await originalDe(doc.key)
+  const mini = await miniatura(id, doc.key, pages[0], previa?.mini)
+  const ficha: Ficha = {
+    id,
+    mini,
+    origen,
+    clave: doc.key,
+    nombre: doc.name,
+    actualizado: Date.now(),
+    paginas: pages.length,
+    pages,
+  }
+  await escribir((fichas, archivos) => {
+    fichas.put(ficha)
+    if (pdf) archivos.put(pdf, id)
+  })
+  // Pide al navegador que no borre estos datos si le falta espacio
+  if (!previa) navigator.storage?.persist?.().catch(() => {})
+}
+
+type Estado = { doc?: Doc; pages: Sheet[]; dirty: boolean }
+
+/** Guarda solo, como mucho cada dos segundos, mientras haya cambios. */
+export function useAutoguardado(doc: Doc | undefined, pages: Sheet[], dirty: boolean, fallo: () => void) {
+  const actual = useRef<Estado>({ pages: [], dirty: false })
+  const hecho = useRef<{ doc?: Doc; pages?: Sheet[] }>({})
+  const ficha = useRef({ id: '', origen: '' })
+  const reloj = useRef(0)
+  const cola = useRef(Promise.resolve(true))
+  const avisado = useRef(false)
+
+  // Un documento protegido no se copia: el borrador quedaría sin contraseña
+  const pendiente = () => {
+    const { doc, pages, dirty } = actual.current
+    return (
+      !!doc &&
+      !doc.protected &&
+      (doc !== hecho.current.doc || pages !== hecho.current.pages) &&
+      (dirty || !!ficha.current.id)
+    )
+  }
+
+  /** Guarda lo pendiente ya. Responde false si no se pudo. */
+  const guardarYa = () => {
+    clearTimeout(reloj.current)
+    reloj.current = 0
+    if (!pendiente()) return cola.current
+    const { doc, pages } = actual.current
+    const previo = hecho.current
+    const id = (ficha.current.id ||= uid())
+    const origen = ficha.current.origen
+    hecho.current = { doc, pages }
+    cola.current = cola.current
+      .then(() => guardar(id, doc!, pages, origen))
+      .then(
+        () => !(avisado.current = false),
+        () => {
+          hecho.current = previo
+          if (!avisado.current) fallo()
+          avisado.current = true
+          return false
+        },
+      )
+    return cola.current
+  }
+
+  /** Se llama al abrir o cerrar un documento: desde aquí se cuentan los cambios. */
+  const empezar = (doc?: Doc, id = '', origen = '') => {
+    clearTimeout(reloj.current)
+    reloj.current = 0
+    ficha.current = { id, origen }
+    hecho.current = { doc, pages: doc?.pages }
+    cola.current = Promise.resolve(true)
+  }
+
+  const ultimo = useRef(guardarYa)
+  ultimo.current = guardarYa
+  useEffect(() => {
+    actual.current = { doc, pages, dirty }
+    if (pendiente() && !reloj.current) reloj.current = window.setTimeout(() => ultimo.current(), 2000)
+  }, [doc, pages, dirty])
+  useEffect(() => {
+    const ocultar = () => {
+      if (document.visibilityState === 'hidden') ultimo.current()
+    }
+    document.addEventListener('visibilitychange', ocultar)
+    return () => document.removeEventListener('visibilitychange', ocultar)
+  }, [])
+
+  return { guardarYa, empezar, pendiente }
+}
