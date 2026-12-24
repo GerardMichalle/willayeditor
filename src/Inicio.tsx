@@ -1,7 +1,8 @@
 // Panel de inicio: lo primero que ve la persona, en lugar de un documento de prueba.
 import { useEffect, useState } from 'react'
-import { Combine, Crown, EyeOff, FilePlus2, FileDown, FileText, FolderOpen, Headset, PenLine, TableProperties, Trash2 } from 'lucide-react'
+import { Crown, FilePlus2, FileText, FolderOpen, Headset, Trash2 } from 'lucide-react'
 import { completarVista, eliminarBorrador, listarBorradores, type Borrador } from './borradores'
+import { DibujoCensurar, DibujoComprimir, DibujoFirmar, DibujoLista, DibujoUnir } from './IconosAtajos'
 import { MaxEnPC } from './Max'
 import { ThemeToggle } from './ThemeToggle'
 import { CODIGO_URL, NOMBRE } from './producto'
@@ -20,11 +21,11 @@ export function abrirEjemploDirecto() {
 }
 
 const atajos = [
-  ['sign', PenLine, 'Firmar', 'Coloca tu firma o un sello'],
-  ['merge', Combine, 'Unir PDF', 'Junta varios documentos'],
-  ['compress', FileDown, 'Comprimir', 'Reduce el peso del archivo'],
-  ['batch', TableProperties, 'Rellenar con lista', 'Un PDF por cada fila de Excel'],
-  ['redact', EyeOff, 'Censurar', 'Borra datos sensibles'],
+  ['sign', DibujoFirmar, 'Firmar', 'Coloca tu firma o un sello'],
+  ['merge', DibujoUnir, 'Unir PDF', 'Junta varios documentos'],
+  ['compress', DibujoComprimir, 'Comprimir', 'Reduce el peso del archivo'],
+  ['batch', DibujoLista, 'Rellenar con lista', 'Un PDF por cada fila de Excel'],
+  ['redact', DibujoCensurar, 'Censurar', 'Borra datos sensibles'],
 ] as const
 
 type Props = {

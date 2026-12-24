@@ -113,12 +113,48 @@
   text-align: left;
 }
 .inicio .inicioAtajos svg {
-  width: 34px;
-  height: 34px;
-  padding: 7px;
-  border-radius: 10px;
-  background: var(--color-brand-soft);
-  color: var(--color-brand-text);
+  width: 46px;
+  height: 46px;
+  margin: 0 0 4px -3px;
+}
+/* Hoja en gris y, en rojo, solo lo que hace cada acceso */
+.dibujo path,
+.dibujo circle {
+  fill: none;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.dibujo .hoja {
+  fill: var(--color-paper);
+  stroke: var(--color-ink-2);
+}
+.dibujo .fondo {
+  fill: var(--color-active);
+}
+.dibujo .trazo {
+  stroke: var(--color-ink-2);
+}
+.dibujo .renglon {
+  stroke: var(--color-ink-3);
+  opacity: 0.7;
+}
+.dibujo .rojo {
+  stroke: var(--color-brand);
+  stroke-width: 2.3;
+}
+.dibujo .barra {
+  stroke: var(--color-brand);
+  stroke-width: 4.4;
+}
+.dibujo .punto {
+  fill: var(--color-brand);
+  stroke: var(--color-paper);
+  stroke-width: 2.4;
+}
+.dibujo .blanco {
+  stroke: #fff;
+  stroke-width: 2.1;
 }
 .inicioAtajos small {
   color: var(--color-muted);
