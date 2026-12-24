@@ -12,7 +12,7 @@ export type Cell = Area & {
 export type Grid = Area & { id: string; method: string; rows: number; cols: number; cells: Cell[] }
 export type BoxRef = { page: number; block: Block }
 const byLine = (a: Block, b: Block) => a.y - b.y || a.x - b.x
-const textBlocks = (page: Sheet) => page.blocks.filter((b) => b.kind === 'text' && b.text.trim())
+const textBlocks = (page: Sheet) => page.blocks.filter((b) => b.kind === 'text' && !b.note && b.text.trim())
 const within = (c: Area, x: number, y: number) => x >= c.x && x < c.x + c.w && y >= c.y && y < c.y + c.h
 
 // Split at empty gutters. Full-width headings/footers are peeled off by

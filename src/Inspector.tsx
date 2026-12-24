@@ -24,12 +24,13 @@ import {
   TextCursorInput,
   Image as Photo,
   Highlighter,
+  StickyNote,
   ScanText,
   MousePointer2,
   Type,
   RotateCcw,
 } from 'lucide-react'
-import { clamp, round, issue, fitSuggestion, rotateCenter, type Block, type Sheet } from './model'
+import { clamp, round, issue, fitSuggestion, noteColors, rotateCenter, type Block, type Sheet } from './model'
 
 export function NumberBox({
   value,
@@ -233,9 +234,40 @@ export function Inspector({
         </div>
       ) : (
         <div className="propScroll" key={b.id}>
+          {b.note && (
+            <section>
+              <h3 className="lineTitle">
+                <StickyNote />
+                Color de la nota
+              </h3>
+              <div className="palette notas">
+                {noteColors.map(([color, name]) => (
+                  <button
+                    key={color}
+                    title={name}
+                    aria-label={'Papel ' + name.toLowerCase()}
+                    className={b.note === color ? 'chosen' : ''}
+                    onClick={() => change({ note: color })}
+                    style={{ background: color, color: '#333' }}
+                  >
+                    {b.note === color && <Check />}
+                  </button>
+                ))}
+                <label title="Otro color" style={{ background: b.note }}>
+                  <Plus />
+                  <input
+                    type="color"
+                    aria-label="Otro color para la nota"
+                    value={b.note}
+                    onChange={(e) => change({ note: e.target.value }, 'papel')}
+                  />
+                </label>
+              </div>
+            </section>
+          )}
           {text ? (
             <section>
-              {fragment && (
+              {fragment && !b.note && (
                 <button className="separate" onClick={split}>
                   Separar selección en otro cuadro
                 </button>
@@ -406,7 +438,7 @@ export function Inspector({
                   Unir líneas del párrafo
                 </button>
               )}
-              {!fragment && (b.lines?.length || b.text.split('\n').length) > 1 && (
+              {!fragment && !b.note && (b.lines?.length || b.text.split('\n').length) > 1 && (
                 <button className="inlineAction" onClick={split}>
                   <TextCursorInput />
                   Separar por líneas
@@ -442,7 +474,7 @@ export function Inspector({
                       onSet={(n) => change(k === 'w' ? { w: n, fixed: true } : { [k]: n })}
                     />
                   ))}
-                {text && (
+                {text && !b.note && (
                   <NumberBox
                     title="Rotación del texto"
                     min={-360}

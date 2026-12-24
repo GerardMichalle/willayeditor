@@ -5,7 +5,7 @@ import { carlito } from './carlito'
 export { inspect, fonts }
 
 type Resources = Record<string, Record<string, pdf.PDFObject>>
-type Edit = Partial<Block> & { opacity?: number }
+type Edit = Omit<Partial<Block>, 'kind'> & { kind?: Block['kind'] | 'note'; opacity?: number }
 type ImageEdit = { id: string; box: number[] | null }
 type Spec = { hidden?: string[]; items?: Edit[]; imageEdits?: ImageEdit[]; ocr?: string }
 
@@ -198,6 +198,28 @@ function createLayer(page: pdf.PDFPage) {
         alpha(edit.opacity ?? 0.38),
         color(edit.color) + ' rg',
         values([x, y, w, h]) + ' re f',
+        'Q',
+      )
+    } else if (edit.kind === 'note') {
+      // Papel de color con la esquina inferior derecha doblada
+      const fold = Math.min(12, w / 3, h / 3),
+        right = x + w,
+        bottom = y + h
+      const shade = color(edit.color)
+        .split(' ')
+        .map((v) => Number(v) * 0.86)
+      commands.push(
+        'q',
+        color(edit.color) + ' rg',
+        values([x, y]) + ' m',
+        values([right, y]) + ' l',
+        values([right, bottom - fold]) + ' l',
+        values([right - fold, bottom]) + ' l',
+        values([x, bottom]) + ' l h f',
+        values(shade) + ' rg',
+        values([right, bottom - fold]) + ' m',
+        values([right - fold, bottom - fold]) + ' l',
+        values([right - fold, bottom]) + ' l h f',
         'Q',
       )
     } else if (edit.kind === 'image') {

@@ -7,7 +7,20 @@ import {
   type PointerEvent as PE,
 } from 'react'
 import { LoaderCircle } from 'lucide-react'
-import { api, clamp, layout, round, spec, turn, keepOnPage, type Block, type Sheet, type Mode } from './model'
+import {
+  api,
+  clamp,
+  layout,
+  noteColors,
+  round,
+  spec,
+  turn,
+  keepOnPage,
+  NOTE_PAD,
+  type Block,
+  type Sheet,
+  type Mode,
+} from './model'
 
 export function Raster({
   p,
@@ -197,7 +210,7 @@ export function Canvas({ p, session, scale, mode, selected, editing, select, cha
     if (d.tap) return
     const { b, handle } = d
     if (!b) {
-      if (mode === 'mark' || mode === 'text')
+      if (mode === 'mark' || mode === 'text' || mode === 'note')
         setMark({
           left: Math.min(pt.x, d.x),
           top: Math.min(pt.y, d.y),
@@ -214,7 +227,7 @@ export function Canvas({ p, session, scale, mode, selected, editing, select, cha
       const local = turn(dx, dy, -(b.angle || 0))
       let w = clamp(
         b.w + local.x * (left ? -1 : 1),
-        Math.max(6, b.kind === 'text' ? b.size * 0.65 : 6),
+        b.note ? 60 : Math.max(6, b.kind === 'text' ? b.size * 0.65 : 6),
         b.angle ? Math.hypot(p.w, p.h) : left ? b.x + b.w : p.w - b.x,
       )
       let h = handle.length === 2 ? clamp(b.h + dy * (top ? -1 : 1), 4, top ? b.y + b.h : p.h - b.y) : b.h
@@ -225,8 +238,10 @@ export function Canvas({ p, session, scale, mode, selected, editing, select, cha
         h = b.h * ratio
       }
       const size =
-        b.kind === 'text' && handle.length === 2 ? clamp(round((b.size * w) / b.w), 2, 600) : b.size
-      const rect = layout({ ...b, x: left ? b.x + b.w - w : b.x, w, h, size, fixed: true }, p)
+        b.kind === 'text' && !b.note && handle.length === 2 ? clamp(round((b.size * w) / b.w), 2, 600) : b.size
+      // Las esquinas de una nota cambian el papel, no el tamaño de la letra
+      const noteHeight = b.note && handle.length === 2 ? Math.max(40, h) : b.noteHeight
+      const rect = layout({ ...b, x: left ? b.x + b.w - w : b.x, w, h, size, noteHeight, fixed: true }, p)
       const move = turn(left ? b.w - w : 0, top ? b.h - rect.h : 0, b.angle)
       setDraft({ ...rect, x: b.x + move.x, y: b.y + move.y })
     }
@@ -243,8 +258,8 @@ export function Canvas({ p, session, scale, mode, selected, editing, select, cha
       if (!d.moved) select()
       return
     }
-    // Un toque sobre una firma, imagen o resaltado lo selecciona para poder moverlo
-    if (d.tap && b && b.kind !== 'text') {
+    // Un toque sobre una firma, imagen, nota o resaltado lo selecciona para poder moverlo
+    if (d.tap && b && (b.kind !== 'text' || b.note)) {
       select(b.id, false)
       return
     }
@@ -259,7 +274,7 @@ export function Canvas({ p, session, scale, mode, selected, editing, select, cha
         if (range && mirror.contains(range.startContainer)) cursor.current = range.startOffset
       }
       select(b.id, true)
-    } else if (!b && (mode === 'text' || mode === 'mark')) {
+    } else if (!b && (mode === 'text' || mode === 'mark' || mode === 'note')) {
       const dx = Math.abs(pt.x - d.x),
         dy = Math.abs(pt.y - d.y)
       if (dx > 6) add(Math.min(pt.x, d.x), Math.min(pt.y, d.y), dx, dy)
@@ -299,6 +314,14 @@ export function Canvas({ p, session, scale, mode, selected, editing, select, cha
             // Keep the printed glyphs visible until the replacement background is ready.
             const ready = !b.native || hidden.includes(b.id)
             const shown = ready && (b.changed || writing || b === draft)
+            // El texto de la nota deja libre el borde del papel
+            const inner: CSSProperties = {
+              position: 'absolute',
+              left: NOTE_PAD,
+              top: NOTE_PAD,
+              width: b.w - 2 * NOTE_PAD,
+              height: b.h - 2 * NOTE_PAD,
+            }
             const format: CSSProperties = {
               fontFamily: '"' + b.font + '"',
               fontWeight: b.bold ? 700 : 400,
@@ -317,6 +340,7 @@ export function Canvas({ p, session, scale, mode, selected, editing, select, cha
                 className={
                   'object ' +
                   b.kind +
+                  (b.note ? ' note' : '') +
                   (b.embedded ? ' embedded' : '') +
                   (chosen ? ' selected' : '') +
                   (matches.includes(b.id) ? ' match' : '')
@@ -324,7 +348,13 @@ export function Canvas({ p, session, scale, mode, selected, editing, select, cha
                 data-current={chosen}
                 data-id={b.id}
                 aria-label={
-                  b.kind === 'text' ? b.text.slice(0, 96) : b.kind === 'image' ? 'Imagen' : 'Resaltado'
+                  b.note
+                    ? ('Nota ' + b.text.slice(0, 90)).trim()
+                    : b.kind === 'text'
+                      ? b.text.slice(0, 96)
+                      : b.kind === 'image'
+                        ? 'Imagen'
+                        : 'Resaltado'
                 }
                 style={{
                   left: b.x,
@@ -335,13 +365,17 @@ export function Canvas({ p, session, scale, mode, selected, editing, select, cha
                   transform: b.angle ? 'rotate(' + b.angle + 'deg)' : undefined,
                 }}
               >
+                {b.note && (
+                  <div className="papel" style={{ '--papel': b.note } as CSSProperties} />
+                )}
                 {b.kind === 'text' ? (
                   writing ? (
                     <textarea
                       ref={input}
                       aria-label="Editar contenido del texto"
                       value={b.text}
-                      style={format}
+                      placeholder={b.note ? 'Escribe tu nota' : undefined}
+                      style={b.note ? { ...format, ...inner } : format}
                       spellCheck={false}
                       onChange={(e) => change({ text: e.target.value }, 'typing')}
                       onKeyDown={(e) => {
@@ -353,7 +387,7 @@ export function Canvas({ p, session, scale, mode, selected, editing, select, cha
                       }}
                     />
                   ) : (
-                    <div className="mirror" style={{ ...format, opacity: shown ? 1 : 0 }}>
+                    <div className="mirror" style={{ ...format, ...(b.note ? inner : {}), opacity: shown ? 1 : 0 }}>
                       {b.text}
                     </div>
                   )
@@ -377,6 +411,28 @@ export function Canvas({ p, session, scale, mode, selected, editing, select, cha
                     {['nw', 'ne', 'w', 'e', 'sw', 'se'].map((key) => (
                       <span key={key} className={'handle ' + key} data-handle={key} />
                     ))}
+                    {b.note && b !== draft && (
+                      <div
+                        className={'tonos' + ((p.h - b.y - b.h) * scale < 56 ? ' arriba' : '')}
+                        role="group"
+                        aria-label="Color de la nota"
+                        onPointerDown={(e) => {
+                          e.preventDefault()
+                          e.stopPropagation()
+                        }}
+                      >
+                        {noteColors.map(([color, name]) => (
+                          <button
+                            key={color}
+                            title={'Nota color ' + name.toLowerCase()}
+                            aria-label={'Nota color ' + name.toLowerCase()}
+                            aria-pressed={b.note === color}
+                            style={{ background: color }}
+                            onClick={() => change({ note: color })}
+                          />
+                        ))}
+                      </div>
+                    )}
                   </>
                 )}
               </div>

@@ -13,6 +13,7 @@ import {
   Image as ImageIcon,
   Hand,
   Highlighter,
+  StickyNote,
   ScanText,
   Search,
   Minus,
@@ -56,6 +57,7 @@ import '@fontsource/ibm-plex-mono/latin-400.css'
 import '@fontsource/ibm-plex-mono/latin-500.css'
 import './theme.css'
 import './letras.css'
+import './notas.css'
 import './style.css'
 import './studio.css'
 import { Assistant } from './Assistant'
@@ -95,6 +97,7 @@ import {
   ApiError,
   clamp,
   fresh,
+  freshNote,
   issue,
   layout,
   native,
@@ -428,7 +431,8 @@ function App() {
   }
   function add(x: number, y: number, w?: number, h?: number) {
     const item = fresh(x, y)
-    if (mode === 'mark')
+    if (mode === 'note') addBlock(freshNote(x, y, w, w ? h : undefined), true)
+    else if (mode === 'mark')
       addBlock({
         ...item,
         kind: 'mark',
@@ -1191,8 +1195,8 @@ function App() {
         return
       }
       if (typing) return
-      if (!ctrl && k === 't') {
-        tool('text')
+      if (!ctrl && (k === 't' || k === 'n')) {
+        tool(k === 't' ? 'text' : 'note')
         return
       }
       if (k === 'pageup' || k === 'pagedown') {
@@ -1570,6 +1574,14 @@ function App() {
                     <Highlighter />
                     <span>Resaltar</span>
                   </button>
+                  <button
+                    title="Añadir nota (N)"
+                    className={mode === 'note' ? 'selectedTool' : ''}
+                    onClick={() => tool('note')}
+                  >
+                    <StickyNote />
+                    <span>Nota</span>
+                  </button>
                 </div>
                 <div className="isla">
                   <button title="Reconocimiento de texto en escaneos" onClick={askOcr}>
@@ -1933,6 +1945,8 @@ function App() {
                   ? 'Haz clic o arrastra para crear un cuadro de texto'
                   : mode === 'mark'
                     ? 'Arrastra sobre la zona que quieres resaltar'
+                    : mode === 'note'
+                    ? 'Haz clic donde quieres pegar la nota'
                     : editing
                       ? 'Esc para terminar de editar'
                       : b

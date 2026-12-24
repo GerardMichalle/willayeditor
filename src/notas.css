@@ -1,0 +1,110 @@
+/* Notas adhesivas: papel de color con la esquina doblada, igual al que sale en el PDF */
+.papel {
+  position: absolute;
+  inset: 0;
+  background: var(--papel);
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%);
+  pointer-events: none;
+}
+.papel::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 12px;
+  height: 12px;
+  background: color-mix(in srgb, var(--papel) 86%, black);
+  clip-path: polygon(0 0, 100% 0, 0 100%);
+}
+/* Siempre encima del texto de la página */
+.paper .object.text.note.note {
+  z-index: 4;
+  cursor: move;
+}
+.paper .object.text.note.note.selected {
+  z-index: 6;
+}
+.object.note textarea::placeholder {
+  color: rgb(28 36 44 / 0.45);
+  opacity: 1;
+}
+.mode-note {
+  cursor: crosshair;
+  touch-action: none;
+}
+.mode-note .object {
+  pointer-events: none;
+}
+.mode-note .dragShape {
+  background: #fff1a399;
+}
+
+/* Colores a mano junto a la nota elegida */
+.tonos {
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  display: flex;
+  gap: 6px;
+  padding: 6px;
+  background: var(--color-paper);
+  border: 1px solid var(--color-line-2);
+  border-radius: 999px;
+  cursor: default;
+  transform: translateX(-50%) scale(var(--inv)) translateY(14px);
+  transform-origin: 50% 0;
+}
+.tonos.arriba {
+  top: auto;
+  bottom: 100%;
+  transform: translateX(-50%) scale(var(--inv)) translateY(-14px);
+  transform-origin: 50% 100%;
+}
+.tonos button {
+  width: 22px;
+  height: 22px;
+  min-width: 0;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid rgb(10 10 14 / 0.12);
+}
+.tonos button[aria-pressed='true'] {
+  outline: 1.5px solid var(--color-brand);
+  outline-offset: 1.5px;
+}
+@media (pointer: coarse) {
+  .tonos {
+    gap: 8px;
+    padding: 7px;
+  }
+  .tonos button {
+    width: 28px;
+    height: 28px;
+  }
+}
+
+/* Panel de propiedades */
+.palette.notas {
+  margin-top: 10px;
+}
+.palette.notas label {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 21px;
+  height: 21px;
+  border-radius: 50%;
+  border: 1px dashed var(--color-muted);
+  color: #333;
+  cursor: pointer;
+  overflow: hidden;
+}
+.palette.notas label svg {
+  width: 12px;
+}
+.palette.notas label input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}

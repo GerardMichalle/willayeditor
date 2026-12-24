@@ -26,6 +26,10 @@ export type Block = {
   changed?: boolean
   fixed?: boolean
   frameHeight?: number
+  /** Color del papel cuando el texto es una nota adhesiva. */
+  note?: string
+  /** Alto que eligió el usuario para la nota; crece solo si el texto no cabe. */
+  noteHeight?: number
 }
 export type Area = { x: number; y: number; w: number; h: number }
 export type Field = Area & {
@@ -72,7 +76,7 @@ export type Doc = {
   sourcePages?: Sheet[]
 }
 export type Snapshot = { pages: Sheet[]; i: number; selected?: string }
-export type Mode = 'edit' | 'text' | 'mark' | 'preview' | 'hand'
+export type Mode = 'edit' | 'text' | 'mark' | 'note' | 'preview' | 'hand'
 export const uid = () => crypto.randomUUID()
 export const clamp = (n: number, min: number, max: number) => Math.max(min, Math.min(max, n))
 export const round = (n: number) => Math.round(n * 100) / 100
@@ -101,6 +105,37 @@ export function rotateCenter(b: Block, p: Sheet, angle: number) {
   const first = turn(b.w / 2, b.h / 2, b.angle),
     second = turn(b.w / 2, b.h / 2, angle)
   return keepOnPage({ ...b, angle, x: b.x + first.x - second.x, y: b.y + first.y - second.y }, p)
+}
+/** Margen entre el borde de la nota y su texto, en puntos. */
+export const NOTE_PAD = 10
+export const noteColors = [
+  ['#fff1a3', 'Amarillo'],
+  ['#ffd3de', 'Rosado'],
+  ['#d2efc4', 'Verde'],
+  ['#cbe5fb', 'Celeste'],
+  ['#ffdcb3', 'Naranja'],
+  ['#e2d6f7', 'Lila'],
+] as const
+export function freshNote(x: number, y: number, w = 150, h = 110): Block {
+  return {
+    ...fresh(x, y),
+    text: '',
+    size: 12,
+    lineHeight: 1.3,
+    w: Math.max(60, w),
+    h: Math.max(40, h),
+    noteHeight: Math.max(40, h),
+    note: noteColors[0][0],
+    fixed: true,
+  }
+}
+/** Una nota se dibuja como un papel de color con su texto encima. */
+function drawn(b: Block) {
+  if (!b.note) return [b]
+  const paper = { id: b.id, kind: 'note', x: b.x, y: b.y, w: b.w, h: b.h, color: b.note }
+  if (!b.text.trim()) return [paper]
+  const { note, noteHeight, ...text } = b
+  return [paper, { ...text, x: b.x + NOTE_PAD, y: b.y + NOTE_PAD, w: b.w - 2 * NOTE_PAD, h: b.h - 2 * NOTE_PAD }]
 }
 export function fresh(x: number, y: number): Block {
   return {
@@ -153,7 +188,12 @@ export function spec(p: Sheet, active?: string, draw = true) {
       active && p.blocks.some((b) => b.id === active && b.native && !b.changed)
         ? [...p.hidden, active]
         : p.hidden,
-    items: draw ? p.blocks.filter((b) => b.changed && !b.embedded) : [],
+    // Las notas van al final: siempre quedan pegadas encima de lo demás
+    items: draw
+      ? [...p.blocks.filter((b) => !b.note), ...p.blocks.filter((b) => b.note)]
+          .filter((b) => b.changed && !b.embedded)
+          .flatMap(drawn)
+      : [],
   }
 }
 const measure = document.createElement('canvas').getContext('2d')!
@@ -177,10 +217,11 @@ function holgura(p: Sheet) {
 export function layout(b: Block, p: Sheet, expand = false): Block {
   if (b.kind !== 'text') return b
   const text = b.text.replace(/\r\n?/g, '\n').replace(/\t/g, '    ')
-  let w = b.w
-  if (expand && !b.fixed && !b.angle && !text.includes('\n') && b.align === 'left') {
+  let w = b.note ? Math.max(b.size, b.w - 2 * NOTE_PAD) : b.w
+  if (expand && !b.note && !b.fixed && !b.angle && !text.includes('\n') && b.align === 'left') {
     const next = p.blocks.filter(
-      (a) => a.id !== b.id && a.kind === 'text' && a.x >= b.x + b.w - 2 && a.y < b.y + b.h && a.y + a.h > b.y,
+      (a) =>
+        a.id !== b.id && a.kind === 'text' && !a.note && a.x >= b.x + b.w - 2 && a.y < b.y + b.h && a.y + a.h > b.y,
     )
     const limit = Math.min(p.w - 5, ...next.map((a) => a.x - 3)) - b.x
     w = Math.max(w, Math.min(widthOf(text, b) + 3, limit))
@@ -204,7 +245,9 @@ export function layout(b: Block, p: Sheet, expand = false): Block {
     }
     if (rest || !para) lines.push(rest)
   }
-  return { ...b, w, text, lines, h: Math.max(1, lines.length) * b.size * b.lineHeight }
+  const h = Math.max(1, lines.length) * b.size * b.lineHeight
+  if (b.note) return { ...b, text, lines, h: Math.max(b.noteHeight || 0, h + 2 * NOTE_PAD) }
+  return { ...b, w, text, lines, h }
 }
 // Check both the current frame and its neighbours. A frame may already
 // overlap other lines if the user expanded it just before asking for help.
@@ -247,15 +290,19 @@ export function update(p: Sheet, id: string, delta: Partial<Block> | null) {
   return { ...p, blocks, hidden }
 }
 export function issue(p: Sheet, b: Block) {
-  if (!b.changed || (b.kind === 'text' && !b.text.trim())) return ''
+  if (!b.changed || (b.kind === 'text' && !b.note && !b.text.trim())) return ''
   const box = bounds(b)
   if (box.x < -0.1 || box.y < -0.1 || box.x + box.w > p.w + 0.1 || box.y + box.h > p.h + 0.1)
     return 'El contenido sale de la página'
   if (
     b.kind === 'text' &&
+    !b.note &&
     p.blocks.some(
       (o) =>
-        b.id !== o.id && o.kind === 'text' && intersects(box, bounds(o), Math.min(b.size, o.size) * 0.26),
+        b.id !== o.id &&
+        o.kind === 'text' &&
+        !o.note &&
+        intersects(box, bounds(o), Math.min(b.size, o.size) * 0.26),
     )
   )
     return 'El cuadro se cruza con otro texto'
@@ -402,6 +449,8 @@ export async function openFile(source: Source, password = ''): Promise<Doc> {
           !/^#[a-f0-9]{6}$/i.test(b.color) ||
           typeof b.font !== 'string' ||
           ![b.x, b.y, b.w, b.h, b.size, b.lineHeight, b.letterSpacing, b.angle ?? 0].every(Number.isFinite) ||
+          (b.note !== undefined && !/^#[a-f0-9]{6}$/i.test(b.note)) ||
+          !Number.isFinite(b.noteHeight ?? 0) ||
           (b.kind === 'image' && !b.embedded && !b.data?.match(/^data:image\/(jpeg|png);base64,/))
         )
           throw Error('El proyecto contiene un objeto inválido')

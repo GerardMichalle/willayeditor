@@ -301,6 +301,24 @@ def place(page, change):
     return fitz.Rect(x, y, x + w, y + h) * page.derotation_matrix
 
 
+def draw_note(page, item):
+    """Papel de color con la esquina inferior derecha doblada."""
+    if not re.fullmatch(r"#[0-9a-fA-F]{6}", item["color"]):
+        abort(422, "Revisa el color de la nota.")
+    x, y, w, h = (float(item[k]) for k in ("x", "y", "w", "h"))
+    fold = min(12, w / 3, h / 3)
+    right, bottom = x + w, y + h
+    color = tuple(v / 255 for v in bytes.fromhex(item["color"][1:]))
+
+    def shape(points, fill):
+        page.draw_polyline([fitz.Point(*pt) * page.derotation_matrix for pt in points],
+                           color=None, fill=fill, width=0, closePath=True)
+
+    shape([(x, y), (right, y), (right, bottom - fold), (right - fold, bottom), (x, bottom)], color)
+    shape([(right, bottom - fold), (right - fold, bottom - fold), (right - fold, bottom)],
+          tuple(v * .86 for v in color))
+
+
 def paint(page, session, spec, draw):
     embedded.edit(page, spec.get("imageEdits"))
     src = spec["src"]
@@ -340,6 +358,12 @@ def paint(page, session, spec, draw):
             color = bytes.fromhex(item["color"][1:])
             page.draw_rect(rect, color=None, fill=tuple(v / 255 for v in color),
                            fill_opacity=.38, width=0)
+        elif kind == "note":
+            # El papel tapa lo que ya estaba escrito: primero sale el texto pendiente
+            if blocks:
+                motor.draw(page, blocks)
+                blocks = []
+            draw_note(page, item)
         else:
             if (item["font"] not in motor.FONT_FAMILIES or
                     not re.fullmatch(r"#[0-9a-fA-F]{6}", item["color"])):
