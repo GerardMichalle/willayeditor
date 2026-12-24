@@ -243,6 +243,11 @@ export function Canvas({ p, session, scale, mode, selected, editing, select, cha
       if (!d.moved) select()
       return
     }
+    // Un toque sobre una firma, imagen o resaltado lo selecciona para poder moverlo
+    if (d.tap && b && b.kind !== 'text') {
+      select(b.id, false)
+      return
+    }
     if (draft && b && d.moved) change(draft)
     else if (b && !d.handle && !d.moved && b.kind === 'text') {
       // Place the insertion point at the nearest glyph on a single click.
