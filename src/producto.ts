@@ -17,6 +17,15 @@ export const APP_URL = 'https://play.google.com/store/apps/details?id=com.willay
 export const GRATIS_AL_MES = 5
 export const MARCA_TEXTO = 'Willay · willayedu.com'
 
+const EN_ESTA_PC = /^(localhost|127\.0\.0\.1)$/.test(location.hostname)
+/**
+ * Venta del plan Plus. Por ahora solo se ve al probar en esta PC: poner en true cuando haya WhatsApp, RUC y hosting.
+ * Los programas de Windows y Android también abren en localhost: si se empaquetan antes de vender, poner en false.
+ */
+export const VENTAS: boolean = EN_ESTA_PC
+export const PRECIO_PLUS = '9.90'
+export const PRECIO_PLUS_ANUAL = '89.90'
+
 // Servidor de IA de la versión web. En local se usa el de servidor-ia/; al publicar se define VITE_IA_URL.
 /** Preguntas de IA al mes. El límite real lo aplica el servidor (servidor-ia). */
 export const IA_GRATIS = 5
@@ -25,8 +34,7 @@ export const IA_PRO = 400
 export const IA_AVANZADAS = 20
 export const IA_INSTITUCION = 100
 export const IA_URL: string =
-  import.meta.env.VITE_IA_URL ||
-  (WEB && /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? 'http://127.0.0.1:5500/ia' : '')
+  import.meta.env.VITE_IA_URL || (WEB && EN_ESTA_PC ? 'http://127.0.0.1:5500/ia' : '')
 /** El asistente se muestra como «muy pronto» mientras no haya clave de IA. Poner en false para activarlo. */
 export const IA_PRONTO = true
 /** En el navegador sin servidor de IA, el asistente se oculta (salvo que se anuncie como próximo). */

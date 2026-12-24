@@ -129,12 +129,18 @@ try {
     assert.equal(await caja.locator('.soporteSirvio').count(), 0)
     await caja.getByRole('button', { name: 'Hablar con un asesor' }).last().click()
     assert.equal(await caja.getByLabel('¿En qué te ayudamos?').inputValue(), 'mi pdf pesa mucho')
-    const correo = caja.getByRole('link', { name: 'Enviar por correo' }).or(caja.locator('a.primary'))
-    assert.equal(await correo.first().getAttribute('href'), null)
-    await caja.getByText('Solo faltan tu nombre y tu celular o correo').waitFor()
+    const correo = caja.getByRole('link', { name: /^Enviar por/ })
+    // Si falta algo no se abre nada: lo dice en cada casilla y lleva a la primera
+    await correo.click()
+    await caja.getByText('Escribe tu nombre').waitFor()
+    assert.ok(await caja.getByLabel('Tu nombre').evaluate((e) => e === document.activeElement))
+    assert.equal(context.pages().length, 1)
     await foto('equipo')
-    await caja.getByLabel('¿Cómo te llamas?').fill('Prueba Uno')
-    await caja.getByLabel('¿Dónde te respondemos?').fill('000000000')
+    await caja.getByLabel('Tu nombre').fill('Prueba Uno')
+    await caja.getByLabel('Tu celular o correo').fill('12345')
+    await caja.getByText('un celular de 9 dígitos').waitFor()
+    await caja.getByLabel('Tu celular o correo').fill('000 000 000')
+    assert.equal(await caja.locator('.falta').count(), 0)
     assert.equal(await caja.getByLabel(/AnyDesk/).count(), 0)
     await caja.getByLabel(/se conecte a mi equipo/).check()
     await caja.getByLabel(/Código de AnyDesk/).fill('123')
@@ -148,6 +154,13 @@ try {
     await caja.getByLabel(/se conecte a mi equipo/).uncheck()
     cuerpo = decodeURIComponent(await correo.first().getAttribute('href'))
     assert.doesNotMatch(cuerpo, /AnyDesk/)
+    // Se abre el correo con todo escrito y la ventana dice qué falta
+    await context.route(/mail\.google\.com/, (r) => r.fulfill({ body: 'correo de prueba' }))
+    const nueva = context.waitForEvent('page')
+    await correo.click()
+    await (await nueva).close()
+    await caja.getByText('Falta un paso').waitFor()
+    await foto('enviado')
 
     // Nada se sale de la ventana a lo ancho
     for (const vista of ['Hablar con un asesor', 'Chat con Max']) {

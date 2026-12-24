@@ -521,7 +521,6 @@ export function saludos(hora: number, documento?: string): string[] {
 
 export type Solicitud = {
   nombre: string
-  institucion: string
   contacto: string
   problema: string
   anydesk: string
@@ -529,7 +528,6 @@ export type Solicitud = {
 
 export function mensajeSolicitud(s: Solicitud, version: string, consultas: string[] = []): string {
   const lineas = ['Solicitud de soporte', '', 'Nombre: ' + s.nombre.trim()]
-  if (s.institucion.trim()) lineas.push('Institución: ' + s.institucion.trim())
   lineas.push('Contacto: ' + s.contacto.trim())
   if (s.anydesk.trim()) lineas.push('Código de AnyDesk: ' + s.anydesk.trim())
   lineas.push('Versión del editor: ' + version, '', 'Problema:', cuidar(s.problema.trim()).texto)

@@ -1,4 +1,4 @@
-// Etiqueta PRO: marca lo que trae el plan de pago
+// Etiqueta PRO o PLUS: marca lo que trae el plan de pago y el que está activo
 import { Crown } from 'lucide-react'
 import './planes.css'
 

@@ -176,39 +176,439 @@
   background: linear-gradient(120deg, var(--color-ai), var(--color-brand));
 }
 
-/* Aviso de «muy pronto» */
-.maxHero.maxPronto {
+/* Presentación de «muy pronto»: Max y unas hojas flotan sobre agua que responde al mouse (agua.ts). Sin WebGL 2 o con menos
+   movimiento queda el fondo de degradados, quieto. Con el panel cerrado no se anima nada. */
+.aiScroll.maxEscena {
+  display: flex;
+  padding: 0 14px 14px;
+}
+.maxPronto {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  flex: 1;
+  display: flex;
   flex-direction: column;
+  align-items: center;
+  min-height: min-content;
+  padding: 14px 16px 12px;
+  border-radius: 22px;
   text-align: center;
-  padding: 24px 18px 20px;
+  color: var(--color-ia-claro);
+  background:
+    radial-gradient(75% 48% at 8% 28%, var(--color-ia-halo-1), transparent),
+    radial-gradient(85% 58% at 100% 78%, var(--color-ia-halo-2), transparent), var(--color-ia-fondo);
+  box-shadow: inset 0 0 0 1px var(--color-ia-filo);
 }
-.assistant .maxHero.maxPronto .maxPC {
-  width: 170px;
+.maxAgua {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  opacity: 0;
 }
-.maxAvance {
+.conAgua .maxAgua {
+  opacity: 1;
+}
+.maxPronto-estado,
+.maxPronto h2 {
+  color: transparent;
+  background: linear-gradient(100deg, var(--color-ia-claro) 35%, var(--color-ia-titulo-1), var(--color-ia-titulo-2));
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+.maxPronto-estado {
+  font-size: 18px;
+  line-height: 1.3;
+  font-weight: 600;
+  letter-spacing: -0.3px;
+}
+.maxOrbita {
+  position: relative;
+  width: 240px;
+  height: 170px;
+  margin-top: auto;
+  animation: maxEmerge 1.3s cubic-bezier(0.16, 1, 0.3, 1) 0.2s both;
+}
+/* Mismo sitio que MAX en MaxPronto.tsx: ahí se dibuja su reflejo */
+.assistant .maxOrbita .maxPC {
+  position: absolute;
+  left: 41px;
+  top: 8px;
+  z-index: 1;
+  width: 158px;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  transform-origin: 50% 95%;
+  will-change: transform;
+  animation: none;
+}
+/* Mira hacia el mouse: los ojos y el hocico se adelantan a la cabeza y las orejas se quedan atrás */
+.maxOrbita .maxCabeza {
+  translate: calc(var(--mx, 0) * 2.4px) calc(var(--my, 0) * 1.6px);
+  rotate: calc(var(--mx, 0) * 3deg);
+}
+.maxOrbita .maxOjos {
+  translate: calc(var(--mx, 0) * 4px) calc(var(--my, 0) * 3px);
+  scale: 1 var(--ojo, 1);
+}
+.maxOrbita .maxHocico {
+  translate: calc(var(--mx, 0) * 5px) calc(var(--my, 0) * 3.4px);
+}
+.maxOrbita .maxOreja {
+  translate: calc(var(--mx, 0) * -2px) calc(var(--my, 0) * -1.6px);
+}
+/* Aquí Max está en calma: agua.ts lo mece y le hace parpadear, y solo teclea mientras trabaja en la hoja. Animar sus partes
+   todo el rato costaba más que el agua entera. */
+.maxOrbita .max .maxCabeza,
+.maxOrbita .max .maxOreja,
+.maxOrbita .max .maxOjos,
+.maxOrbita .max:not(.trabajando) * {
+  animation: none;
+}
+.maxHoja {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 26px;
+  height: 32px;
+  will-change: transform;
+}
+.maxHoja path {
+  fill: none;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.maxHoja .papel {
+  fill: var(--color-ia-claro);
+}
+.maxHoja .doblez,
+.maxHoja .linea {
+  stroke: var(--color-ia-tinta);
+}
+.maxHoja .acento {
+  stroke: var(--color-brand);
+}
+.maxPronto h2 {
   margin: 0;
-  padding: 0;
-  list-style: none;
-  display: grid;
-  gap: 8px;
+  font-size: 42px;
+  line-height: 1.05;
+  font-weight: 700;
+  letter-spacing: -1.6px;
 }
-.maxAvance li {
+/* Estos dos textos los pinta el agua, que los dobla al pasar; aquí quedan para los lectores de pantalla */
+.conAgua .maxPronto-estado,
+.conAgua h2 {
+  background: none;
+}
+.maxPronto > p {
+  animation: maxEntra 1.1s cubic-bezier(0.16, 1, 0.3, 1) 0.5s both;
+  margin: 5px 0 12px;
+  font-size: 13px;
+  line-height: 1.45;
+  opacity: 0.8;
+}
+/* La hoja donde se ve trabajar a Max. Cada ejemplo dura lo mismo que CADA en MaxPronto.tsx: pide, pasa la luz, cambia la hoja y
+   responde. El estado sin animar es siempre el resultado final. */
+.maxDemo {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: auto;
+  font-size: 12.5px;
+  line-height: 1.35;
+  text-align: left;
+  animation: maxEmerge 1.2s cubic-bezier(0.16, 1, 0.3, 1) 0.4s both;
+}
+.maxDemo .pide {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 10px;
-  padding: 11px 12px;
-  border: 1px solid var(--color-line);
-  border-radius: 13px;
-  font-size: 12px;
-  color: var(--color-ink-2);
 }
-.assistant .maxAvance svg {
-  width: 16px;
-  height: 16px;
+.assistant .maxDemo small {
+  font-size: 11px;
+  color: inherit;
+  opacity: 0.72;
+}
+.maxDemo .pide span {
+  padding: 7px 12px;
+  border-radius: 14px 14px 4px;
+  background: var(--color-ia-filo);
+  animation: maxEntra 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.1s both;
+}
+.maxPapel {
+  will-change: transform;
+}
+.maxPapel > div {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  height: 94px;
+  padding: 11px 14px;
+  border-radius: 10px;
+  color: var(--color-ia-noche);
+  background: var(--color-ia-claro);
+  clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 0 100%);
+}
+/* Esquina doblada, como en los iconos del editor */
+.maxPapel > div::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 18px;
+  height: 18px;
+  border-radius: 0 0 0 5px;
+  background: var(--color-ia-tinta);
+}
+.maxPapel b,
+.maxPapel > div > span {
+  animation: maxAparece 0.5s ease-out both;
+}
+.maxPapel b {
+  font-size: 13px;
+  font-weight: 650;
+}
+.maxPapel .barra {
   flex: none;
-  color: var(--color-ai);
+  display: block;
+  height: 5px;
+  margin: 2px 0;
+  border-radius: 3px;
+  background: var(--color-ia-tinta);
+  opacity: 0.5;
+}
+.maxPapel .barrido {
+  position: absolute;
+  inset: 0 45% 0 -10%;
+  background: linear-gradient(100deg, transparent 10%, var(--color-ia-resalte) 72%, var(--color-ia-titulo-1) 88%, transparent 92%);
+  mix-blend-mode: multiply;
+  opacity: 0;
+  animation: maxBarrido 1.15s cubic-bezier(0.45, 0, 0.3, 1) 0.95s;
+}
+.maxPapel mark {
+  margin: 0 -2px;
+  padding: 2px;
+  border-radius: 3px;
+  font-weight: 650;
+  color: inherit;
+  background: linear-gradient(var(--color-ia-resalte), var(--color-ia-resalte)) no-repeat 0 0 / 100% 100%;
+  animation: maxMarca 0.55s cubic-bezier(0.3, 0, 0.2, 1) 1.75s backwards;
+}
+.maxPapel .cambio,
+.maxPapel .traducido {
+  display: inline-grid;
+}
+.maxPapel .cambio > *,
+.maxPapel .traducido > * {
+  grid-area: 1 / 1;
+  white-space: pre;
+}
+.maxPapel del {
+  justify-self: end;
+  text-decoration: underline wavy var(--color-brand) 1px;
+  text-underline-offset: 3px;
+  opacity: 0;
+  animation: maxHunde 0.45s ease-in calc(1.6s + var(--n) * 0.22s) backwards;
+}
+.maxPapel ins {
+  font-weight: 650;
+  text-decoration: none;
+  color: var(--color-ia-bien);
+  animation: maxFlote 0.6s cubic-bezier(0.2, 1.5, 0.4, 1) calc(1.85s + var(--n) * 0.22s) backwards;
+}
+.maxPapel .traducido i {
+  display: inline-block;
+  font-style: normal;
+  white-space: pre;
+}
+.maxPapel .baja i {
+  opacity: 0;
+  animation: maxHunde 0.4s ease-in calc(1.5s + var(--n) * 0.026s) backwards;
+}
+.maxPapel .sube i {
+  animation: maxFlote 0.6s cubic-bezier(0.2, 1.5, 0.4, 1) calc(1.72s + var(--n) * 0.026s) backwards;
+}
+.maxPapel .resumen {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.maxPapel .sobra {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.maxPapel .sobra .barra {
+  opacity: 0;
+  animation: maxJunta 0.7s cubic-bezier(0.6, 0, 0.3, 1) 1.65s backwards;
+}
+.maxPapel .queda {
+  padding-left: 9px;
+  border-left: 2px solid var(--color-brand);
+  font-weight: 550;
+  animation: maxFlote 0.6s cubic-bezier(0.2, 1.4, 0.4, 1) 2.15s backwards;
+}
+.maxPapel .queda:last-child {
+  animation-delay: 2.32s;
+}
+.maxDemo .responde {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 24px;
+  animation: maxEntra 0.7s cubic-bezier(0.16, 1, 0.3, 1) 2.6s both;
+}
+.assistant .maxDemo .maxCara {
+  width: 24px;
+  height: 24px;
+}
+.maxDemo .maxCara * {
+  animation: none;
+}
+/* Barra con una gota que se desliza al ejemplo elegido */
+.maxPuede {
+  position: relative;
+  align-self: stretch;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  margin-top: 9px;
+  padding: 4px;
+  border: 1px solid var(--color-ia-filo);
+  border-radius: 19px;
+  background: var(--color-ia-vidrio);
+}
+.maxGota {
+  position: absolute;
+  inset: 4px auto 4px 4px;
+  width: calc((100% - 8px) / 4);
+  transform: translateX(calc(var(--n) * 100%));
+  transition: transform 0.6s cubic-bezier(0.3, 1.35, 0.5, 1);
+  transition-timing-function: linear(0, 0.2 9%, 0.62 22%, 0.94 36%, 1.05 49%, 1.03 62%, 0.996 80%, 1);
+}
+.maxGota > i {
+  position: relative;
+  display: block;
+  height: 100%;
+  border-radius: 15px;
+  background: var(--color-ia-filo);
+  box-shadow:
+    inset 0 1px 0 var(--color-ia-malla),
+    inset 0 -8px 14px -10px var(--color-ia-titulo-1);
+  animation: maxEstira 0.6s ease-out;
+}
+/* Cuánto falta para el siguiente ejemplo */
+.maxGota > i > i {
+  position: absolute;
+  inset: auto 32% 4px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--color-ia-titulo-1);
+  transform-origin: 0 50%;
+  animation: maxFalta 6.4s linear both;
+}
+.assistant .maxPuede button {
+  position: relative;
+  flex-direction: column;
+  gap: 4px;
+  height: 52px;
+  padding: 0;
+  border: 0;
+  border-radius: 15px;
+  font-size: 11px;
+  font-weight: 550;
+  color: inherit;
+  background: none;
+  opacity: 0.74;
+  transition: opacity 0.25s;
+}
+.assistant .maxPuede button svg {
+  width: 17px;
+  height: 17px;
+  transition: transform 0.5s cubic-bezier(0.3, 1.8, 0.5, 1);
+}
+.assistant .maxPuede button:hover,
+.assistant .maxPuede button[aria-pressed='true'] {
+  opacity: 1;
+  background: none;
+}
+.assistant .maxPuede button:hover svg {
+  transform: translateY(-2px);
+}
+.assistant .maxPuede button:active svg {
+  transform: scale(0.86);
+}
+.assistant .maxPuede button[aria-pressed='true'] svg {
+  color: var(--color-ia-titulo-1);
+}
+@keyframes maxAparece {
+  from { opacity: 0; }
+}
+@keyframes maxBarrido {
+  from { opacity: 0.75; transform: translateX(-110%); }
+  to { opacity: 0.75; transform: translateX(190%); }
+}
+@keyframes maxMarca {
+  from { background-size: 0 100%; }
+}
+@keyframes maxHunde {
+  from { opacity: 1; }
+  to { opacity: 0; transform: translateY(8px); }
+}
+@keyframes maxFlote {
+  from { opacity: 0; transform: translateY(9px); }
+}
+@keyframes maxJunta {
+  from { opacity: 0.5; }
+  to { opacity: 0; transform: translateY(calc(var(--n) * -9px)) scaleX(0.6); }
+}
+@keyframes maxEstira {
+  30% { transform: scale(1.22, 0.84); }
+  62% { transform: scale(0.96, 1.05); }
+}
+@keyframes maxFalta {
+  from { transform: scaleX(0); }
+}
+@keyframes maxEmerge {
+  from { opacity: 0; transform: translateY(34px) scale(0.86); }
+}
+@keyframes maxEntra {
+  from { opacity: 0; transform: translateY(14px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .maxPronto * {
+    animation: none !important;
+    transition: none !important;
+  }
 }
 
+/* Celulares bajos: que quepa sin deslizar */
+@media (max-width: 860px) and (max-height: 800px) {
+  .maxPronto {
+    padding: 10px 14px;
+  }
+  .maxPronto > p {
+    display: none;
+  }
+  .maxPapel > div {
+    gap: 6px;
+    height: 80px;
+    padding: 9px 13px;
+  }
+  .assistant .maxPuede button {
+    height: 47px;
+  }
+}
 @media (max-width: 860px) {
   .assistant .maxHero .maxPC {
     width: 82px;

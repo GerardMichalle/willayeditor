@@ -75,6 +75,7 @@ import { InsigniaPro } from './InsigniaPro'
 import { Guia, guiaPendiente } from './Guia'
 import { Inicio, abrirEjemploDirecto, type Atajo } from './Inicio'
 import { leerBorrador, useAutoguardado } from './borradores'
+import { iniciarLicencia, plusActivo, useLicencia } from './licencia'
 import { contarExportacion, marcaPendiente, usarDocumento, useRestantes } from './plan'
 import './structure.css'
 import './acabado.css'
@@ -191,9 +192,12 @@ function App() {
     [flujos, setFlujos] = useState(false),
     [soporte, setSoporte] = useState(false),
     [planes, setPlanes] = useState(false),
+    [avisoPlan, setAvisoPlan] = useState<{ texto: string; bien: boolean }>(),
     [guia, setGuia] = useState(false),
     [atajo, setAtajo] = useState<Atajo>()
   const restantes = useRestantes()
+  useLicencia()
+  const plus = plusActivo()
   const [busy, setBusy] = useState(import.meta.env.MODE !== 'android' && abrirEjemploDirecto() ? 'Abriendo documento…' : ''),
     [toast, setToast] = useState('')
   const [incomingPdf, setIncomingPdf] = useState(import.meta.env.MODE === 'android')
@@ -1046,6 +1050,18 @@ function App() {
     setZoom(clamp(n, 10, 400))
     setMenu('')
   }
+  // El plan pagado: el que ya estaba en este equipo o el del enlace con el que se entró
+  useEffect(() => {
+    const entrar = () =>
+      void iniciarLicencia().then((aviso) => {
+        if (!aviso) return
+        setAvisoPlan(aviso)
+        setPlanes(true)
+      })
+    entrar()
+    window.addEventListener('hashchange', entrar)
+    return () => window.removeEventListener('hashchange', entrar)
+  }, [])
   useEffect(() => {
     if (import.meta.env.MODE !== 'android') {
       if (abrirEjemploDirecto())
@@ -1681,11 +1697,11 @@ function App() {
               <button
                 className="aiLaunch"
                 aria-pressed={studio}
-                title="Asistente IA"
+                title="Max AI"
                 onClick={() => openStudio(!studio)}
               >
                 <MaxCara />
-                <span>Asistente IA</span>
+                <span>Max AI</span>
               </button>
             )}
             <button
@@ -2216,12 +2232,12 @@ function App() {
               </button>
               <i className="separator" />
               <button
-                className={'cupo' + (restantes ? '' : ' agotado')}
-                title="Ver planes"
+                className={'cupo' + (restantes || plus ? '' : ' agotado')}
+                title={plus ? 'Tu plan Plus' : 'Ver planes'}
                 onClick={() => setPlanes(true)}
               >
-                <InsigniaPro />
-                {!restantes && <span>Con marca de agua</span>}
+                <InsigniaPro texto={plus ? 'PLUS' : 'PRO'} />
+                {!restantes && !plus && <span>Con marca de agua</span>}
               </button>
               <ThemeToggle />
               <button title="Soporte" aria-label="Soporte" onClick={() => setSoporte(true)}>
@@ -2309,7 +2325,17 @@ function App() {
         )}
       </Salida>
       {guia && doc && !busy && !modal && <Guia close={() => setGuia(false)} />}
-      <Salida activo={planes}>{planes && <Planes close={() => setPlanes(false)} />}</Salida>
+      <Salida activo={planes}>{
+        planes && (
+          <Planes
+            aviso={avisoPlan}
+            close={() => {
+              setPlanes(false)
+              setAvisoPlan(undefined)
+            }}
+          />
+        )
+      }</Salida>
       <Salida activo={soporte}>
         {soporte && <Soporte close={() => setSoporte(false)} documento={doc?.name} hacer={abrirDesdeSoporte} />}
       </Salida>

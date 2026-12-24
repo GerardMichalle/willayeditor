@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, useMemo } from 'react'
 import { MaxCara, MaxEnPC } from './Max'
+import { MaxPronto } from './MaxPronto'
 import './max.css'
 import {
   X,
@@ -470,36 +471,14 @@ export function Assistant({
       >
         <div className="sideTitle">
           <MaxCara />
-          Max · Asistente IA
+          Max AI
           <div className="grow" />
           <button title="Cerrar asistente" onClick={close}>
             <X />
           </button>
         </div>
-        <div className="aiScroll">
-          <div className="maxHero maxPronto">
-            <MaxEnPC />
-            <strong>Muy pronto estará disponible</strong>
-            <p>Max se está preparando para leer tus documentos y ayudarte a entenderlos y mejorarlos</p>
-          </div>
-          <ul className="maxAvance">
-            <li>
-              <MessageCircle />
-              Preguntar sobre tu documento
-            </li>
-            <li>
-              <FileText />
-              Resumir lo más importante
-            </li>
-            <li>
-              <SpellCheck />
-              Corregir ortografía y redacción
-            </li>
-            <li>
-              <Languages />
-              Traducir a otro idioma
-            </li>
-          </ul>
+        <div className="aiScroll maxEscena">
+          <MaxPronto visible={visible} />
         </div>
       </aside>
     )
@@ -519,7 +498,7 @@ export function Assistant({
     >
       <div className="sideTitle">
         <MaxCara trabajando={busy} />
-        Max · Asistente IA
+        Max AI
         <div className="grow" />
         <button
           title="Historial de esta sesión"

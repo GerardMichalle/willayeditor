@@ -49,6 +49,90 @@
   margin-top: 2px;
   color: var(--color-ok-text);
 }
+/* Resultado de activar un código, pasos para comprar y campo del código */
+.planAviso {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 10px 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 550;
+  color: var(--color-ok-text);
+  background: color-mix(in srgb, var(--color-ok) 12%, transparent);
+}
+.planAviso.mal {
+  color: var(--color-brand-text);
+  background: var(--color-brand-soft);
+}
+.planAviso svg {
+  flex: none;
+  width: 17px;
+}
+.plan button.primary {
+  height: 36px;
+  border-color: var(--color-brand);
+  background: var(--color-brand);
+  color: var(--color-on-solid);
+  justify-content: center;
+}
+.planPasos {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin: 12px 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: paso;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--color-ink-2);
+}
+.planPasos li {
+  display: flex;
+  gap: 8px;
+  counter-increment: paso;
+}
+.planPasos li::before {
+  content: counter(paso);
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--color-brand-soft);
+  color: var(--color-brand-text);
+  font-size: 11px;
+  font-weight: 700;
+}
+.planCodigo {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--color-hover);
+}
+.planCodigo label {
+  flex: 1;
+  min-width: 0;
+  font-size: 12.5px;
+}
+.planCodigo input {
+  width: 100%;
+  margin-top: 6px;
+  padding: 0 10px;
+}
+.planCodigo button {
+  height: 36px;
+}
+@media (max-width: 600px) {
+  .planPasos {
+    grid-template-columns: 1fr;
+  }
+}
 .local button.cupo {
   width: auto;
   padding: 0 8px;
@@ -58,7 +142,12 @@
 .cupo.agotado {
   color: var(--color-warn-text);
 }
-@media (max-width: 760px) {
+@media (max-width: 960px) {
+  .planes {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+@media (max-width: 600px) {
   .planes {
     grid-template-columns: 1fr 1fr;
   }
@@ -94,6 +183,12 @@
   justify-content: space-between;
   gap: 8px;
   margin: 12px 0 4px;
+}
+.medios.venta {
+  justify-content: flex-start;
+}
+.medios small {
+  color: var(--color-muted);
 }
 .medios ul {
   display: flex;
@@ -173,4 +268,190 @@
   align-items: center;
   justify-content: space-between;
   gap: 6px;
+  min-height: 18px;
+  white-space: nowrap;
+}
+/* Compra del plan: dos datos y un botón. El botón de enviar y el aviso de después los usa también Soporte. */
+.compraBox {
+  width: min(420px, 96vw);
+}
+.compra {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.compra button.compraVolver {
+  align-self: flex-start;
+  height: 30px;
+  padding: 0 8px 0 4px;
+  gap: 6px;
+  font-size: 12.5px;
+  color: var(--color-ink-2);
+}
+.compraVolver svg {
+  width: 15px;
+}
+.compraPrecio {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 2px 0;
+}
+.compraPrecio strong {
+  color: var(--color-ink);
+  font-size: 22px;
+}
+.compraPrecio span {
+  font-size: 12.5px;
+  color: var(--color-ok-text);
+}
+/* Medios de pago que ya funcionan: el elegido va en el pedido */
+.compraPago {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px 10px;
+  font-size: 12.5px;
+  font-weight: 550;
+}
+.compraPago > span,
+.compraPago > small {
+  grid-column: 1 / -1;
+}
+.compraPago > small {
+  font-weight: 450;
+  color: var(--color-muted);
+}
+.compra .compraPago button {
+  justify-content: flex-start;
+  gap: 10px;
+  height: 54px;
+  padding: 0 12px 0 9px;
+  border: 1px solid var(--color-line-2);
+  border-radius: 13px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-ink);
+  background: var(--color-paper);
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s;
+}
+.compra .compraPago button:hover {
+  border-color: var(--color-ink-3);
+}
+.compra .compraPago button[aria-pressed='true'] {
+  border-color: var(--color-brand);
+  box-shadow: inset 0 0 0 1px var(--color-brand);
+}
+.compraPago img {
+  width: 36px;
+  height: 36px;
+}
+.compraPago button svg {
+  width: 18px;
+  height: 18px;
+  margin-left: auto;
+  padding: 3px;
+  border-radius: 50%;
+  stroke-width: 3.2;
+  color: var(--color-on-solid);
+  background: var(--color-brand);
+  transform: scale(0);
+  transition: transform 0.28s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+.compraPago button[aria-pressed='true'] svg {
+  transform: none;
+}
+.compra label {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 12.5px;
+  font-weight: 550;
+}
+.compra .field {
+  width: 100%;
+  height: 42px;
+  padding: 0 12px;
+  font-size: 14px;
+}
+.compra label small {
+  font-weight: 450;
+  color: var(--color-muted);
+}
+small.falta.falta {
+  color: var(--color-brand-text);
+}
+.field[aria-invalid='true'] {
+  border-color: var(--color-brand);
+}
+a.compraEnviar.compraEnviar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  border-radius: 12px;
+  background: var(--color-brand);
+  color: var(--color-on-solid);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.soporteBox a.compraEnviar,
+.soporteBox .envioListo {
+  margin-top: 16px;
+}
+.compraEnviar svg {
+  width: 17px;
+}
+.envioListo {
+  padding: 12px 14px;
+  border-radius: 12px;
+  font-size: 13px;
+  line-height: 1.5;
+  background: color-mix(in srgb, var(--color-ok) 12%, transparent);
+}
+.envioListo strong {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--color-ok-text);
+}
+.envioListo strong svg {
+  width: 17px;
+}
+.envioListo p {
+  margin: 4px 0 0;
+}
+.envioListo a,
+.envioListo p button {
+  display: inline;
+  width: auto;
+  height: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 550;
+  color: var(--color-brand-text);
+  text-decoration: underline;
+}
+.envioListo p button svg {
+  display: inline;
+  width: 13px;
+  height: 13px;
+  vertical-align: -2px;
+}
+.soporteDatos {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: start;
+  gap: 12px;
+}
+@media (max-width: 480px) {
+  .soporteDatos {
+    grid-template-columns: 1fr;
+  }
 }

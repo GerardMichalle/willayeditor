@@ -14,15 +14,17 @@ function Cabeza() {
         <path d="M77 38l2-18-17 10Z" fill="#ffb4a8" />
       </g>
       <ellipse cx="50" cy="54" rx="37" ry="34" fill="#f0803c" {...linea} />
-      <ellipse cx="50" cy="71" rx="22" ry="16" fill="#fff1d6" />
       <g className="maxOjos">
         <circle cx="36" cy="50" r="6" fill="#2b2d42" />
         <circle cx="64" cy="50" r="6" fill="#2b2d42" />
         <circle cx="38.2" cy="47.6" r="2.3" fill="#fff" />
         <circle cx="66.2" cy="47.6" r="2.3" fill="#fff" />
       </g>
-      <ellipse cx="50" cy="62" rx="7" ry="5" fill="#2b2d42" />
-      <path d="M50 66v4M40 73q10 8 20 0" fill="none" {...linea} strokeWidth={2.4} />
+      <g className="maxHocico">
+        <ellipse cx="50" cy="71" rx="22" ry="16" fill="#fff1d6" />
+        <ellipse cx="50" cy="62" rx="7" ry="5" fill="#2b2d42" />
+        <path d="M50 66v4M40 73q10 8 20 0" fill="none" {...linea} strokeWidth={2.4} />
+      </g>
     </g>
   )
 }

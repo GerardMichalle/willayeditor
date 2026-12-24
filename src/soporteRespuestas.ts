@@ -1,6 +1,6 @@
 // Lo que Max sabe responder. Solo describe funciones que existen en el editor: si algo cambia, se corrige aquí.
 // `claves`: frases separadas por comas. Una frase de varias palabras exige todas; con * vale cualquier final.
-import { GRATIS_AL_MES } from './producto'
+import { GRATIS_AL_MES, PRECIO_PLUS, PRECIO_PLUS_ANUAL, VENTAS } from './producto'
 
 /** Lo que Max puede abrir por el cliente. */
 export type Accion =
@@ -719,7 +719,14 @@ export const temas: Tema[] = [
     respuesta:
       'Todas las herramientas son gratis, con ' +
       GRATIS_AL_MES +
-      ' documentos al mes sin sello de Willay. Después puedes seguir y los nuevos llevan uno pequeño. Los planes de pago llegarán pronto',
+      ' documentos al mes sin sello de Willay. Después puedes seguir y los nuevos llevan uno pequeño. ' +
+      (VENTAS
+        ? 'Con Plus no hay sello ni límite: S/ ' +
+          PRECIO_PLUS +
+          ' al mes o S/ ' +
+          PRECIO_PLUS_ANUAL +
+          ' al año. Los planes con IA llegarán muy pronto'
+        : 'Los planes de pago llegarán pronto'),
     accion: ['planes', 'Ver planes'],
   },
   {
@@ -738,8 +745,19 @@ export const temas: Tema[] = [
     titulo: 'Medios de pago',
     claves:
       'me cobraron, cobraron, mi dinero, quiero dinero, devolver dinero, yape, plin, pagar yape, pagar plin, pagar tarjeta*, como pago, metodo* pago, medio* pago, forma* pago, tarjeta*, visa, mastercard, paypal, transferencia, deposito, factura*, boleta*, recibo, reembolso, devolucion, cancelar suscripcion, ya pague',
-    respuesta:
-      'Todavía no cobramos nada ni pedimos datos de pago. Si alguien te pide un pago a nombre de Willay Editor, avísale a un asesor',
+    respuesta: VENTAS
+      ? 'Por ahora se paga con Yape o Plin. En «Planes» elige el tuyo y un asesor te da el número. Al pagar te enviamos un enlace que activa tu plan. Para boletas, factura o devoluciones, habla con un asesor'
+      : 'Todavía no cobramos nada ni pedimos datos de pago. Si alguien te pide un pago a nombre de Willay Editor, avísale a un asesor',
+    accion: ['planes', 'Ver planes'],
+  },
+  {
+    id: 'activarplan',
+    titulo: 'Activar o renovar mi plan',
+    claves:
+      'activar plan, activar plus, activar codigo, codigo activacion, tengo codigo, donde pongo codigo, no funciona codigo, codigo no funciona, enlace no funciona, renovar, renovar plan, vencio plan, vence plan, cuando vence, plan vencido, ya soy plus, pasar plan otra computadora',
+    respuesta: VENTAS
+      ? 'Abre el enlace que te enviamos o pégalo en «Planes», abajo, donde dice «¿Ya pagaste?». Ahí también ves hasta cuándo está activo. Si usas otro equipo, abre el mismo enlace en él'
+      : 'Los planes de pago todavía no están a la venta. Mientras tanto usas todas las herramientas gratis',
     accion: ['planes', 'Ver planes'],
   },
   {
@@ -769,11 +787,11 @@ export const temas: Tema[] = [
   },
   {
     id: 'ia',
-    titulo: 'Asistente con IA',
+    titulo: 'Max AI, el asistente',
     claves:
-      'cuando asistente, asistente disponible, cuando sale ia, leer pdf, lee pdf, que dice pdf, leer documento, lee documento, que dice documento, de que trata pdf, ia, inteligencia artificial, resum*, resumir pdf*, chatgpt, asistente ia, preguntar documento, explicame documento, redactar, analizar documento',
+      'cuando asistente, asistente disponible, cuando sale ia, leer pdf, lee pdf, que dice pdf, leer documento, lee documento, que dice documento, de que trata pdf, ia, inteligencia artificial, resum*, resumir pdf*, chatgpt, asistente ia, max ai, max ia, preguntar documento, explicame documento, redactar, analizar documento',
     respuesta:
-      'El asistente con IA estará disponible muy pronto. Podrás pedirle resúmenes y hacerle preguntas sobre tu documento',
+      'Max AI, el asistente con inteligencia artificial, estará disponible muy pronto. Podrás pedirle resúmenes y hacerle preguntas sobre tu documento',
   },
   {
     id: 'quespdf',

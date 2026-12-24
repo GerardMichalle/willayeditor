@@ -1,18 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import {
-  ArrowRight,
-  Copy,
-  ExternalLink,
-  Headset,
-  Mail,
-  MessageCircle,
-  Send,
-  ThumbsDown,
-  ThumbsUp,
-  X,
-} from 'lucide-react'
+import { ArrowRight, ExternalLink, Headset, MessageCircle, Send, ThumbsDown, ThumbsUp, X } from 'lucide-react'
+import { contactoValido, enlaceEnvio, MEDIO, persona } from './contacto'
+import { Enviado, IconoEnvio } from './Envio'
 import { MaxCara } from './Max'
-import { APP_URL, NOMBRE, SOPORTE_CORREO, SOPORTE_HORARIO, SOPORTE_WHATSAPP, VERSION } from './producto'
+import { APP_URL, NOMBRE, SOPORTE_HORARIO, VERSION } from './producto'
 import {
   contestar,
   cuidar,
@@ -31,7 +22,6 @@ type Mensaje = { de: 'yo' | 'max'; texto: string; hora: string } & Omit<Partial<
 
 const vacia: Solicitud = {
   nombre: '',
-  institucion: '',
   contacto: '',
   problema: '',
   anydesk: '',
@@ -73,9 +63,12 @@ export function Soporte({ close, documento, hacer }: Props) {
   const [mensajes, setMensajes] = useState<Mensaje[]>(memoria.mensajes)
   const [porDecir, setPorDecir] = useState<Mensaje[]>([])
   const [texto, setTexto] = useState('')
-  const [solicitud, setSolicitud] = useState(memoria.solicitud)
+  // El nombre y el contacto pueden venir de la compra de un plan
+  const [solicitud, setSolicitud] = useState<Solicitud>({ ...memoria.solicitud, ...persona })
   const [conexion, setConexion] = useState(!!memoria.solicitud.anydesk)
-  const [aviso, setAviso] = useState('')
+  const [revisar, setRevisar] = useState(false)
+  const [enviado, setEnviado] = useState(false)
+  const formulario = useRef<HTMLDivElement>(null)
   const chat = useRef<HTMLDivElement>(null)
   const cola = useRef(porDecir)
   cola.current = porDecir
@@ -152,51 +145,31 @@ export function Soporte({ close, documento, hacer }: Props) {
   }
 
   function cambiar(clave: keyof Solicitud, valor: string) {
-    memoria.solicitud = { ...memoria.solicitud, [clave]: valor }
+    memoria.solicitud = { ...solicitud, [clave]: valor }
+    persona.nombre = memoria.solicitud.nombre
+    persona.contacto = memoria.solicitud.contacto
     setSolicitud(memoria.solicitud)
-    setAviso('')
+    setEnviado(false)
   }
   const campo = (clave: keyof Solicitud) => ({
     className: 'field',
+    'aria-invalid': revisar && !!falta[clave],
     value: solicitud[clave],
     onChange: (e: { target: { value: string } }) => cambiar(clave, e.target.value),
   })
-  const nombre = solicitud.nombre.trim().split(/\s+/)[0]
-  const faltan = [
-    !solicitud.nombre.trim() && 'tu nombre',
-    !solicitud.contacto.trim() && 'tu celular o correo',
-    !solicitud.problema.trim() && 'qué necesitas',
-  ].filter(Boolean)
-  const completa = !faltan.length
+  const falta: Partial<Record<keyof Solicitud, string | false>> = {
+    nombre: !solicitud.nombre.trim() && 'Escribe tu nombre',
+    contacto: !contactoValido(solicitud.contacto) && 'Escribe un celular de 9 dígitos o un correo completo',
+    problema: !solicitud.problema.trim() && 'Cuéntanos qué necesitas',
+  }
+  const error = (clave: keyof Solicitud) =>
+    revisar && falta[clave] && <small className="falta">{falta[clave]}</small>
   const cuerpo = mensajeSolicitud(
     conexion ? solicitud : { ...solicitud, anydesk: '' },
     NOMBRE + ' ' + VERSION,
     consultas.filter((c) => c !== solicitud.problema.trim()).slice(-5),
   )
-  const correo =
-    'mailto:' +
-    SOPORTE_CORREO +
-    '?subject=' +
-    encodeURIComponent('Soporte · ' + NOMBRE) +
-    '&body=' +
-    encodeURIComponent(cuerpo)
-  const whatsapp = 'https://wa.me/' + SOPORTE_WHATSAPP + '?text=' + encodeURIComponent(cuerpo)
-  async function copiar() {
-    try {
-      await navigator.clipboard.writeText(cuerpo)
-      setAviso('Mensaje copiado. Envíalo a ' + SOPORTE_CORREO)
-    } catch {
-      setAviso('No se pudo copiar. Escribe a ' + SOPORTE_CORREO)
-    }
-  }
-  const avisar = (donde: string) =>
-    setAviso(
-      '¡Gracias, ' +
-        nombre +
-        '! Se abrió ' +
-        donde +
-        ' con tu mensaje listo. Pulsa enviar para que un asesor lo reciba',
-    )
+  const asunto = 'Soporte · ' + NOMBRE
 
   const escribiendo = porDecir.length > 0
   // Sin un documento abierto, lo primero es abrir uno
@@ -334,26 +307,23 @@ export function Soporte({ close, documento, hacer }: Props) {
             </form>
           </>
         ) : (
-          <div className="toolBody">
-            <p>
-              {nombre ? 'Hola, ' + nombre + '. ' : ''}Cuéntanos tu caso y un asesor te responderá a tu celular
-              o correo
-            </p>
-            <label>
-              ¿Cómo te llamas?
-              <input maxLength={60} autoComplete="name" {...campo('nombre')} />
-            </label>
-            <label>
-              ¿Dónde te respondemos?
-              <input maxLength={80} placeholder="Celular o correo" {...campo('contacto')} />
-            </label>
+          <div className="toolBody" ref={formulario}>
+            <div className="soporteDatos">
+              <label>
+                Tu nombre
+                <input maxLength={60} autoComplete="name" {...campo('nombre')} />
+                {error('nombre')}
+              </label>
+              <label>
+                Tu celular o correo
+                <input maxLength={80} {...campo('contacto')} />
+                {error('contacto')}
+              </label>
+            </div>
             <label>
               ¿En qué te ayudamos?
               <textarea maxLength={600} rows={3} {...campo('problema')} />
-            </label>
-            <label>
-              Institución (opcional)
-              <input maxLength={80} {...campo('institucion')} />
+              {error('problema')}
             </label>
             <label className="firmaOpcion">
               <input type="checkbox" checked={conexion} onChange={(e) => setConexion(e.target.checked)} />
@@ -377,41 +347,26 @@ export function Soporte({ close, documento, hacer }: Props) {
                 </p>
               </div>
             )}
-            {aviso && (
-              <div className="toolSuccess" role="status">
-                {aviso}
-              </div>
-            )}
-            {!completa && (
-              <small>
-                Solo falta{faltan.length > 1 ? 'n' : ''} {faltan.join(', ').replace(/, ([^,]*)$/, ' y $1')}
-              </small>
-            )}
-            <div className="buttons">
-              <button className="outline" disabled={!completa} onClick={copiar}>
-                <Copy /> Copiar
-              </button>
-              {SOPORTE_WHATSAPP && (
-                <a
-                  className="outline"
-                  aria-disabled={!completa}
-                  href={completa ? whatsapp : undefined}
-                  target="_blank"
-                  rel="noreferrer"
-                  onClick={() => avisar('WhatsApp')}
-                >
-                  <MessageCircle /> WhatsApp
-                </a>
-              )}
+            {enviado ? (
+              <Enviado asunto={asunto} cuerpo={cuerpo} />
+            ) : (
               <a
-                className="primary"
-                aria-disabled={!completa}
-                href={completa ? correo : undefined}
-                onClick={() => avisar('tu correo')}
+                className="primary compraEnviar"
+                href={enlaceEnvio(asunto, cuerpo)}
+                target="_blank"
+                rel="noreferrer"
+                onClick={(e) => {
+                  if (!Object.values(falta).some(Boolean)) return setEnviado(true)
+                  e.preventDefault()
+                  setRevisar(true)
+                  // El primero que falta, en el orden en que se ven
+                  const n = Object.values(falta).findIndex(Boolean)
+                  formulario.current?.querySelectorAll<HTMLElement>('.field')[n]?.focus()
+                }}
               >
-                <Mail /> Enviar por correo
+                <IconoEnvio /> Enviar por {MEDIO}
               </a>
-            </div>
+            )}
           </div>
         )}
       </div>

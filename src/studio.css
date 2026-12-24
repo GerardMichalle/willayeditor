@@ -30,6 +30,9 @@
   padding-inline: 18px;
   gap: 7px;
 }
+.assistant .sideTitle .grow {
+  display: block;
+}
 .assistant .sideTitle > svg {
   color: var(--color-ai-text);
   width: 20px;

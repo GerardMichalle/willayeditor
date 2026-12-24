@@ -1,6 +1,7 @@
 // Contador del plan gratis. Cuenta documentos distintos por mes: volver a exportar el mismo no gasta otro.
 // Se guarda solo en este equipo y no es una protección: sirve para probar cómo se siente el límite antes de cobrar.
 import { useSyncExternalStore } from 'react'
+import { plusActivo } from './licencia'
 import { GRATIS_AL_MES, MARCA_TEXTO } from './producto'
 
 const CLAVE = 'willay-plan'
@@ -29,6 +30,7 @@ export const usarDocumento = (id: string) => void (documento = id)
 
 /** Texto de la marca que debe llevar la próxima exportación; vacío si sale limpia. */
 export function marcaPendiente(): string {
+  if (plusActivo()) return ''
   const { docs } = leer()
   return docs.includes(documento) || docs.length < GRATIS_AL_MES ? '' : MARCA_TEXTO
 }
@@ -38,6 +40,7 @@ export const documentoActual = () => documento
 
 /** Marca para cada copia de un flujo: los documentos libres del mes se reparten en orden. */
 export function marcasPara(ids: string[]): string[] {
+  if (plusActivo()) return ids.map(() => '')
   const vistos = new Set(leer().docs)
   return ids.map((id) => {
     if (vistos.has(id)) return ''
@@ -50,7 +53,8 @@ export function marcasPara(ids: string[]): string[] {
 /** Se llama después de guardar un archivo. `marca` es la que se le pidió al motor. */
 export function contarExportacion(marca: string, id = documento) {
   const uso = leer()
-  if (marca || uso.docs.includes(id)) return
+  // Con Plus no se gastan los documentos gratis del mes
+  if (marca || plusActivo() || uso.docs.includes(id)) return
   memoria = { mes: uso.mes, docs: [...uso.docs, id] }
   try {
     localStorage.setItem(CLAVE, JSON.stringify(memoria))

@@ -286,31 +286,3 @@
   height: 12px;
   vertical-align: -1px;
 }
-.soporteBox a.primary,
-.soporteBox a.outline {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  text-decoration: none;
-}
-.soporteBox a[aria-disabled='true'] {
-  opacity: 0.5;
-  pointer-events: none;
-}
-.soporteBox a.primary {
-  background: var(--color-brand);
-  color: var(--color-on-solid);
-  font-weight: 570;
-  padding-inline: 15px;
-  min-height: 36px;
-  border-radius: 10px;
-}
-.soporteBox a.outline {
-  border: 1px solid var(--color-line-2);
-  background: var(--color-paper);
-  color: var(--color-ink);
-  padding-inline: 14px;
-  min-height: 36px;
-  border-radius: 10px;
-}

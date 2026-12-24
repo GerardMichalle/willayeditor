@@ -3,8 +3,29 @@
 // Van incrustados (?inline) para que Android no tenga que servir archivos aparte.
 import yape from './pagos/yape.svg?inline'
 import plin from './pagos/plin-icono.png?inline'
+import { VENTAS } from './producto'
+
+/** Los que ya se pueden usar. */
+export const disponibles = [
+  { nombre: 'Yape', logo: yape },
+  { nombre: 'Plin', logo: plin },
+]
 
 export function MediosPago() {
+  if (VENTAS)
+    return (
+      <div className="medios venta">
+        <span className="label-mono">Paga con</span>
+        <ul>
+          {disponibles.map(({ nombre, logo }) => (
+            <li key={nombre} className="logo">
+              <img src={logo} alt={nombre} />
+            </li>
+          ))}
+        </ul>
+        <small>Tarjeta y PayPal, muy pronto</small>
+      </div>
+    )
   return (
     <div className="medios">
       <span className="label-mono">Pronto podrás pagar con</span>

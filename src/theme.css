@@ -63,6 +63,16 @@
   --color-ia-halo-2: rgb(124 92 255 / 0.55);
   --color-ia-malla: rgb(255 255 255 / 0.22);
   --color-ia-violeta: #7c5cff;
+  --color-ia-fondo: #0b0c16;
+  --color-ia-filo: rgb(255 255 255 / 0.14);
+  --color-ia-vidrio: rgb(255 255 255 / 0.06);
+  --color-ia-bien: #12805c;
+  --color-ia-resalte: #ffcf8f;
+  --color-ia-luz-1: #f0803c;
+  --color-ia-luz-2: #7c5cff;
+  --color-ia-tinta: #a9aec2;
+  --color-ia-titulo-1: #ffb27a;
+  --color-ia-titulo-2: #a78bff;
   --color-ia-vivo: #3ddc97;
 
   /* Etiqueta PRO: dorada en los dos temas */
