@@ -1,0 +1,102 @@
+/* Comparar versiones: datos que cambiaron y texto con las palabras exactas marcadas */
+.comparePane .segments {
+  margin: 14px 0 4px;
+}
+.datosGrupo {
+  padding: 0;
+  border: none;
+}
+.datosGrupo h3 {
+  margin: 16px 0 8px;
+}
+.datosGrupo ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.datosGrupo li {
+  padding: 11px 14px 12px;
+  border: 1px solid var(--color-line);
+  border-radius: 12px;
+}
+.datoLugar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 10px;
+  font-size: 12px;
+  color: var(--color-muted);
+}
+.datoLugar button {
+  height: 24px;
+  min-width: 0;
+  padding: 0;
+  font-size: 12px;
+  color: var(--color-brand-text);
+}
+.datoLugar button svg {
+  width: 13px;
+}
+.datoCambio {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  margin-top: 4px;
+  font-size: 15px;
+  font-weight: 560;
+  font-variant-numeric: tabular-nums;
+  user-select: text;
+}
+.datoCambio svg {
+  width: 15px;
+  color: var(--color-ink-3);
+}
+.datoCambio del {
+  color: var(--color-bad-text);
+}
+.datoCambio ins {
+  color: var(--color-ok-text);
+  text-decoration: none;
+}
+.datoCambio em {
+  font-size: 13px;
+  font-style: normal;
+  font-weight: 450;
+  color: var(--color-muted);
+}
+.datoCambio b {
+  margin-left: auto;
+  font-size: 12.5px;
+  font-weight: 560;
+  color: var(--color-ink-2);
+}
+.comparePane .datosGrupo li p {
+  margin: 6px 0 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--color-muted);
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+.diffBlock .par {
+  padding: 0;
+  border: none;
+}
+.diffBlock .par + .par {
+  margin-top: 10px;
+}
+.diffBlock .par small {
+  display: block;
+  margin: 0;
+  font-size: 11.5px;
+  color: var(--color-muted);
+}
+.diffBlock mark {
+  border-radius: 3px;
+  color: inherit;
+  font-weight: 640;
+  background: color-mix(in srgb, currentColor 17%, transparent);
+}

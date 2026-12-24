@@ -18,7 +18,7 @@ const b = (s) => page.getByRole('button', { name: s, exact: true })
 const pane = page.locator('.structure')
 const f = (s) => pane.getByLabel(s, { exact: true })
 const enter = async () => {
-  await t('Estructura, tablas y formularios').click()
+  await t('Estructura, tablas y formularios (E)').click()
   await pane.waitFor()
 }
 const accept = async () => {
@@ -64,7 +64,7 @@ try {
   await shot('formulario')
   await accept()
   await t('Página 4').click()
-  await t('Reconocimiento de texto en escaneos').click()
+  await t('Reconocimiento de texto en escaneos (O)').click()
   await page.getByLabel('Fondo del escaneo').selectOption('foto')
   const req = page.waitForResponse((r) => r.url().endsWith('/api/ocr'), { timeout: 90000 })
   await page.getByRole('dialog').getByRole('button', { name: 'Reconocer texto' }).click()
@@ -78,10 +78,10 @@ try {
   await page.locator('.object[aria-label="Casa del Valle"]').click()
   await page.getByLabel('Editar contenido del texto').fill('Casa del Lago')
   await page.keyboard.press('Escape')
-  await t('Vista previa').click()
+  await t('Vista previa (P)').click()
   await page.waitForTimeout(1200)
   await shot('foto')
-  await t('Vista previa').click()
+  await t('Vista previa (P)').click()
   await t('Otras opciones de guardado').click()
   await file('resultado.pliego', b('Guardar proyecto editable'))
   await page

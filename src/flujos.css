@@ -1,0 +1,249 @@
+/* Flujos en 1 clic */
+.flujoBox {
+  width: min(620px, 96vw);
+}
+.flujoLista {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 4px 0 6px;
+}
+.flujoLista > span {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--color-line-2);
+  border-radius: 999px;
+  overflow: hidden;
+}
+.flujoLista > span.elegido {
+  border-color: var(--color-brand-line);
+  background: var(--color-brand-soft);
+}
+.flujoLista button {
+  height: 34px;
+  padding: 0 14px;
+  border: none;
+  background: none;
+  font-size: 12.5px;
+  font-weight: 540;
+}
+.flujoLista .elegido button {
+  color: var(--color-brand-text);
+}
+.flujoLista .olvidar {
+  width: 30px;
+  min-width: 0;
+  padding: 0 8px 0 0;
+  color: var(--color-muted);
+}
+.flujoLista .olvidar svg {
+  width: 13px;
+}
+.flujoArchivos,
+.flujoSalidas {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.flujoArchivos {
+  max-height: 190px;
+  overflow: auto;
+}
+.flujoArchivos li {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 40px;
+  padding: 3px 5px 3px 12px;
+  border: 1px solid var(--color-line);
+  border-radius: 11px;
+}
+.flujoArchivos li > svg,
+.flujoSalidas li > svg {
+  flex: none;
+  width: 17px;
+  color: var(--color-ink-2);
+}
+.flujoArchivos b {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12.5px;
+  font-weight: 540;
+}
+.flujoArchivos small {
+  color: var(--color-muted);
+  font-size: 11.5px;
+}
+.flujoArchivos button {
+  width: 32px;
+  min-width: 0;
+  height: 32px;
+  padding: 0;
+  color: var(--color-muted);
+}
+.flujoArchivos button svg {
+  width: 15px;
+}
+.flujoPasos {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--color-line);
+  border-radius: 13px;
+}
+.flujoPaso {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  padding: 10px 13px;
+}
+.flujoPaso + .flujoPaso {
+  border-top: 1px solid var(--color-line);
+}
+.toolBody .flujoPaso label {
+  flex: 1 1 230px;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  margin: 0;
+  cursor: pointer;
+}
+.flujoPaso input[type='checkbox'] {
+  flex: none;
+  width: 17px;
+  height: 17px;
+  margin: 0;
+  accent-color: var(--color-brand);
+}
+.flujoPaso b {
+  display: block;
+  font-size: 13px;
+  font-weight: 560;
+  color: var(--color-ink);
+}
+.flujoPaso small {
+  display: block;
+  margin: 1px 0 0;
+  font-size: 11.5px;
+  font-weight: 420;
+  line-height: 1.4;
+  color: var(--color-muted);
+}
+.flujoOpciones {
+  flex: 0 1 190px;
+}
+.flujoOpciones .field {
+  width: 100%;
+  margin: 0;
+}
+.flujoOpciones:has(.flujoPartes) {
+  flex: 1 1 100%;
+  padding-left: 28px;
+}
+.flujoPartes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.flujoPartes button {
+  height: 30px;
+  padding: 0 12px;
+  border: 1px solid var(--color-line-2);
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--color-ink-2);
+}
+.flujoPartes button[aria-pressed='true'] {
+  border-color: var(--color-brand-line);
+  background: var(--color-brand-soft);
+  color: var(--color-brand-text);
+}
+.flujoGuardar {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+.flujoGuardar .field {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+.flujoSalidas {
+  max-height: 46vh;
+  overflow: auto;
+}
+.flujoSalidas li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--color-line);
+  border-radius: 12px;
+}
+.flujoSalidas li > svg {
+  margin-top: 9px;
+}
+.flujoSalidas li > div {
+  flex: 1;
+  min-width: 0;
+}
+.flujoSalidas .field {
+  width: 100%;
+  margin: 0;
+}
+.flujoSalidas small {
+  display: block;
+  margin-top: 5px;
+  font-size: 11.5px;
+  color: var(--color-muted);
+  overflow-wrap: anywhere;
+}
+.flujoSalidas .fallo > svg {
+  margin-top: 1px;
+  color: var(--color-warn);
+}
+.flujoSalidas .fallo b {
+  font-size: 12.5px;
+  overflow-wrap: anywhere;
+}
+.flujoBox .pickPdf {
+  margin-top: 8px;
+}
+.flujoLista + .firmaTitulo {
+  margin-top: 16px;
+}
+.flujoArchivos li small {
+  margin: 0;
+}
+/* Ejecutar siempre a la vista, aunque la lista de pasos sea larga */
+.flujoBox .buttons {
+  position: sticky;
+  bottom: -24px;
+  z-index: 2;
+  margin: 14px 0 -24px;
+  padding-block: 12px 24px;
+  background: var(--color-paper);
+  border-top: 1px solid var(--color-line);
+}
+@media (max-width: 560px) {
+  .flujoBox .buttons {
+    bottom: -16px;
+    flex-direction: row;
+    margin-bottom: -16px;
+    padding-bottom: 16px;
+  }
+  .flujoBox .buttons .primary {
+    flex: 1;
+  }
+  .flujoOpciones {
+    flex: 1 1 100%;
+    padding-left: 28px;
+  }
+}

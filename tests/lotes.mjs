@@ -61,7 +61,7 @@ try {
   await block('Texto digital').waitFor()
   await changePage(2)
   assert.equal(await objects.count(), 0)
-  await title('Reconocimiento de texto en escaneos').click()
+  await title('Reconocimiento de texto en escaneos (O)').click()
   const scope = page.getByLabel('Páginas para OCR')
   assert.equal(await scope.inputValue(), 'page')
   assert.equal(await scope.locator('option[value="all"]').innerText(), 'Todas las páginas escaneadas (2)')

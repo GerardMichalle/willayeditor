@@ -33,11 +33,25 @@ export function marcaPendiente(): string {
   return docs.includes(documento) || docs.length < GRATIS_AL_MES ? '' : MARCA_TEXTO
 }
 
+/** Identificador del documento abierto. */
+export const documentoActual = () => documento
+
+/** Marca para cada copia de un flujo: los documentos libres del mes se reparten en orden. */
+export function marcasPara(ids: string[]): string[] {
+  const vistos = new Set(leer().docs)
+  return ids.map((id) => {
+    if (vistos.has(id)) return ''
+    if (vistos.size >= GRATIS_AL_MES) return MARCA_TEXTO
+    vistos.add(id)
+    return ''
+  })
+}
+
 /** Se llama después de guardar un archivo. `marca` es la que se le pidió al motor. */
-export function contarExportacion(marca: string) {
+export function contarExportacion(marca: string, id = documento) {
   const uso = leer()
-  if (marca || uso.docs.includes(documento)) return
-  memoria = { mes: uso.mes, docs: [...uso.docs, documento] }
+  if (marca || uso.docs.includes(id)) return
+  memoria = { mes: uso.mes, docs: [...uso.docs, id] }
   try {
     localStorage.setItem(CLAVE, JSON.stringify(memoria))
   } catch {

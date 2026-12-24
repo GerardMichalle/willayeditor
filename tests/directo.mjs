@@ -42,7 +42,7 @@ async function saveAs(name) {
   await (await file).saveAs(out + name)
 }
 async function openTool(s) {
-  if (!(await tools.isVisible())) await t('Herramientas PDF').click()
+  if (!(await tools.isVisible())) await t('Herramientas PDF (M)').click()
   await tools.getByRole('button', { name: s, exact: true }).click()
   await dialog.waitFor()
 }
@@ -50,8 +50,8 @@ const field = page.getByPlaceholder('Todas las páginas')
 try {
   await page.goto(url)
   await obj('Casa del Valle').waitFor()
-  await t('Herramientas PDF').click()
-  assert.equal(await tools.getByRole('button').count(), 11)
+  await t('Herramientas PDF (M)').click()
+  assert.equal(await tools.getByRole('button').count(), 12)
   await tools.getByRole('button', { name: 'Combinar con lista', exact: true }).waitFor()
   for (const width of [390, 640, 900, 1024, 1366, 1440]) {
     await page.setViewportSize({ width, height: width === 390 ? 844 : 930 })
@@ -64,7 +64,7 @@ try {
     assert.ok(box.x >= 0 && box.x + box.width <= width + 1, 'Menú recortado en ' + width)
     await shot('ancho-' + width)
   }
-  await t('Herramientas PDF').click()
+  await t('Herramientas PDF (M)').click()
   await obj('Casa del Valle').click()
   await page.locator('.paper textarea').fill('Casa del Bosque')
   await page.keyboard.press('Escape')
@@ -119,14 +119,14 @@ try {
   await t('Archivo y proyecto').click()
   await b('Nuevo PDF en blanco').click()
   await page.getByText('Sin título.pdf', { exact: true }).waitFor()
-  await t('Reconocimiento de texto en escaneos').click()
+  await t('Reconocimiento de texto en escaneos (O)').click()
   await page.getByText(/Añade una imagen o abre/).waitFor()
   await page
     .locator('input[type=file]')
     .last()
     .setInputFiles(out + 'letras.png')
   await page.locator('.object.image').waitFor()
-  await t('Reconocimiento de texto en escaneos').click()
+  await t('Reconocimiento de texto en escaneos (O)').click()
   await page.getByLabel('Páginas para OCR').waitFor()
   await shot('png')
   await dialog.getByRole('button', { name: 'Reconocer texto' }).click()
@@ -164,7 +164,7 @@ try {
     .last()
     .setInputFiles(out + 'letras.jpg')
   await page.locator('.object.image').waitFor()
-  await t('Reconocimiento de texto en escaneos').click()
+  await t('Reconocimiento de texto en escaneos (O)').click()
   await dialog.getByRole('button', { name: 'Reconocer texto' }).click()
   await obj('Informe de enero').waitFor()
   await saveAs('hoja.pdf')
@@ -179,7 +179,7 @@ try {
     .last()
     .setInputFiles(out + 'vacia.png')
   await page.locator('.object.image').waitFor()
-  await t('Reconocimiento de texto en escaneos').click()
+  await t('Reconocimiento de texto en escaneos (O)').click()
   await dialog.getByRole('button', { name: 'Reconocer texto' }).click()
   await page.getByText(/No se detectó texto nuevo/).waitFor()
   await b('Entendido').click()

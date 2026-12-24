@@ -84,14 +84,14 @@ page.on('response', (res) => {
 })
 const dialog = page.getByRole('dialog', { name: 'Combinar con lista' })
 const openDialog = async () => {
-  await page.getByTitle('Herramientas PDF', { exact: true }).click()
+  await page.getByTitle('Herramientas PDF (M)', { exact: true }).click()
   await page.getByRole('toolbar').getByRole('button', { name: 'Combinar con lista', exact: true }).click()
   await dialog.waitFor()
 }
 const abrir = async (pdf) => {
   await page.goto(url)
   await page.locator('input[type=file]').first().setInputFiles(pdf)
-  await page.getByTitle('Herramientas PDF', { exact: true }).waitFor()
+  await page.getByTitle('Herramientas PDF (M)', { exact: true }).waitFor()
 }
 const lista = (file) => dialog.getByLabel('Lista de datos').setInputFiles(file)
 async function generar(name) {

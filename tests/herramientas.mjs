@@ -57,7 +57,7 @@ const block = (text) => page.locator('.paper .object[aria-label=' + JSON.stringi
 async function choose(tool) {
   if (await tools.isVisible()) await tools.getByTitle('Cerrar herramientas').click()
   await tools.waitFor({ state: 'hidden' })
-  if (!(await page.getByRole('toolbar').isVisible())) await title('Herramientas PDF').click()
+  if (!(await page.getByRole('toolbar').isVisible())) await title('Herramientas PDF (M)').click()
   await page.getByRole('toolbar').getByRole('button', { name: tool, exact: true }).click()
   await tools.locator('.toolBody').waitFor()
 }
@@ -80,11 +80,11 @@ try {
   await page.keyboard.insertText(edited)
   await editor.press('Escape')
   await block(edited).waitFor()
-  await title('Herramientas PDF').click()
+  await title('Herramientas PDF (M)').click()
   await page.getByRole('toolbar').waitFor()
-  await title('Herramientas PDF').click()
+  await title('Herramientas PDF (M)').click()
   await page.getByRole('toolbar').waitFor({ state: 'hidden' })
-  await title('Herramientas PDF').click()
+  await title('Herramientas PDF (M)').click()
   await page.getByRole('toolbar').waitFor()
   await page.waitForTimeout(750)
   await snap('01-herramientas')

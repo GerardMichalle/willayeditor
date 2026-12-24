@@ -67,7 +67,7 @@ try {
   const before = await objects().count()
 
   // 1) Firma dibujada: aparece como imagen nueva y se recuerda en el dispositivo.
-  await page.getByTitle('Firma y sellos', { exact: true }).click()
+  await page.getByTitle('Firma y sellos (F)', { exact: true }).click()
   await dialog.waitFor()
   await dialog.getByRole('button', { name: 'Colocar firma' }).click()
   await dialog.getByRole('alert').waitFor() // sin trazos no coloca nada
@@ -79,7 +79,7 @@ try {
   await page.screenshot({ path: join(out, 'firma-colocada.png') })
 
   // 2) Sello con fecha: vista previa y colocación.
-  await page.getByTitle('Firma y sellos', { exact: true }).click()
+  await page.getByTitle('Firma y sellos (F)', { exact: true }).click()
   await dialog.waitFor()
   assert.equal(await dialog.locator('.firmaGuardada').count(), 1, 'la firma debe quedar guardada')
   await dialog.getByRole('button', { name: 'Sello', exact: true }).click()
@@ -91,7 +91,7 @@ try {
   assert.equal(await objects().count(), before + 2, 'el sello debe añadirse a la página')
 
   // 3) Reutilizar la firma guardada con un clic.
-  await page.getByTitle('Firma y sellos', { exact: true }).click()
+  await page.getByTitle('Firma y sellos (F)', { exact: true }).click()
   await dialog.getByRole('button', { name: 'Usar firma guardada 1' }).click()
   await dialog.waitFor({ state: 'hidden' })
   assert.equal(await objects().count(), before + 3)
@@ -114,7 +114,7 @@ try {
   }
 
   // 5) Quitar la firma guardada.
-  await page.getByTitle('Firma y sellos', { exact: true }).click()
+  await page.getByTitle('Firma y sellos (F)', { exact: true }).click()
   await dialog.getByRole('button', { name: 'Quitar firma guardada 1' }).click()
   assert.equal(await dialog.locator('.firmaGuardada').count(), 0)
   await dialog.getByRole('button', { name: 'Cancelar' }).click()

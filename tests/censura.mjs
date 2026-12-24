@@ -60,7 +60,7 @@ page.on('response', (res) => {
 const dialog = page.getByRole('dialog', { name: 'Censurar datos' })
 const apply = dialog.getByRole('button', { name: 'Censurar y aplicar' })
 const openDialog = async () => {
-  await page.getByTitle('Herramientas PDF', { exact: true }).click()
+  await page.getByTitle('Herramientas PDF (M)', { exact: true }).click()
   await page.getByRole('toolbar').getByRole('button', { name: 'Censurar datos', exact: true }).click()
   await dialog.waitFor()
   await dialog.locator('.censuraLienzo img').waitFor()

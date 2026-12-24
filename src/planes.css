@@ -68,12 +68,20 @@
     grid-template-columns: 1fr;
   }
 }
-/* En el celular el pie no tiene ancho para el rótulo «Editor local»: queda el contador y los botones. */
-@media (max-width: 430px) {
-  footer .local {
-    font-size: 0;
-  }
-  footer .local > svg,
+/* Aviso de privacidad del pie. En pantallas angostas queda solo el escudo, que explica lo mismo al tocarlo. */
+.local button.privado {
+  width: auto;
+  padding: 0 6px;
+  gap: 6px;
+  font-size: inherit;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.privado svg {
+  color: var(--color-ok);
+}
+@media (max-width: 760px) {
+  .privado span,
   footer .local .separator {
     display: none;
   }

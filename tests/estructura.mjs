@@ -46,7 +46,7 @@ const open = async (name) => {
   await page.waitForTimeout(460)
 }
 const enter = async () => {
-  await t('Estructura, tablas y formularios').click()
+  await t('Estructura, tablas y formularios (E)').click()
   await tool.waitFor()
 }
 const apply = async () => {

@@ -23,17 +23,17 @@ const PASOS = [
     texto: 'Desde aquí abres otro documento o proyecto cuando quieras',
   },
   {
-    en: 'button[title="Editar texto"]',
+    en: 'button[title^="Editar texto"]',
     titulo: 'Corrige el texto',
     texto: 'Con esta opción activa, haz clic sobre cualquier texto del documento y escribe encima',
   },
   {
-    en: 'button[title="Firma y sellos"]',
+    en: 'button[title^="Firma y sellos"]',
     titulo: 'Firma y sella',
     texto: 'Dibuja tu firma o crea un sello y colócalo donde lo necesites',
   },
   {
-    en: 'button[title="Herramientas PDF"]',
+    en: 'button[title^="Herramientas PDF"]',
     titulo: 'Más herramientas',
     texto: 'Aquí están unir, comprimir, proteger y convertir tus documentos',
   },
@@ -45,7 +45,7 @@ const PASOS = [
   {
     en: 'footer button[title="Soporte"]',
     titulo: '¿Necesitas ayuda?',
-    texto: 'Escríbenos desde este botón o pide soporte remoto',
+    texto: 'Pregúntale a Max o habla con un asesor desde este botón',
   },
 ]
 

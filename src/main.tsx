@@ -67,7 +67,9 @@ import { Structure } from './Structure'
 import { Firma } from './Firma'
 import { Censura } from './Censura'
 import { Lote } from './Lote'
+import { Flujos } from './Flujos'
 import { Soporte } from './Soporte'
+import type { Accion } from './soporteModelo'
 import { Planes } from './Planes'
 import { InsigniaPro } from './InsigniaPro'
 import { Guia, guiaPendiente } from './Guia'
@@ -79,13 +81,16 @@ import './acabado.css'
 import './firma.css'
 import './censura.css'
 import './lote.css'
+import './flujos.css'
+import './compara.css'
 import './soporte.css'
 import './planes.css'
 import './islas.css'
 import './movimiento.css'
 import { responsePages, replacedText, type Target } from './assistantText'
+import { LETRAS, ListaAtajos } from './Atajos'
 import { Marca } from './Marca'
-import { NOMBRE, VERSION, WEB, SIN_IA } from './producto'
+import { NOMBRE, PRIVACIDAD, VERSION, WEB, SIN_IA } from './producto'
 import { Salida } from './Salida'
 import { MaxCara } from './Max'
 import './max.css'
@@ -137,7 +142,7 @@ const labels = {
   password: 'PDF protegido',
   rename: 'Nombre del documento',
   ocr: 'Reconocer texto',
-  help: 'Cómo editar en ' + NOMBRE,
+  help: 'Ayuda y atajos',
   discard: 'Cambiar de documento',
   warning: 'Revisar antes de exportar',
   error: 'No se pudo completar la operación',
@@ -183,6 +188,7 @@ function App() {
     [sign, setSign] = useState(false),
     [redact, setRedact] = useState(false),
     [lote, setLote] = useState(false),
+    [flujos, setFlujos] = useState(false),
     [soporte, setSoporte] = useState(false),
     [planes, setPlanes] = useState(false),
     [guia, setGuia] = useState(false),
@@ -218,7 +224,10 @@ function App() {
     redo = useRef<Revision[]>([])
   const group = useRef({ name: '', time: 0 })
   const file = useRef<HTMLInputElement>(null),
-    picture = useRef<HTMLInputElement>(null)
+    picture = useRef<HTMLInputElement>(null),
+    /** Herramienta a la que se vuelve al soltar la barra espaciadora. */
+    manoAntes = useRef<Mode>(undefined),
+    copiado = useRef<{ marca: string; bloque: Block }>(undefined)
   const surface = useRef<HTMLDivElement>(null),
     notice = useRef(0),
     dragPage = useRef(-1)
@@ -412,6 +421,7 @@ function App() {
     setMenu('')
   }
   function tool(next: Mode) {
+    manoAntes.current = undefined
     setStudio(false)
     select()
     setMode(next)
@@ -420,6 +430,17 @@ function App() {
       setLeft(false)
       setRight(false)
     }
+  }
+  function firmar() {
+    setMenu('')
+    setEditing(false)
+    setSign(true)
+  }
+  function ordenar() {
+    setEditing(false)
+    setStructure(true)
+    setToast('')
+    setMenu('')
   }
   function addBlock(o: Block, edit = false) {
     const item = keepOnPage(layout(o, p), p)
@@ -451,18 +472,18 @@ function App() {
         true,
       )
   }
+  /** Un objeto nuevo igual a otro, ya sin vínculo con el PDF original. */
+  const copia = (o: Block): Block => ({
+    ...o,
+    id: uid(),
+    native: false,
+    originalFont: undefined,
+    ocr: false,
+    changed: true,
+  })
   function duplicate() {
     if (!b || b.embedded) return
-    addBlock({
-      ...b,
-      id: uid(),
-      native: false,
-      originalFont: undefined,
-      ocr: false,
-      changed: true,
-      x: b.x + 12,
-      y: b.y + b.h + 6,
-    })
+    addBlock({ ...copia(b), x: b.x + 12, y: b.y + b.h + 6 })
   }
   function remove() {
     if (!b) return
@@ -620,6 +641,7 @@ function App() {
     setSign(false)
     setRedact(false)
     setLote(false)
+    setFlujos(false)
     setFind(false)
     setAtajo(undefined)
     undo.current = []
@@ -809,6 +831,53 @@ function App() {
     (p.hasImages || hasNewImage(p)) &&
     ((doc?.sourcePages && hasDigitalText(doc.sourcePages[p.src])) || p.fields?.length)
   )
+  // Max no solo explica: abre la herramienta de la que está hablando
+  function abrirDesdeSoporte(accion: Accion) {
+    setSoporte(false)
+    setMenu('')
+    setAtajo(undefined)
+    if (accion === 'planes') return setPlanes(true)
+    if (accion === 'abrir') return file.current?.click()
+    if (accion === 'blanco') return requestOpen('blank')
+    if (!doc) return
+    setEditing(false)
+    setToast('')
+    const abrir: Partial<Record<Accion, () => void>> = {
+      texto: () => tool('text'),
+      imagen: () => picture.current?.click(),
+      resaltar: () => tool('mark'),
+      nota: () => tool('note'),
+      mano: () => tool('hand'),
+      buscar: () => !find && search(),
+      ocr: askOcr,
+      firma: () => setSign(true),
+      estructura: () => setStructure(true),
+      unir: () => setTools('merge'),
+      extraer: () => setTools('extract'),
+      girar: () => setTools('rotate'),
+      numerar: () => setTools('number'),
+      marca: () => setTools('watermark'),
+      comprimir: () => setTools('compress'),
+      proteger: () => setTools('protect'),
+      comparar: () => setTools('compare'),
+      txt: () => setTools('txt'),
+      lista: () => setLote(true),
+      censurar: () => setRedact(true),
+      flujos: () => setFlujos(true),
+      exportar: () => download(),
+      proyecto: () => download(true),
+      word: () => chooseFormat('docx'),
+      excel: () => chooseFormat('xlsx'),
+      png: () => chooseFormat('png'),
+      renombrar: () => {
+        setInput(basename(doc.name))
+        setModal('rename')
+      },
+      atajos: () => setModal('help'),
+      guia: () => setGuia(true),
+    }
+    abrir[accion]?.()
+  }
   function askOcr() {
     setToast('')
     setMenu('')
@@ -989,11 +1058,11 @@ function App() {
   }, [])
   // Defer external opens until the current operation or confirmation finishes.
   useEffect(() => {
-    if (import.meta.env.MODE !== 'android' || busy || modal || structure || tools || sign || redact || lote || soporte || planes)
+    if (import.meta.env.MODE !== 'android' || busy || modal || structure || tools || sign || redact || lote || flujos || soporte || planes)
       return
     if (incomingPdf) openIncomingPdf()
     else if (!doc && abrirEjemploDirecto()) load('structure')
-  }, [busy, modal, structure, tools, sign, redact, lote, soporte, planes, incomingPdf, doc])
+  }, [busy, modal, structure, tools, sign, redact, lote, flujos, soporte, planes, incomingPdf, doc])
   // Si se entró por un acceso directo del inicio, se abre esa herramienta al cargar el documento.
   useEffect(() => {
     if (!doc || !atajo) return
@@ -1135,37 +1204,73 @@ function App() {
     window.addEventListener('beforeunload', exit)
     return () => window.removeEventListener('beforeunload', exit)
   }, [dirty, doc])
+  const ventana = !!(
+    tools || structure || sign || redact || lote || flujos || soporte || planes || guia || modal
+  )
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
-      if (tools || structure || sign || redact || lote || soporte || planes || guia) return
-      if (modal) {
-        if (e.key === 'Escape') setModal(undefined)
+      if (e.isComposing) return
+      const k = e.key.toLowerCase(),
+        // AltGr llega como Ctrl+Alt y sirve para escribir @, [ o €
+        ctrl = (e.ctrlKey || e.metaKey) && !e.altKey
+      // El navegador guardaría, imprimiría o marcaría la página del editor, no el PDF
+      if (ctrl && ['s', 'o', 'p', 'd', 'u'].includes(k)) e.preventDefault()
+      if (ventana) {
+        if (modal && k === 'escape') setModal(undefined)
         return
       }
-      if (!doc || busy) return
-      const k = e.key.toLowerCase(),
-        ctrl = e.ctrlKey || e.metaKey
+      if (busy) return
+      if (!doc) {
+        if (ctrl && k === 'o') {
+          setAtajo(undefined)
+          file.current?.click()
+        }
+        return
+      }
       const target = e.target as HTMLElement,
-        typing = ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)
-      if (target.closest('.assistant')) return
+        campo = ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName),
+        // Una casilla o un control deslizante no reciben texto: las letras y Ctrl siguen funcionando
+        typing =
+          campo && !['checkbox', 'radio', 'range', 'color', 'file'].includes((target as HTMLInputElement).type),
+        // Un botón al que se llegó con el teclado conserva Enter y Espacio
+        enBoton = !!target.closest?.('button, a') && target.matches(':focus-visible')
+      if (target.closest?.('.assistant')) return
       if (ctrl && e.shiftKey && k === 'a') {
         e.preventDefault()
         openStudio(!studio)
         return
       }
       if (ctrl && k === 's') {
-        e.preventDefault()
         download(e.shiftKey)
         return
       }
       if (ctrl && k === 'o') {
-        e.preventDefault()
         file.current?.click()
+        return
+      }
+      if (ctrl && k === 'p') {
+        notify('Para imprimir, exporta tu PDF con Ctrl+S y ábrelo')
         return
       }
       if (ctrl && k === 'f') {
         e.preventDefault()
-        search()
+        const caja = document.querySelector<HTMLInputElement>('.findBar input')
+        if (find && caja) {
+          caja.focus()
+          caja.select()
+        } else search()
+        return
+      }
+      if (k === 'f3' || (ctrl && k === 'g')) {
+        e.preventDefault()
+        if (find) jump(current + (e.shiftKey ? -1 : 1))
+        else search()
+        return
+      }
+      if (k === 'f1' || (k === '?' && !typing)) {
+        e.preventDefault()
+        setMenu('')
+        setModal('help')
         return
       }
       if (k === 'escape') {
@@ -1175,14 +1280,51 @@ function App() {
         else tool('edit')
         return
       }
-      if (typing && target.tagName !== 'TEXTAREA') return
       if (ctrl && ['+', '=', '-', '0'].includes(k)) {
         e.preventDefault()
         if (k === '0') setZoom('auto')
         else setPercent(Math.round(percent) + (k === '-' ? -10 : 10))
         return
       }
+      // Sin esto se pintaría de azul toda la pantalla del editor
+      if (ctrl && k === 'a' && !typing) {
+        e.preventDefault()
+        return
+      }
+      if (menu && !typing && (k === 'arrowdown' || k === 'arrowup')) {
+        e.preventDefault()
+        const opciones = [
+          ...document.querySelectorAll<HTMLButtonElement>('.toolsMenu button, .menu button:not(:disabled)'),
+        ]
+        const n = opciones.indexOf(document.activeElement as HTMLButtonElement)
+        opciones.at(k === 'arrowdown' ? (n + 1) % opciones.length : n < 0 ? -1 : n - 1)?.focus()
+        return
+      }
+      const directo = !ctrl && !e.altKey && !typing ? LETRAS[k] : undefined
+      if (directo === 'preview') {
+        if (!e.repeat) tool(preview ? 'edit' : 'preview')
+        return
+      }
+      if (!campo && !e.shiftKey && !b && !ctrl && !e.altKey) {
+        const paso = { arrowup: -60, arrowdown: 60 }[k]
+        if (paso) {
+          e.preventDefault()
+          surface.current?.scrollBy({ top: paso })
+          return
+        }
+        if (k === 'arrowleft' || k === 'arrowright') {
+          e.preventDefault()
+          go(i + (k === 'arrowleft' ? -1 : 1))
+          return
+        }
+      }
+      if (!campo && !ctrl && ['pageup', 'pagedown', 'home', 'end'].includes(k)) {
+        e.preventDefault()
+        go({ pageup: i - 1, pagedown: i + 1, home: 0, end: pages.length - 1 }[k]!)
+        return
+      }
       if (preview) return
+      if (typing && target.tagName !== 'TEXTAREA') return
       if (ctrl && (k === 'z' || k === 'y')) {
         e.preventDefault()
         back(k === 'y' || e.shiftKey)
@@ -1195,20 +1337,43 @@ function App() {
         return
       }
       if (typing) return
-      if (!ctrl && (k === 't' || k === 'n')) {
-        tool(k === 't' ? 'text' : 'note')
+      if (directo) {
+        // Que la letra no se escriba en la ventana que se acaba de abrir
+        e.preventDefault()
+        if (e.repeat) return
+        if (directo === 'image') picture.current?.click()
+        else if (directo === 'sign') firmar()
+        else if (directo === 'ocr') askOcr()
+        else if (directo === 'structure') ordenar()
+        else if (directo === 'tools') {
+          setEditing(false)
+          toggle('tools')
+          if (menu !== 'tools')
+            requestAnimationFrame(() => document.querySelector<HTMLElement>('.toolsMenu button')?.focus())
+        } else tool(directo)
         return
       }
-      if (k === 'pageup' || k === 'pagedown') {
+      if (campo || (enBoton && (k === ' ' || k === 'enter'))) return
+      if (k === ' ') {
         e.preventDefault()
-        go(i + (k === 'pageup' ? -1 : 1))
+        if (!e.repeat && mode !== 'hand') {
+          manoAntes.current = mode
+          setMode('hand')
+        }
         return
       }
       if (!b) return
-      if (ctrl && k === 'd') {
+      if (k === 'tab' && document.activeElement === document.body) {
         e.preventDefault()
-        duplicate()
+        const orden = [...p.blocks].sort((x, y) => x.y - y.y || x.x - y.x),
+          n = orden.findIndex((o) => o.id === b.id)
+        select(orden.at(e.shiftKey ? n - 1 : (n + 1) % orden.length)!.id)
+        requestAnimationFrame(() =>
+          surface.current?.querySelector('.object.selected')?.scrollIntoView({ block: 'nearest' }),
+        )
+        return
       }
+      if (ctrl && k === 'd') duplicate()
       if (k === 'delete' || k === 'backspace') {
         e.preventDefault()
         remove()
@@ -1231,9 +1396,95 @@ function App() {
         change({ x: pos.x, y: pos.y }, 'move')
       }
     }
+    // Al soltar Espacio vuelve la herramienta que había; también si se cambió de ventana con la tecla pulsada
+    const soltar = (e: Event) => {
+      if (!manoAntes.current || (e.type === 'keyup' && (e as KeyboardEvent).key !== ' ')) return
+      e.preventDefault()
+      setMode(manoAntes.current)
+      manoAntes.current = undefined
+    }
+    const libre = (e: ClipboardEvent) =>
+      doc &&
+      !busy &&
+      !ventana &&
+      !preview &&
+      !(e.target as HTMLElement).closest?.('input, textarea, select, .assistant')
+    const copiar = (e: ClipboardEvent) => {
+      // Si hay texto de la pantalla seleccionado, manda la copia normal del navegador
+      if (!b || !libre(e) || !e.clipboardData || getSelection()?.toString()) return
+      e.preventDefault()
+      if (b.embedded) return notify('Las imágenes que ya trae el PDF no se pueden copiar')
+      copiado.current = { marca: uid(), bloque: b }
+      e.clipboardData.setData('application/x-willay', copiado.current.marca)
+      e.clipboardData.setData('text/plain', b.text)
+      if (e.type === 'cut') remove()
+      notify((e.type === 'cut' ? 'Cortado' : 'Copiado') + ' · Ctrl+V para pegar')
+    }
+    const pegar = (e: ClipboardEvent) => {
+      const datos = e.clipboardData
+      if (!datos || !libre(e)) return
+      const propio = copiado.current
+      if (propio && datos.getData('application/x-willay') === propio.marca) {
+        e.preventDefault()
+        let { x, y } = propio.bloque
+        // Encima de otro igual no se vería: cada copia baja un poco
+        while (p.blocks.some((o) => Math.abs(o.x - x) < 1 && Math.abs(o.y - y) < 1)) {
+          x += 12
+          y += 12
+        }
+        addBlock({ ...copia(propio.bloque), x, y })
+        return
+      }
+      const texto = datos.getData('text/plain').replace(/\r\n?/g, '\n').replace(/\t/g, '  ').trim()
+      const foto = [...datos.files].find((f) => f.type.startsWith('image/'))
+      if (texto) {
+        e.preventDefault()
+        const largo = texto.length > 40 || texto.includes('\n'),
+          w = Math.min(p.w * 0.7, largo ? 380 : 260)
+        addBlock({
+          ...fresh((p.w - w) / 2, (surface.current!.scrollTop + surface.current!.clientHeight * 0.3) / scale),
+          text: texto.slice(0, 5000),
+          size: largo ? 12 : 18,
+          w,
+          fixed: largo,
+        })
+      } else if (foto) {
+        e.preventDefault()
+        image(foto)
+      }
+    }
     window.addEventListener('keydown', key)
-    return () => window.removeEventListener('keydown', key)
+    window.addEventListener('keyup', soltar)
+    window.addEventListener('blur', soltar)
+    window.addEventListener('copy', copiar)
+    window.addEventListener('cut', copiar)
+    window.addEventListener('paste', pegar)
+    return () => {
+      window.removeEventListener('keydown', key)
+      window.removeEventListener('keyup', soltar)
+      window.removeEventListener('blur', soltar)
+      window.removeEventListener('copy', copiar)
+      window.removeEventListener('cut', copiar)
+      window.removeEventListener('paste', pegar)
+    }
   })
+  // Con una ventana abierta, Tab recorre solo lo que hay en ella
+  useEffect(() => {
+    const tab = (e: KeyboardEvent) => {
+      if (e.key !== 'Tab' || e.defaultPrevented) return
+      const caja = [...document.querySelectorAll('[role=dialog][aria-modal=true]')].at(-1)
+      if (!caja) return
+      const lista = [
+        ...caja.querySelectorAll<HTMLElement>('button, a[href], input, select, textarea, [tabindex="0"]'),
+      ].filter((el) => !(el as HTMLButtonElement).disabled && el.offsetParent)
+      const actual = document.activeElement as HTMLElement
+      if (!lista.length || (caja.contains(actual) && actual !== (e.shiftKey ? lista[0] : lista.at(-1)))) return
+      e.preventDefault()
+      lista.at(e.shiftKey ? -1 : 0)!.focus()
+    }
+    window.addEventListener('keydown', tab)
+    return () => window.removeEventListener('keydown', tab)
+  }, [])
   const dialog = (children: ReactNode) => (
     <div
       className="shade"
@@ -1260,6 +1511,12 @@ function App() {
   return (
     <div
       className="app"
+      // Tras pulsar un botón con el ratón, el teclado vuelve al documento: Espacio y Enter no lo repiten
+      onClick={(e) => {
+        const boton = (e.target as HTMLElement).closest<HTMLElement>('button')
+        if (e.detail && boton === document.activeElement && !boton?.closest('[role=dialog], .assistant'))
+          boton?.blur()
+      }}
       onPointerDown={(e) => {
         if (!(e.target as HTMLElement).closest('.popover')) setMenu('')
       }}
@@ -1378,6 +1635,7 @@ function App() {
                   <button onClick={() => download(true)}>
                     <Save />
                     Guardar proyecto
+                    <kbd aria-hidden="true">Ctrl+Mayús+S</kbd>
                   </button>
                   <button
                     onClick={() => {
@@ -1432,7 +1690,7 @@ function App() {
             )}
             <button
               className={'preview ' + (preview ? 'selectedTool' : '')}
-              title="Vista previa"
+              title="Vista previa (P)"
               onClick={() => tool(preview ? 'edit' : 'preview')}
             >
               {preview ? (
@@ -1468,6 +1726,7 @@ function App() {
                   <button onClick={() => download()}>
                     <FileDown />
                     Descargar PDF
+                    <kbd aria-hidden="true">Ctrl+S</kbd>
                   </button>
                   <hr />
                   <button onClick={() => chooseFormat('png')}>
@@ -1490,6 +1749,7 @@ function App() {
                   <button onClick={() => download(true)}>
                     <Save />
                     Guardar proyecto editable
+                    <kbd aria-hidden="true">Ctrl+Mayús+S</kbd>
                   </button>
                 </div>
               )}
@@ -1528,7 +1788,7 @@ function App() {
               <div className="tools">
                 <div className="isla">
                   <button
-                    title="Mover por el documento sin cambiar nada"
+                    title="Mover por el documento sin cambiar nada (H)"
                     className={mode === 'hand' ? 'selectedTool' : ''}
                     onClick={() => tool('hand')}
                   >
@@ -1536,7 +1796,7 @@ function App() {
                     <span>Mano</span>
                   </button>
                   <button
-                    title="Editar texto"
+                    title="Editar texto (V)"
                     className={mode === 'edit' && !find ? 'selectedTool' : ''}
                     onClick={() => tool('edit')}
                   >
@@ -1551,23 +1811,19 @@ function App() {
                     <Type />
                     <span>Añadir texto</span>
                   </button>
-                  <button title="Insertar imagen" onClick={() => picture.current?.click()}>
+                  <button title="Insertar imagen (I)" onClick={() => picture.current?.click()}>
                     <ImageIcon />
                     <span>Imagen</span>
                   </button>
                   <button
-                    title="Firma y sellos"
-                    onClick={() => {
-                      setMenu('')
-                      setEditing(false)
-                      setSign(true)
-                    }}
+                    title="Firma y sellos (F)"
+                    onClick={firmar}
                   >
                     <SignatureIcon />
                     <span>Firma</span>
                   </button>
                   <button
-                    title="Resaltar"
+                    title="Resaltar (R)"
                     className={mode === 'mark' ? 'selectedTool' : ''}
                     onClick={() => tool('mark')}
                   >
@@ -1584,7 +1840,7 @@ function App() {
                   </button>
                 </div>
                 <div className="isla">
-                  <button title="Reconocimiento de texto en escaneos" onClick={askOcr}>
+                  <button title="Reconocimiento de texto en escaneos (O)" onClick={askOcr}>
                     <ScanText />
                     <span>OCR</span>
                   </button>
@@ -1597,21 +1853,16 @@ function App() {
                     <span>Buscar</span>
                   </button>
                   <button
-                    title="Estructura, tablas y formularios"
+                    title="Estructura, tablas y formularios (E)"
                     className="structureLaunch"
-                    onClick={() => {
-                      setEditing(false)
-                      setStructure(true)
-                      setToast('')
-                      setMenu('')
-                    }}
+                    onClick={ordenar}
                   >
                     <PanelsTopLeft />
                     <span>Estructura</span>
                   </button>
                   <div className="popover toolsPop">
                     <button
-                      title="Herramientas PDF"
+                      title="Herramientas PDF (M)"
                       className="toolsLaunch"
                       aria-expanded={menu === 'tools'}
                       aria-controls="documentToolbar"
@@ -1632,6 +1883,7 @@ function App() {
                           setToast('')
                           if (action === 'redact') setRedact(true)
                           else if (action === 'batch') setLote(true)
+                          else if (action === 'flow') setFlujos(true)
                           else setTools(action)
                         }}
                       />
@@ -1646,7 +1898,7 @@ function App() {
               </div>
             )}
             <div className="zoom">
-              <button title="Alejar" onClick={() => setPercent(Math.round(percent) - 10)}>
+              <button title="Alejar (Ctrl y −)" onClick={() => setPercent(Math.round(percent) - 10)}>
                 <Minus />
               </button>
               <div className="popover">
@@ -1679,7 +1931,7 @@ function App() {
                   </div>
                 )}
               </div>
-              <button title="Acercar" onClick={() => setPercent(Math.round(percent) + 10)}>
+              <button title="Acercar (Ctrl y +)" onClick={() => setPercent(Math.round(percent) + 10)}>
                 <Plus />
               </button>
               <i className="separator" />
@@ -1954,8 +2206,14 @@ function App() {
                         : 'Haz clic en el texto que quieres editar'}
             </span>
             <div className="local">
-              <ShieldCheck />
-              Editor local
+              <button
+                className="privado"
+                title={'Procesamiento local seguro: ' + PRIVACIDAD.toLowerCase()}
+                onClick={() => notify('Procesamiento local seguro: ' + PRIVACIDAD.toLowerCase())}
+              >
+                <ShieldCheck />
+                <span>Procesamiento local seguro</span>
+              </button>
               <i className="separator" />
               <button
                 className={'cupo' + (restantes ? '' : ' agotado')}
@@ -1996,6 +2254,9 @@ function App() {
       </Salida>
       <Salida activo={!!(lote && doc)}>
         {lote && doc && <Lote doc={doc} pages={pages} current={i} close={() => setLote(false)} />}
+      </Salida>
+      <Salida activo={!!(flujos && doc)}>
+        {flujos && doc && <Flujos doc={doc} pages={pages} close={() => setFlujos(false)} />}
       </Salida>
       <Salida activo={!!(redact && doc)}>
         {redact && doc && (
@@ -2049,7 +2310,9 @@ function App() {
       </Salida>
       {guia && doc && !busy && !modal && <Guia close={() => setGuia(false)} />}
       <Salida activo={planes}>{planes && <Planes close={() => setPlanes(false)} />}</Salida>
-      <Salida activo={soporte}>{soporte && <Soporte close={() => setSoporte(false)} />}</Salida>
+      <Salida activo={soporte}>
+        {soporte && <Soporte close={() => setSoporte(false)} documento={doc?.name} hacer={abrirDesdeSoporte} />}
+      </Salida>
       <Salida activo={!!busy}>
         {busy && (
           <div className="shade busy">
@@ -2082,6 +2345,7 @@ function App() {
             <>
               {modal === 'help' && (
                 <>
+                  <ListaAtajos />
                   <p>
                     Haz clic sobre el texto para escribir. Pulsa Esc para salir del cuadro y arrástralo para
                     moverlo. Los controles laterales cambian el ancho y las esquinas ajustan el tamaño de
@@ -2102,20 +2366,6 @@ function App() {
                     con <b>Abrir PDF</b>. El proyecto incluye contenido previo a la edición. No lo uses para
                     ocultar datos sensibles
                   </p>
-                  <div className="shortcuts">
-                    {[
-                      'Abrir · Ctrl+O',
-                      'Exportar · Ctrl+S',
-                      'Guardar proyecto · Ctrl+Mayús+S',
-                      'Buscar · Ctrl+F',
-                      'Deshacer · Ctrl+Z',
-                      'Rehacer · Ctrl+Y',
-                      'Duplicar · Ctrl+D',
-                      'Añadir texto · T',
-                    ].map((s) => (
-                      <span key={s}>{s}</span>
-                    ))}
-                  </div>
                   <div className="buttons">
                     <button className="primary" onClick={() => setModal(undefined)}>
                       Entendido

@@ -273,11 +273,27 @@ function compare(a: PDFDocument, b: PDFDocument) {
     const page = doc.loadPage(n),
       text = page.toStructuredText('')
     try {
-      return text
-        .asText()
-        .split(/\n/)
-        .map((s) => s.trim())
-        .filter(Boolean)
+      // Lo que está a la misma altura forma un solo renglón, como en Windows: «Total» queda junto a su monto
+      const items: { x: number; y: number; h: number; s: string }[] = []
+      for (const block of JSON.parse(text.asJSON()).blocks)
+        for (const line of block.lines ?? []) {
+          const { x, y, h } = line.bbox
+          if (line.text?.trim()) items.push({ x, y: y + h / 2, h, s: line.text })
+        }
+      const filas: (typeof items)[] = []
+      for (const item of items.sort((p, q) => p.y - q.y)) {
+        const fila = filas.at(-1)
+        if (fila && Math.abs(fila[0].y - item.y) < Math.min(fila[0].h, item.h) * 0.4) fila.push(item)
+        else filas.push([item])
+      }
+      return filas.map((fila) =>
+        fila
+          .sort((p, q) => p.x - q.x)
+          .map((item) => item.s)
+          .join(' ')
+          .replace(/\s+/g, ' ')
+          .trim(),
+      )
     } finally {
       text.destroy()
       page.destroy()
@@ -508,6 +524,54 @@ async function tools(session: Session, form: FormData) {
   }
 }
 
+// Flujos guardados: une los archivos extra y aplica cada paso en orden sobre una copia.
+// Mismas reglas que `flow` en pdf_tools.py.
+const FLOW_STEPS = ['watermark', 'number', 'compress', 'protect']
+async function flow(session: Session, form: FormData) {
+  const opts = JSON.parse(String(form.get('options')))
+  if (!Array.isArray(opts.steps) || !opts.steps.every((s: any) => FLOW_STEPS.includes(s?.action)))
+    throw Error('Pasos del flujo incorrectos')
+  let data: Data = await exportPdf(session, JSON.parse(await (form.get('pages') as Blob).text()))
+  let password = session.password,
+    marca = opts.marca || ''
+  const previous = data.length
+  const step = async (action: string, options: object, extra?: File) => {
+    const doc = open(data, password)
+    const pages = Array.from({ length: doc.countPages() }, (_, src) => ({
+      src,
+      hidden: [],
+      items: [],
+      imageEdits: [],
+    }))
+    doc.destroy()
+    const next = new FormData()
+    next.set('action', action)
+    next.set('pages', new Blob([JSON.stringify(pages)]))
+    next.set('options', JSON.stringify(options))
+    next.set('current', '0')
+    if (extra) next.set('extra', extra)
+    const res = await tools({ ...session, bytes: data, password, pages: [], scans: new Map() }, next)
+    data = new Uint8Array(await res.arrayBuffer())
+    await yieldFrame()
+  }
+  for (const extra of form.getAll('extra') as File[])
+    try {
+      await step('merge', {}, extra)
+    } catch (error) {
+      throw Error(extra.name + ': ' + (error as Error).message)
+    }
+  for (const options of opts.steps) {
+    if (options.action === 'protect' && marca) {
+      data = stamp(data, marca, password)
+      marca = ''
+    }
+    await step(options.action, options)
+    if (options.action === 'protect') password = options.password
+  }
+  if (marca) data = stamp(data, marca, password)
+  return pdf(data, previous)
+}
+
 export async function request(path: string, req: any, signal?: AbortSignal): Promise<Response> {
   if (path === 'open') return load(req)
   if (path === 'close' || path === 'ping') {
@@ -528,6 +592,7 @@ export async function request(path: string, req: any, signal?: AbortSignal): Pro
   }
   if (path === 'export') return pdf(await output())
   if (path === 'ocr-images') return stage(session, req.pages)
+  if (path === 'tools' && req.get('action') === 'flow') return flow(session, req)
   if (path === 'tools') {
     const res = await tools(session, req)
     const opts = JSON.parse(String(req.get('options')))

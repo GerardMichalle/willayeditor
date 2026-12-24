@@ -106,6 +106,13 @@ def index():
     return send_from_directory(ROOT / "web", "index.html")
 
 
+@app.get("/favicon.ico")
+@app.get("/favicon.svg")
+@app.get("/apple-touch-icon.png")
+def icon():
+    return send_from_directory(ROOT / "web", request.path[1:])
+
+
 @app.get("/assets/<path:name>")
 def static_asset(name):
     return send_from_directory(ROOT / "web" / "assets", name)
@@ -491,6 +498,10 @@ def tools():
         data = export_pdf(session, specs)
         report = {}
         action = request.form["action"]
+        if action == "flow":
+            extras = [(Path(f.filename or "PDF").name, f.read()) for f in request.files.getlist("extra")]
+            result = pdf_tools.flow(data, options, extras, session.password)
+            return Response(result, mimetype="application/pdf", headers={"X-Original-Size": str(len(data))})
         # La marca solo va en lo que se descarga, nunca en el documento que se sigue editando.
         marca = "" if request.form.get("apply") == "1" else options.get("marca")
         if marca and action == "batch":

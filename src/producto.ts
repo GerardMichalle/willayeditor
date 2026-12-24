@@ -7,6 +7,11 @@ export const VERSION = '1.1.0'
 // Contactos de soporte. Deja WHATSAPP vacío mientras no haya un número real: el botón no se muestra.
 export const SOPORTE_CORREO = 'willaysoporte@gmail.com'
 export const SOPORTE_WHATSAPP = '' // solo dígitos con código de país, p. ej. 519XXXXXXXX
+/** Horario en que responde el equipo, p. ej. «Lunes a viernes, 9 a. m. a 6 p. m.». Vacío mientras no se confirme. */
+export const SOPORTE_HORARIO = ''
+
+/** App de Willay para Android: asistencia, escáner de documentos y cursos. */
+export const APP_URL = 'https://play.google.com/store/apps/details?id=com.willay.app'
 
 // Plan gratis: documentos al mes que salen sin marca, y el texto de la marca desde el siguiente.
 export const GRATIS_AL_MES = 5
@@ -26,6 +31,9 @@ export const IA_URL: string =
 export const IA_PRONTO = true
 /** En el navegador sin servidor de IA, el asistente se oculta (salvo que se anuncie como próximo). */
 export const SIN_IA = WEB && !IA_URL && !IA_PRONTO
+/** Aviso de privacidad. Con la IA encendida se envía texto a un servidor, así que la frase deja de ser tan rotunda. */
+export const PRIVACIDAD =
+  IA_PRONTO || SIN_IA ? 'Tus archivos no salen de tu equipo' : 'Tus archivos se procesan en tu equipo'
 
 // Lo exige la licencia AGPL del motor de PDF (MuPDF): quien usa la versión web debe poder ver el código
 export const CODIGO_URL = 'https://github.com/GerardMichalle/willayeditor'

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react'
-import { Check, ChevronLeft, ChevronRight, EyeOff, LoaderCircle, ShieldCheck, Trash2, X } from 'lucide-react'
+import { Check, ChevronLeft, ChevronRight, LoaderCircle, ShieldCheck, Trash2, X } from 'lucide-react'
+import { IconoCensurar } from './IconosHerramientas'
 import { api, prepareDoc, spec, type Doc, type Sheet } from './model'
 
 type Zona = { page: number; x: number; y: number; w: number; h: number }
@@ -142,7 +143,7 @@ export function Censura({ doc, pages, current, commit, close }: Props) {
     >
       <div className="toolbox censuraBox" role="dialog" aria-modal="true" aria-label="Censurar datos">
         <div className="dialogTitle">
-          <EyeOff />
+          <IconoCensurar />
           Censurar datos
           <button title="Cerrar" disabled={ocupado} onClick={close}>
             <X />

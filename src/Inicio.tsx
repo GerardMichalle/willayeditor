@@ -1,11 +1,11 @@
 // Panel de inicio: lo primero que ve la persona, en lugar de un documento de prueba.
 import { useEffect, useState } from 'react'
-import { Crown, FilePlus2, FileText, FolderOpen, Headset, Trash2 } from 'lucide-react'
+import { Crown, FilePlus2, FileText, FolderOpen, Headset, ShieldCheck, Trash2 } from 'lucide-react'
 import { completarVista, eliminarBorrador, listarBorradores, type Borrador } from './borradores'
 import { DibujoCensurar, DibujoComprimir, DibujoFirmar, DibujoLista, DibujoUnir } from './IconosAtajos'
 import { MaxEnPC } from './Max'
 import { ThemeToggle } from './ThemeToggle'
-import { CODIGO_URL, NOMBRE } from './producto'
+import { CODIGO_URL, NOMBRE, PRIVACIDAD } from './producto'
 import mark from './mark.svg'
 import './max.css'
 import './inicio.css'
@@ -158,6 +158,11 @@ export function Inicio({ abrir, nuevo, ejemplo, planes, soporte, continuar }: Pr
               Probar con un ejemplo
             </button>
           </div>
+          <p className="inicioPrivado">
+            <ShieldCheck />
+            <b>Procesamiento local seguro</b>
+            <span>{PRIVACIDAD}</span>
+          </p>
         </div>
 
         <MisBorradores continuar={continuar} />
@@ -176,7 +181,6 @@ export function Inicio({ abrir, nuevo, ejemplo, planes, soporte, continuar }: Pr
         </div>
 
         <p className="inicioNota">
-          Tus archivos se procesan en tu equipo ·{' '}
           <a href={CODIGO_URL} target="_blank" rel="noopener noreferrer">
             Código fuente (AGPL)
           </a>

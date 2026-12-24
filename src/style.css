@@ -1125,14 +1125,63 @@ footer .separator {
 .dialog .buttons button {
   padding-inline: 11px;
 }
+kbd {
+  font: 600 10.5px/1 var(--font-sans, inherit);
+  color: var(--color-muted);
+  background: var(--color-paper);
+  border: 1px solid var(--color-line);
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  padding: 3px 6px;
+  white-space: nowrap;
+}
+.menu kbd {
+  margin-left: auto;
+}
+/* Ayuda: las teclas primero, en dos columnas, y debajo cómo se edita */
+.dialog:has(.shortcuts) {
+  width: min(720px, 94vw);
+  max-height: 90vh;
+  overflow: auto;
+}
 .shortcuts {
-  display: grid;
-  grid-template-columns: 1.4fr 1fr;
-  gap: 8px;
+  columns: 2;
+  column-gap: 14px;
+  margin-bottom: 14px;
+  font-size: 12.5px;
+}
+.shortcuts section {
+  break-inside: avoid;
   background: var(--color-hover);
-  padding: 12px;
   border-radius: 10px;
-  font-size: 12px;
+  padding: 10px 12px;
+  margin-bottom: 10px;
+}
+.shortcuts .label-mono {
+  display: block;
+  margin-bottom: 5px;
+}
+/* En un celular no hay teclado: la ayuda empieza por cómo se edita */
+@media (hover: none) and (pointer: coarse) {
+  .shortcuts {
+    display: none;
+  }
+}
+.shortcuts section > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 25px;
+}
+.shortcuts section > div > span {
+  display: flex;
+  gap: 4px;
+}
+@media (max-width: 600px) {
+  .shortcuts {
+    columns: 1;
+  }
 }
 .busy {
   background: color-mix(in srgb, var(--color-paper) 62%, transparent);

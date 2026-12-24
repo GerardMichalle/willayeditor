@@ -109,7 +109,7 @@ nav {
 .toolsMenu button:hover {
   background: var(--color-hover);
 }
-/* Sin recuadro de color: solo el icono, en gris tinta, que toma el color de la marca al señalarlo. */
+/* Sin recuadro de color: la hoja en gris tinta y, en rojo, lo que hace cada herramienta (IconosHerramientas.tsx). */
 .toolsMenu button i {
   grid-row: span 2;
   display: grid;
@@ -124,14 +124,32 @@ nav {
 }
 .toolsMenu button:hover i,
 .toolsMenu button:focus-visible i {
-  color: var(--color-brand);
+  color: var(--color-ink);
   transform: translateY(-1px) scale(1.08);
 }
 .toolsMenu button svg {
-  width: 22px;
-  height: 22px;
-  stroke-width: 1.7;
+  width: 24px;
+  height: 24px;
   color: inherit;
+}
+/* Un solo grosor y las mismas puntas para todos los iconos de herramientas */
+.herramienta path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.herramienta .rojo {
+  stroke: var(--color-brand);
+}
+.herramienta .barra {
+  stroke-width: 2.6;
+}
+.toolbox .dialogTitle > svg.herramienta {
+  width: 24px;
+  height: 24px;
+  color: var(--color-ink-2);
 }
 .toolsMenu b,
 .toolsMenu small {
@@ -355,4 +373,10 @@ nav {
   nav .tools {
     justify-content: safe center;
   }
+}
+/* El menú desplegable vive dentro de la barra: no hereda el ancho ni el relleno de sus botones */
+nav .tools .toolsMenu .toolsGroup button {
+  width: auto;
+  margin: 0;
+  padding: 9px 10px;
 }

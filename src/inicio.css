@@ -18,6 +18,7 @@
   flex: 1;
 }
 .inicioMarca {
+  margin-right: auto;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -242,6 +243,38 @@
 }
 .inicio .verTodos {
   margin-top: 10px;
+}
+/* Debajo de los botones: discreto, pero se lee antes de elegir el archivo */
+.inicioSoltar .inicioPrivado {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  margin: 16px 0 0;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--color-muted);
+}
+.inicioPrivado svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--color-ok);
+}
+.inicioPrivado b {
+  font-weight: 600;
+  color: var(--color-ink-2);
+}
+.inicioPrivado b::after {
+  content: '·';
+  margin-left: 7px;
+  font-weight: 400;
+}
+/* En el celular basta la frase corta, en una sola línea */
+@media (max-width: 520px) {
+  .inicioPrivado b {
+    display: none;
+  }
 }
 .inicioNota {
   margin: 20px 0 0;

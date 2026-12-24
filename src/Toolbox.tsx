@@ -1,79 +1,92 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useMemo } from 'react'
+import { Comparacion, informeTexto } from './Comparacion'
+import type { Diff } from './comparaModelo'
 import { readingOrder } from './structureModel'
 import {
-  FileStack,
-  Scissors,
-  RotateCw,
-  Hash,
-  Stamp,
-  LockKeyhole,
-  FileDown,
-  FileDiff,
   X,
   ArrowDownToLine,
   LoaderCircle,
-  ArrowRight,
   Copy,
   FileText,
   FolderOpen,
   Check,
   ShieldCheck,
-  EyeOff,
-  FileSpreadsheet,
 } from 'lucide-react'
+import {
+  IconoCensurar,
+  IconoComparar,
+  IconoComprimir,
+  IconoExtraer,
+  IconoFlujo,
+  IconoGirar,
+  IconoLista,
+  IconoMarca,
+  IconoNumerar,
+  IconoProteger,
+  IconoTexto,
+  IconoUnir,
+} from './IconosHerramientas'
 import { contarExportacion, marcaPendiente } from './plan'
 import { IA_PRONTO, SIN_IA } from './producto'
 import { api, prepareDoc, save, spec, type Doc, type Sheet } from './model'
 
 const tools = [
-  ['merge', 'Unir PDF', 'Añade otro documento al final', FileStack, 'Unido'],
+  ['merge', 'Unir PDF', 'Añade otro documento al final', IconoUnir, 'Unido'],
   [
     'extract',
     'Extraer páginas',
     'Conserva solo las páginas elegidas, en el orden indicado. Puedes deshacer la selección',
-    Scissors,
+    IconoExtraer,
     'Selección',
   ],
-  ['rotate', 'Girar páginas', 'Cambia la orientación del papel', RotateCw, 'Girado'],
-  ['number', 'Numerar páginas', 'Coloca un número consecutivo al pie', Hash, 'Numerado'],
-  ['watermark', 'Marca de agua', 'Añade texto diagonal semitransparente', Stamp, 'Con marca'],
+  ['rotate', 'Girar páginas', 'Cambia la orientación del papel', IconoGirar, 'Girado'],
+  ['number', 'Numerar páginas', 'Coloca un número consecutivo al pie', IconoNumerar, 'Numerado'],
+  ['watermark', 'Marca de agua', 'Añade texto diagonal semitransparente', IconoMarca, 'Con marca'],
   [
     'protect',
     'Proteger PDF',
     'Protege el documento con una contraseña de apertura',
-    LockKeyhole,
+    IconoProteger,
     'Protegido',
   ],
   [
     'redact',
     'Censurar datos',
     'Borra de verdad texto e imágenes bajo recuadros, o datos como DNI y correos',
-    EyeOff,
+    IconoCensurar,
     'Censurado',
   ],
   [
     'batch',
     'Combinar con lista',
     'Rellena un formulario con cada fila de un CSV o Excel y genera un PDF por fila',
-    FileSpreadsheet,
+    IconoLista,
     'Lote',
   ],
-  ['compress', 'Comprimir PDF', 'Optimiza el tamaño de las imágenes', FileDown, 'Comprimido'],
-  ['compare', 'Comparar versiones', 'Revisa las diferencias de texto por página', FileDiff, 'Comparación'],
-  ['txt', 'Extraer texto', 'Revisa y copia el texto en orden de lectura', FileText, 'Texto'],
+  [
+    'flow',
+    'Flujos en 1 clic',
+    'Repite varios pasos seguidos en uno o muchos PDF y ponles nombre',
+    IconoFlujo,
+    'Flujo',
+  ],
+  ['compress', 'Comprimir PDF', 'Optimiza el tamaño de las imágenes', IconoComprimir, 'Comprimido'],
+  [
+    'compare',
+    'Comparar versiones',
+    'Encuentra los montos, fechas y textos que cambiaron',
+    IconoComparar,
+    'Comparación',
+  ],
+  ['txt', 'Extraer texto', 'Revisa y copia el texto en orden de lectura', IconoTexto, 'Texto'],
 ] as const
 export type Action = (typeof tools)[number][0]
-type Diff = {
-  total: number
-  truncated: boolean
-  pages: { number: number; added: string[]; removed: string[] }[]
-}
 // Grupos del menú de herramientas: título y acciones, en el orden en que se muestran.
 const groups: [string, Action[]][] = [
   ['Páginas', ['merge', 'extract', 'rotate', 'number']],
   ['Documento', ['watermark', 'protect', 'redact', 'compress']],
   ['Lectura', ['compare', 'txt']],
-  ['Automatizar', ['batch']],
+  ['Automatizar', ['flow', 'batch']],
 ]
 export function ToolMenu({ pick }: { pick: (action: Action) => void }) {
   let order = 0
@@ -159,18 +172,7 @@ export function Toolbox({ doc, pages, current, close, discuss, go, action, commi
     return () => window.removeEventListener('keydown', escape)
   }, [busy, close])
   const name = doc.name.replace(/\.pdf$/i, '') + ' - ' + item[4]
-  const diffText =
-    diff?.pages
-      .map(
-        (p) =>
-          '[p. ' +
-          p.number +
-          ']\n' +
-          p.removed.map((s) => '− ' + s).join('\n') +
-          '\n' +
-          p.added.map((s) => '+ ' + s).join('\n'),
-      )
-      .join('\n\n') || ''
+  const diffText = useMemo(() => (diff ? informeTexto(diff, pages) : ''), [diff, pages])
   const textFile = (s: string) =>
     save(new Blob(['\ufeff', s], { type: 'text/plain;charset=UTF-8' }), name + '.txt')
   async function run(apply = true) {
@@ -304,45 +306,16 @@ export function Toolbox({ doc, pages, current, close, discuss, go, action, commi
         </div>
         {diff ? (
           <div className="comparePane">
-            <p>
-              <strong>
-                {diff.total} {diff.total === 1 ? 'página con cambios' : 'páginas con cambios'}
-              </strong>{' '}
-              · Comparación de texto por líneas
-            </p>
-            <div className="legend">
-              <span>− {doc.name}</span>
-              <span>+ {file?.name}</span>
-            </div>
-            {diff.truncated && <p>El informe es parcial por la extensión de las diferencias</p>}
-            {diff.pages.map((d) => (
-              <div key={d.number} className="diffBlock">
-                <button
-                  disabled={d.number > pages.length}
-                  onClick={() => {
-                    go(d.number - 1)
-                    close()
-                  }}
-                >
-                  Página {d.number}
-                  <ArrowRight />
-                </button>
-                {d.removed.map((s, i) => (
-                  <div className="removed" key={i}>
-                    − {s}
-                  </div>
-                ))}
-                {d.added.map((s, i) => (
-                  <div className="added" key={i}>
-                    + {s}
-                  </div>
-                ))}
-                {!d.added.length && !d.removed.length && <p>La página está presente en un solo archivo</p>}
-              </div>
-            ))}
-            <p>
-              Las imágenes, el formato y los cambios sin texto reconocible quedan fuera de esta comparación
-            </p>
+            <Comparacion
+              diff={diff}
+              paginas={pages}
+              antes={doc.name}
+              despues={file?.name ?? ''}
+              ir={(n) => {
+                go(n)
+                close()
+              }}
+            />
             <div className="buttons">
               <button
                 className="outline"
@@ -507,7 +480,10 @@ export function Toolbox({ doc, pages, current, close, discuss, go, action, commi
               </p>
             )}
             {action === 'compare' && (
-              <p>Se comparan las líneas de texto. En escaneos, usa OCR antes de comparar</p>
+              <p>
+                El PDF abierto es la versión anterior y el que elijas, la nueva. En escaneos, usa OCR antes de
+                comparar
+              </p>
             )}
             {action === 'txt' && (
               <textarea className="field extractedText" aria-label="Texto extraído" readOnly value={text} />

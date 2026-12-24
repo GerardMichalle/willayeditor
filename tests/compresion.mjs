@@ -54,7 +54,7 @@ try {
   await page.goto(url)
   await page.locator('input[type=file]').first().setInputFiles(heavy)
   await page.getByText('pesado.pdf').first().waitFor()
-  await page.getByTitle('Herramientas PDF', { exact: true }).click()
+  await page.getByTitle('Herramientas PDF (M)', { exact: true }).click()
   await page.getByRole('toolbar').getByRole('button', { name: 'Comprimir PDF', exact: true }).click()
   await tools.locator('.toolBody').waitFor()
 
@@ -92,7 +92,7 @@ try {
   await page.getByText('cabe en 25 MB').first().waitFor()
 
   // Si el documento ya cabe, no se toca.
-  await page.getByTitle('Herramientas PDF', { exact: true }).click()
+  await page.getByTitle('Herramientas PDF (M)', { exact: true }).click()
   await page.getByRole('toolbar').getByRole('button', { name: 'Comprimir PDF', exact: true }).click()
   await tools.locator('.toolBody').waitFor()
   await tools.getByLabel('Tamaño máximo').selectOption('25')

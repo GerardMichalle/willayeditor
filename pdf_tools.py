@@ -494,3 +494,28 @@ def process(data: bytes, action: str, options: dict, extra: bytes | None = None,
         else:
             raise ValueError("Operación de PDF no reconocida.")
         return _save(doc, password, encrypted)
+
+
+# Pasos que admite un flujo guardado. Mismas reglas que `flow` en src/mobile/backend.ts.
+FLOW_STEPS = ("watermark", "number", "compress", "protect")
+
+
+def flow(data: bytes, options: dict, extras=(), password: str = "") -> bytes:
+    """Aplica varios pasos seguidos a una copia: une los `extras` (nombre, bytes) y luego cada paso en orden."""
+    steps = options.get("steps") if isinstance(options, dict) else None
+    if not isinstance(steps, list) or not all(
+            isinstance(step, dict) and step.get("action") in FLOW_STEPS for step in steps):
+        raise ValueError("Pasos del flujo incorrectos.")
+    for name, extra in extras:
+        try:
+            data = process(data, "merge", {}, extra, password)
+        except ValueError as exc:
+            raise ValueError(f"{name}: {exc}") from None
+    marca = options.get("marca")
+    for step in steps:
+        if step["action"] == "protect" and marca:
+            data, marca = stamp(data, marca, password), ""
+        data = process(data, step["action"], step, None, password)
+        if step["action"] == "protect":
+            password = step["password"]
+    return stamp(data, marca, password) if marca else data

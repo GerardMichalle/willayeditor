@@ -1,0 +1,163 @@
+// Soporte: conversación con Max, atajos a las herramientas, paso al equipo y mensaje listo para enviar.
+import { chromium } from 'playwright'
+import assert from 'node:assert/strict'
+
+const base = process.env.PLIEGO_URL || 'http://127.0.0.1:5186/'
+const fotos = process.env.PLIEGO_FOTOS
+const browser = await chromium.launch({
+  channel: process.env.PLIEGO_CHANNEL || 'msedge',
+  headless: true,
+})
+try {
+  for (const movil of [false, true]) {
+    const context = await browser.newContext(
+      movil
+        ? {
+            viewport: { width: 390, height: 800 },
+            hasTouch: true,
+            isMobile: true,
+          }
+        : { viewport: { width: 1366, height: 800 } },
+    )
+    const page = await context.newPage()
+    page.setDefaultTimeout(20000)
+    const errores = []
+    page.on('pageerror', (e) => errores.push(e.message))
+    const caja = page.getByRole('dialog', { name: 'Soporte' })
+    const foto = (n) =>
+      fotos &&
+      page.screenshot({
+        path: `${fotos}/soporte-${movil ? 'cel' : 'pc'}-${n}.png`,
+      })
+    const callado = () => page.waitForFunction(() => !document.querySelector('.soporteMensaje.puntos'))
+    const dichos = () => caja.locator('.soporteMensaje:not(.puntos)').allInnerTexts()
+    const escribir = async (texto) => {
+      await caja.getByLabel('Escribe tu duda').fill(texto)
+      await caja.getByRole('button', { name: 'Enviar', exact: true }).click()
+    }
+
+    // Sin documento: saluda, y el botón lleva primero a abrir uno
+    await page.goto(base + '?inicio')
+    await page.getByRole('button', { name: 'Soporte' }).first().click()
+    await page.getByRole('status', { name: 'Max está escribiendo' }).waitFor()
+    await callado()
+    assert.match((await dichos())[0], /^¡Buen[ao]s (días|tardes|noches)! Soy Max/)
+    await escribir('¿cómo pongo mi firma?')
+    await callado()
+    assert.equal(await caja.locator('.soporteAccion').innerText(), 'Abrir un PDF')
+    // El escáner está en la app de Willay: el botón es un enlace a Google Play, también sin documento
+    await escribir('willay tiene escaner?')
+    await callado()
+    const tienda = caja.getByRole('link', { name: 'Ver la app en Google Play' })
+    assert.equal(
+      await tienda.getAttribute('href'),
+      'https://play.google.com/store/apps/details?id=com.willay.app',
+    )
+    await foto('escaner')
+    await escribir('¿cuánto cuesta?')
+    await callado()
+    await caja.getByRole('button', { name: 'Ver planes' }).click()
+    await caja.waitFor({ state: 'detached' })
+    await page.keyboard.press('Escape')
+
+    // Con documento: sabe cuál es, recuerda la conversación al volver y abre la herramienta
+    await page.reload()
+    await page.getByRole('button', { name: 'Documento en blanco' }).click()
+    await page.locator('.paper').waitFor()
+    await page.waitForTimeout(600)
+    if (await page.locator('[role=dialog]').count()) await page.keyboard.press('Escape')
+    const abrir = async () => {
+      const pie = page.locator('footer button[aria-label="Soporte"]')
+      if (await pie.isVisible()) return pie.click()
+      await page.locator('header button:has(svg.lucide-chevron-down)').first().click()
+      await page.locator('.menu button', { hasText: 'Soporte' }).click()
+    }
+    await abrir()
+    await callado()
+    assert.match((await dichos())[1], /Veo que tienes abierto «.+»/)
+    await foto('saludo')
+    await escribir('no me deja firmar')
+    await foto('escribiendo')
+    await callado()
+    assert.match((await dichos()).at(-2), /Lamento|Qué pena/)
+    await foto('respuesta')
+    await caja.getByRole('button', { name: 'Abrir Firma y sellos' }).click()
+    await caja.waitFor({ state: 'detached' })
+    await page.getByRole('dialog', { name: /firma/i }).waitFor()
+    await page.keyboard.press('Escape')
+    await page.getByRole('dialog', { name: /firma/i }).waitFor({ state: 'detached' })
+    await abrir()
+    assert.equal((await dichos()).length, 5)
+
+    // Cerrar mientras escribe no pierde la respuesta
+    await caja.getByRole('button', { name: 'Editar texto' }).click()
+    await page.keyboard.press('Escape')
+    await caja.waitFor({ state: 'detached' })
+    await abrir()
+    assert.equal((await dichos()).length, 8)
+
+    // Entiende un «sí» y un «no» según lo que preguntó, y ofrece temas cuando no sabe de qué le hablan
+    await callado()
+    await caja.getByRole('button', { name: 'Sí, me sirvió' }).click()
+    await callado()
+    await escribir('No')
+    await callado()
+    assert.match((await dichos()).at(-1), /Aquí estaré|Que te vaya/)
+    await foto('no')
+    await escribir('xyzzy')
+    await callado()
+    assert.equal(await caja.locator('.soporteOpciones').last().locator('button').count(), 3)
+    await foto('opciones')
+    await caja.locator('.soporteOpciones').last().locator('button').first().click()
+    await caja.locator('.soporteSirvio').waitFor()
+
+    // Una grosería no se ve en pantalla y Max pide respeto
+    await escribir('oye puto')
+    await callado()
+    assert.ok((await dichos()).includes('oye p***'))
+    assert.match((await dichos()).at(-2), /respeto/)
+    await foto('respeto')
+
+    // Es sincero sobre lo que es, y si no sirvió pasa lo contado al equipo
+    await escribir('¿eres un robot?')
+    await callado()
+    assert.match((await dichos()).at(-2), /asistente automático/)
+    await escribir('mi pdf pesa mucho')
+    await callado()
+    await caja.getByRole('button', { name: 'No me sirvió' }).click()
+    await callado()
+    assert.equal(await caja.locator('.soporteSirvio').count(), 0)
+    await caja.getByRole('button', { name: 'Hablar con un asesor' }).last().click()
+    assert.equal(await caja.getByLabel('¿En qué te ayudamos?').inputValue(), 'mi pdf pesa mucho')
+    const correo = caja.getByRole('link', { name: 'Enviar por correo' }).or(caja.locator('a.primary'))
+    assert.equal(await correo.first().getAttribute('href'), null)
+    await caja.getByText('Solo faltan tu nombre y tu celular o correo').waitFor()
+    await foto('equipo')
+    await caja.getByLabel('¿Cómo te llamas?').fill('Prueba Uno')
+    await caja.getByLabel('¿Dónde te respondemos?').fill('000000000')
+    assert.equal(await caja.getByLabel(/AnyDesk/).count(), 0)
+    await caja.getByLabel(/se conecte a mi equipo/).check()
+    await caja.getByLabel(/Código de AnyDesk/).fill('123')
+    let cuerpo = decodeURIComponent(await correo.first().getAttribute('href'))
+    assert.match(cuerpo, /Nombre: Prueba Uno/)
+    assert.match(cuerpo, /Código de AnyDesk: 123/)
+    assert.match(cuerpo, /Lo que ya le preguntó a Max:\n(- .+\n)*- xyzzy/)
+    assert.doesNotMatch(cuerpo, /No me sirvió|- mi pdf pesa mucho/)
+    await foto('completo')
+    // Si se arrepiente de la conexión, el código no viaja
+    await caja.getByLabel(/se conecte a mi equipo/).uncheck()
+    cuerpo = decodeURIComponent(await correo.first().getAttribute('href'))
+    assert.doesNotMatch(cuerpo, /AnyDesk/)
+
+    // Nada se sale de la ventana a lo ancho
+    for (const vista of ['Hablar con un asesor', 'Chat con Max']) {
+      await caja.locator('.soporteTabs button', { hasText: vista }).click()
+      assert.ok(await caja.evaluate((e) => e.scrollWidth <= e.clientWidth + 1), vista + ' desborda')
+    }
+    assert.deepEqual(errores, [])
+    await context.close()
+    console.log('✓ Soporte en ' + (movil ? 'celular' : 'computadora'))
+  }
+} finally {
+  await browser.close()
+}

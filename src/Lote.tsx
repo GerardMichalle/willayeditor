@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Check, FileSpreadsheet, FileText, FolderOpen, LoaderCircle, ShieldCheck, X } from 'lucide-react'
+import { IconoLista } from './IconosHerramientas'
 import { contarExportacion, marcaPendiente } from './plan'
 import { api, save, spec, type Doc, type Sheet } from './model'
 import { camposDe, emparejar, leerLista, type Lista } from './loteModelo'
@@ -113,7 +114,7 @@ export function Lote({ doc, pages, current, close }: Props) {
     >
       <div className="toolbox loteBox" role="dialog" aria-modal="true" aria-label="Combinar con lista">
         <div className="dialogTitle">
-          <FileSpreadsheet />
+          <IconoLista />
           Combinar con lista
           <button title="Cerrar" disabled={ocupado} onClick={close}>
             <X />
