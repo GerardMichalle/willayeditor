@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { Crown, FilePlus2, FileText, FolderOpen, Headset, ShieldCheck, Trash2 } from 'lucide-react'
 import { completarVista, eliminarBorrador, listarBorradores, type Borrador } from './borradores'
 import { DibujoCensurar, DibujoComprimir, DibujoFirmar, DibujoLista, DibujoUnir } from './IconosAtajos'
-import { MaxEnPC } from './Max'
+import { MaxCara, MaxEnPC } from './Max'
 import { ThemeToggle } from './ThemeToggle'
 import { CODIGO_URL, NOMBRE, PRIVACIDAD } from './producto'
 import mark from './mark.svg'
@@ -34,6 +34,8 @@ type Props = {
   ejemplo: () => void
   planes: () => void
   soporte: () => void
+  /** Crear un documento o un Excel con Max; sin definir mientras no esté activo. */
+  crear?: () => void
   continuar: (id: string) => void
 }
 
@@ -119,7 +121,7 @@ function MisBorradores({ continuar }: { continuar: (id: string) => void }) {
   )
 }
 
-export function Inicio({ abrir, nuevo, ejemplo, planes, soporte, continuar }: Props) {
+export function Inicio({ abrir, nuevo, ejemplo, planes, soporte, crear, continuar }: Props) {
   return (
     <div className="inicio" role="main">
       <div className="inicioBarra">
@@ -153,6 +155,12 @@ export function Inicio({ abrir, nuevo, ejemplo, planes, soporte, continuar }: Pr
               <FilePlus2 />
               Documento en blanco
             </button>
+            {crear && (
+              <button className="conMax" onClick={crear} title="Pídele a Max un documento de Word o un Excel">
+                <MaxCara />
+                Crear con Max
+              </button>
+            )}
             <button onClick={ejemplo}>
               <FileText />
               Probar con un ejemplo
@@ -179,13 +187,12 @@ export function Inicio({ abrir, nuevo, ejemplo, planes, soporte, continuar }: Pr
             ))}
           </div>
         </div>
-
-        <p className="inicioNota">
-          <a href={CODIGO_URL} target="_blank" rel="noopener noreferrer">
-            Código fuente (AGPL)
-          </a>
-        </p>
       </div>
+      <p className="inicioNota">
+        <a href={CODIGO_URL} target="_blank" rel="noopener noreferrer">
+          Código fuente (AGPL)
+        </a>
+      </p>
     </div>
   )
 }

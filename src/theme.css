@@ -6,7 +6,9 @@
   El modo oscuro se activa con la clase "dark" en <html> (ver theme.ts). La hoja del PDF NO se oscurece: sigue blanca
   (--color-page) y lo que se dibuja encima (selección, tiradores) usa el azul fijo --color-sel.
 */
-:root {
+/* «diurno» y «nocturno» fijan el tema dentro de un panel: el asistente es siempre oscuro y sus hojas siguen el tema elegido */
+:root,
+.diurno {
   color-scheme: light;
 
   /* Marca (el rojo de Willay) */
@@ -84,6 +86,14 @@
   --color-sel: #2563eb;
   --color-sel-soft: #eaf1fe;
 
+  /* Vista previa de un Excel: clara en los dos temas, como la hoja del PDF */
+  --color-celda-tinta: #1f2328;
+  --color-celda-gris: #55606e;
+  --color-celda-linea: #e2e5e8;
+  --color-celda-cabeza: #f5f6f7;
+  --color-celda-aqui: #e3e6ea;
+  --color-celda-marca: #1e7a50;
+
   --font-sans: 'Inter Variable', 'Inter', 'Segoe UI', ui-sans-serif, system-ui, sans-serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
 
@@ -91,7 +101,9 @@
   --radius-card: 14px;
 }
 
-:root.dark {
+:root.dark,
+:root.dark .diurno,
+.nocturno {
   color-scheme: dark;
 
   --color-brand: #e02d2d;

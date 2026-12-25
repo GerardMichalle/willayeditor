@@ -74,7 +74,7 @@ try {
     }
     await abrir()
     await callado()
-    assert.match((await dichos())[1], /Veo que tienes abierto «.+»/)
+    assert.match((await dichos())[1], /Veo que tienes abierto “.+”/)
     await foto('saludo')
     await escribir('no me deja firmar')
     await foto('escribiendo')

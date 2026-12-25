@@ -9,6 +9,7 @@ const { outputFiles } = await build({
   format: 'esm',
   define: {
     'import.meta.env.MODE': '"web"',
+    'import.meta.env.VITE_IA': '""',
     'import.meta.env.VITE_IA_URL': '""',
     location: '{"hostname":""}',
   },

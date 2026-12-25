@@ -28,10 +28,10 @@ try {
   ]) {
     const cel = viewport.width < 500
     const context = await browser.newContext({ viewport, acceptDownloads: true })
-    await context.route(/assets\/index-.*\.js/, async (ruta) => {
+    await context.route(/assets\/.*\.js$/, async (ruta) => {
       const r = await ruta.fetch()
       const js = await r.text()
-      assert.ok(js.includes(real))
+      // La clave va en uno de los trozos; si no se cambiara, el código de prueba no se aceptaría
       await ruta.fulfill({ response: r, body: js.replace(real, publica(clave)) })
     })
     const page = await context.newPage()

@@ -61,7 +61,7 @@ export const temas: Tema[] = [
     claves:
       'cambiar numero, corregir numero, cambiar fecha*, corregir fecha*, error fecha, cambiar numero*, cambiar monto*, corregir nombre*, error nombre, cambiar nombre persona*, cambiar dato*, corregir dato*, editar certificado*, editar constancia*, editar boleta*, editar contrato*, editar documento*, editar pdf, editar, editar texto*, edito, edita, modificar, modificar texto*, corregir, cambiar texto*, cambiar palabra*, texto*, escribir, escribir encima, palabra*, parrafo*, error ortografico, tipear, agregar texto*, anadir texto*, poner texto*',
     respuesta:
-      'Haz clic sobre el texto que quieres cambiar y escribe. Con Esc sales del cuadro. Para escribir algo nuevo usa «Añadir texto»',
+      'Haz clic sobre el texto que quieres cambiar y escribe. Con Esc sales del cuadro. Para escribir algo nuevo usa “Añadir texto”',
     accion: ['texto', 'Añadir texto'],
     sugerido: true,
   },
@@ -71,7 +71,7 @@ export const temas: Tema[] = [
     claves:
       'negrita*, cursiva*, fuente*, cambiar letra*, tipo letra*, cambiar tipo letra*, tipografia*, tamano letra*, letra grande, letra pequena, agrandar letra*, color letra*, color texto*, cambiar color, cambiar fuente*, cambiar tamano letra*, alinear, centrar texto*, justificar, interlineado, espaciado, formato texto*, arial, calibri',
     respuesta:
-      'Haz clic en el texto y usa el panel de propiedades de la derecha: fuente, tamaño, negrita, color, alineación y espacios. Se aplica a todo el cuadro. Para una sola palabra, selecciónala y pulsa «Separar selección en otro cuadro»',
+      'Haz clic en el texto y usa el panel de propiedades de la derecha: fuente, tamaño, negrita, color, alineación y espacios. Se aplica a todo el cuadro. Para una sola palabra, selecciónala y pulsa “Separar selección en otro cuadro”',
   },
   {
     id: 'mover',
@@ -87,7 +87,7 @@ export const temas: Tema[] = [
     claves:
       'quitar firma*, borrar firma*, eliminar firma*, quitar nota*, borrar nota*, eliminar nota*, quitar resaltado*, borrar resaltado*, borrar, eliminar, quitar, borrar texto*, eliminar texto*, quitar texto*, borrar imagen*, eliminar imagen*, quitar imagen*, quitar foto*, quitar logo*, eliminar objeto*, borrar parte*, suprimir',
     respuesta:
-      'Selecciónalo con un clic y pulsa Supr, o el botón «Eliminar objeto» en propiedades. Si es un dato privado, usa «Censurar datos», que lo borra por completo del archivo',
+      'Selecciónalo con un clic y pulsa Supr, o el botón “Eliminar objeto” en propiedades. Si es un dato privado, usa “Censurar datos”, que lo borra por completo del archivo',
     accion: ['censurar', 'Censurar datos'],
   },
   {
@@ -103,7 +103,7 @@ export const temas: Tema[] = [
     id: 'resaltar',
     titulo: 'Resaltar',
     claves: 'resalt*, subray*, marcador, marcar texto*, destacar, pintar texto*, plumon',
-    respuesta: 'Elige «Resaltar» y arrastra sobre la parte que quieras destacar',
+    respuesta: 'Elige “Resaltar” y arrastra sobre la parte que quieras destacar',
     accion: ['resaltar', 'Resaltar ahora'],
   },
   {
@@ -112,7 +112,7 @@ export const temas: Tema[] = [
     claves:
       'nota*, notita*, post it, postit, comentario*, comentar, anotacion*, anotar, observacion*, nota color*',
     respuesta:
-      'Elige «Nota», toca donde quieras pegarla, escribe y cambia su color. Saldrá en el PDF que descargues',
+      'Elige “Nota”, toca donde quieras pegarla, escribe y cambia su color. Saldrá en el PDF que descargues',
     accion: ['nota', 'Poner una nota'],
   },
   {
@@ -130,7 +130,7 @@ export const temas: Tema[] = [
     claves:
       'deshacer, deshago, equivoque, equivocado, volver atras, regresar cambio*, ctrl z, rehacer, borre sin querer, borre error, me equivoque',
     respuesta:
-      'No te preocupes, se puede volver atrás. Pulsa Ctrl+Z o la flecha «Deshacer» de arriba las veces que haga falta. Con «Rehacer» recuperas lo deshecho',
+      'No te preocupes, se puede volver atrás. Pulsa Ctrl+Z o la flecha “Deshacer” de arriba las veces que haga falta. Con “Rehacer” recuperas lo deshecho',
   },
   {
     id: 'escaneo',
@@ -148,7 +148,7 @@ export const temas: Tema[] = [
     claves:
       'tabla*, editar tabla*, celda*, fila*, columna*, agregar fila*, modificar tabla*, cuadro excel, ordenar columna*',
     respuesta:
-      'En «Estructura» detecto las tablas del documento y puedes cambiar cada celda, o corregir el orden de las columnas',
+      'En “Estructura” detecto las tablas del documento y puedes cambiar cada celda, o corregir el orden de las columnas',
     accion: ['estructura', 'Abrir Estructura'],
   },
   {
@@ -166,7 +166,7 @@ export const temas: Tema[] = [
     claves:
       'dibujar, dibujo, dibujar linea*, linea*, flecha*, poner flecha*, circulo*, encerrar, encerrar circulo*, rectangulo*, cuadrado*, poner cuadro*, recuadro*, forma* geometrica*, figura*, lapiz, lapicero, mano alzada, trazar, garabat*, rayar',
     respuesta:
-      'Pulsa «Dibujar» o la letra L y elige lápiz, flecha, línea, cuadro o círculo. Arrastra sobre la hoja y, si mantienes Mayús, sale recta o pareja. Al tocar un dibujo cambias su color, grosor o relleno',
+      'Pulsa “Dibujar” o la letra L y elige lápiz, flecha, línea, cuadro o círculo. Arrastra sobre la hoja y, si mantienes Mayús, sale recta o pareja. Al tocar un dibujo cambias su color, grosor o relleno',
     accion: ['dibujar', 'Dibujar ahora'],
     sugerido: true,
   },
@@ -176,7 +176,7 @@ export const temas: Tema[] = [
     claves:
       'check, poner check, visto, palomita, aspa, equis, poner equis, poner x, marcar x, marcar casilla*, marcar con x, marcar opcion*, marcar respuesta*, marcar cuadrito*',
     respuesta:
-      'Pulsa «Dibujar», elige Check o Equis y toca cada casilla: puedes marcar muchas seguidas. Si cambias el tamaño de una, las siguientes salen igual. Con Esc terminas',
+      'Pulsa “Dibujar”, elige Check o Equis y toca cada casilla: puedes marcar muchas seguidas. Si cambias el tamaño de una, las siguientes salen igual. Con Esc terminas',
     accion: ['dibujar', 'Marcar casillas'],
   },
   {
@@ -201,7 +201,7 @@ export const temas: Tema[] = [
     claves:
       'codigo qr, qr, crear qr, crear codigo qr, poner qr, poner codigo qr, hacer qr, hacer codigo qr, generar qr, generar codigo qr, agregar qr, agregar codigo qr, insertar qr, insertar codigo qr, qr enlace*, qr link*, qr pagina web, qr documento*, enlace qr, link qr, cambiar qr, cambiar codigo qr, editar qr, qr dice',
     respuesta:
-      'Abre «Código QR», escribe un enlace o un texto y colócalo en la hoja, listo para escanear. Si luego cambia el enlace, haz doble clic en el código y corrígelo',
+      'Abre “Código QR”, escribe un enlace o un texto y colócalo en la hoja, listo para escanear. Si luego cambia el enlace, haz doble clic en el código y corrígelo',
     accion: ['qr', 'Crear un código QR'],
   },
   {
@@ -210,7 +210,7 @@ export const temas: Tema[] = [
     claves:
       'logo todas pagina*, logo todas hoja*, imagen todas pagina*, imagen todas hoja*, foto todas pagina*, firma todas pagina*, firma todas hoja*, sello todas pagina*, sello todas hoja*, poner todas pagina*, poner todas hoja*, repetir imagen*, repetir logo*, repetir firma*, repetir pagina*, mismo logo*, misma imagen*, logo cada pagina*, logo cada hoja*, firma cada pagina*, firma cada hoja*, igualar*, logo documento completo, logo todo documento',
     respuesta:
-      'Ponlo en una página, tócalo y elige «Poner en todas las páginas». Sirve para logos, firmas, sellos y textos. Si después lo mueves, «Igualar en todas» deja las demás igual que esa',
+      'Ponlo en una página, tócalo y elige “Poner en todas las páginas”. Sirve para logos, firmas, sellos y textos. Si después lo mueves, “Igualar en todas” deja las demás igual que esa',
     accion: ['imagen', 'Insertar imagen'],
   },
   {
@@ -219,7 +219,7 @@ export const temas: Tema[] = [
     claves:
       'cambiar imagen*, cambiar foto*, cambiar logo*, reemplazar imagen*, reemplazar foto*, reemplazar logo*, sustituir imagen*, sustituir foto*, sustituir logo*, cambiar logo pdf, otra imagen, otra foto, otro logo, actualizar logo*, actualizar foto*, logo antiguo, logo viejo, logo nuevo',
     respuesta:
-      'Toca la imagen y elige «Cambiar por otra imagen». La nueva entra en el mismo lugar y sin deformarse. Funciona también con las que ya traía el PDF',
+      'Toca la imagen y elige “Cambiar por otra imagen”. La nueva entra en el mismo lugar y sin deformarse. Funciona también con las que ya traía el PDF',
   },
   {
     id: 'encabezado',
@@ -227,7 +227,7 @@ export const temas: Tema[] = [
     claves:
       'encabezado*, pie pagina*, poner encabezado*, poner pie pagina*, membrete*, cabecera*, texto en todas pagina*',
     respuesta:
-      'Escríbelo arriba o al pie con «Añadir texto», tócalo y elige «Poner en todas las páginas». Para el número de cada página hay una herramienta aparte: «Numerar páginas»',
+      'Escríbelo arriba o al pie con “Añadir texto”, tócalo y elige “Poner en todas las páginas”. Para el número de cada página hay una herramienta aparte: “Numerar páginas”',
     accion: ['texto', 'Añadir texto'],
   },
   {
@@ -236,7 +236,7 @@ export const temas: Tema[] = [
     claves:
       'recortar, recort* imagen*, recort* foto*, recort* logo*, recortar imagen*, recortar foto*, recortar logo*, recortar firma*, cortar imagen*, cortar foto*, editar imagen*, editar foto*',
     respuesta:
-      'Haz doble clic en la imagen que pusiste, o tócala y elige «Recortar». Arrastra los bordes y pulsa «Listo». Lo que quitas no se pierde: con «Ver completa» vuelve',
+      'Haz doble clic en la imagen que pusiste, o tócala y elige “Recortar”. Arrastra los bordes y pulsa “Listo”. Lo que quitas no se pierde: con “Ver completa” vuelve',
     accion: ['imagen', 'Insertar imagen'],
   },
   {
@@ -245,7 +245,7 @@ export const temas: Tema[] = [
     claves:
       'quitar fondo, quitar fondo imagen*, quitar fondo foto*, quitar fondo firma*, quitar fondo blanco, fondo transparente, sin fondo, fondo blanco, fondo blanco firma*, fondo blanco imagen*, fondo blanco logo*, fondo blanco sello*, quitar fondo logo*, quitar fondo sello*, borrar fondo*, eliminar fondo*, sacar fondo*, quitar blanco, cuadro blanco, recuadro blanco, devolver fondo',
     respuesta:
-      'Pon la foto de tu firma, sello o logo, tócala y elige «Quitar el fondo blanco». Queda solo la tinta, aunque la foto tenga sombras. Si no te convence, «Devolver el fondo» la deja como estaba',
+      'Pon la foto de tu firma, sello o logo, tócala y elige “Quitar el fondo blanco”. Queda solo la tinta, aunque la foto tenga sombras. Si no te convence, “Devolver el fondo” la deja como estaba',
     accion: ['imagen', 'Insertar imagen'],
   },
   {
@@ -263,7 +263,7 @@ export const temas: Tema[] = [
     claves:
       'detras texto*, imagen detras*, foto detras*, logo detras*, firma detras*, atras texto*, imagen atras*, debajo texto*, imagen debajo*, delante texto*, adelante texto*, imagen delante*, imagen adelante*, imagen encima*, foto encima*, imagen fondo*, foto fondo*, imagen como fondo, poner fondo*, fondo hoja, traer adelante, enviar atras, imagen tapa*, foto tapa*, logo tapa*, tapa texto*, capa*',
     respuesta:
-      'Toca la imagen y elige «Detrás del texto». Lo escrito se lee encima, también en un documento escaneado. Si dos imágenes se cruzan, ahí mismo aparecen «Subir» y «Bajar»',
+      'Toca la imagen y elige “Detrás del texto”. Lo escrito se lee encima, también en un documento escaneado. Si dos imágenes se cruzan, ahí mismo aparecen “Subir” y “Bajar”',
     accion: ['imagen', 'Insertar imagen'],
   },
   {
@@ -271,7 +271,7 @@ export const temas: Tema[] = [
     titulo: 'Hacer transparente una imagen',
     claves:
       'transparen*, imagen transparente*, foto transparente*, logo transparente*, transparencia imagen*, opacidad, translucid*, aclarar imagen*, aclarar foto*, imagen mas clara',
-    respuesta: 'Toca la imagen que pusiste y mueve la barra «Transparencia» hasta que quede a tu gusto',
+    respuesta: 'Toca la imagen que pusiste y mueve la barra “Transparencia” hasta que quede a tu gusto',
     accion: ['imagen', 'Insertar imagen'],
   },
   {
@@ -280,7 +280,7 @@ export const temas: Tema[] = [
     claves:
       'voltear imagen*, voltear foto*, voltear logo*, reflejar*, espejo, efecto espejo, espejo imagen*, espejo foto*, espejo logo*, invertir imagen*, invertir foto*, imagen reves, foto reves',
     respuesta:
-      'Toca la imagen que pusiste y elige «Voltear». En el computador también puedes voltearla de arriba abajo',
+      'Toca la imagen que pusiste y elige “Voltear”. En el computador también puedes voltearla de arriba abajo',
     accion: ['imagen', 'Insertar imagen'],
   },
   {
@@ -305,7 +305,7 @@ export const temas: Tema[] = [
     claves:
       'escaner, escaneres, escanner, scanner, scan, tiene* escaner, willay escaner, app escaner, usar escaner, escanear, escanea, escaneas, escanean, escanearlo, escaneando, quiero escanear, poder escanear, como escaneo, con que escaneo, camara no abre, no abre camara, escaneo hoja*, escaneo documento con celular, escanear texto*, escanear celular, escanear documento*, escanear hoja*, escanear libro*, escanear dni, escanear pdf, digitalizar, digitalizar documento*, tomar foto*, camara, usar camara, sacar foto*, foto con celular, convertir foto*, foto documento a pdf',
     respuesta:
-      'Willay tiene escáner en su app para Android. Con la cámara recorta y endereza la hoja, le quita las sombras y la guarda en PDF, Word o imagen. También copia su texto. La app es gratis y no necesitas una cuenta para escanear. Si ya tienes el escaneo en PDF, ábrelo aquí y pulsa «OCR»',
+      'Willay tiene escáner en su app para Android. Con la cámara recorta y endereza la hoja, le quita las sombras y la guarda en PDF, Word o imagen. También copia su texto. La app es gratis y no necesitas una cuenta para escanear. Si ya tienes el escaneo en PDF, ábrelo aquí y pulsa “OCR”',
     accion: ['app', 'Ver la app en Google Play'],
     sugerido: true,
   },
@@ -323,7 +323,7 @@ export const temas: Tema[] = [
     claves:
       'agregar enlace*, agregar link*, poner enlace*, poner link*, insertar enlace*, insertar link*, crear enlace*, hipervinculo*, enlace web, enlace pagina web',
     respuesta:
-      'Todavía no se pueden crear enlaces que se abran con un clic. Puedes escribir la dirección completa con «Añadir texto»',
+      'Todavía no se pueden crear enlaces que se abran con un clic. Puedes escribir la dirección completa con “Añadir texto”',
     accion: ['texto', 'Añadir texto'],
   },
   {
@@ -331,7 +331,7 @@ export const temas: Tema[] = [
     titulo: 'Corregir la ortografía',
     claves: 'ortografia, corrector, faltas ortografia, revisar ortografia, gramatica, tildes, acentos',
     respuesta:
-      'Todavía no tengo corrector ortográfico. Si ves un error, haz clic en el texto y corrígelo. Para uno que se repite usa «Buscar y reemplazar»',
+      'Todavía no tengo corrector ortográfico. Si ves un error, haz clic en el texto y corrígelo. Para uno que se repite usa “Buscar y reemplazar”',
     accion: ['buscar', 'Buscar y reemplazar'],
   },
   {
@@ -340,7 +340,7 @@ export const temas: Tema[] = [
     claves:
       'formulario*, rellenar, llenar, rellenar formulario*, llenar formulario*, crear formulario*, campo*, casilla*, crear campo*, ficha*, completar datos',
     respuesta:
-      'En «Estructura», pestaña «Formularios», puedes rellenar los campos del PDF o crear nuevos dibujándolos en la hoja',
+      'En “Estructura”, pestaña “Formularios”, puedes rellenar los campos del PDF o crear nuevos dibujándolos en la hoja',
     accion: ['estructura', 'Abrir Estructura'],
   },
   {
@@ -349,7 +349,7 @@ export const temas: Tema[] = [
     claves:
       'constancia*, certificado*, diploma*, lista excel, lista alumno*, combinar lista, combinar correspondencia, correspondencia, masivo*, muchos certificado*, muchas constancia*, un pdf cada, cada alumno*, csv, generar varios',
     respuesta:
-      'Usa «Combinar con lista»: relleno tu formulario con cada fila de un Excel o CSV y sale un PDF por persona, hasta 300 a la vez',
+      'Usa “Combinar con lista”: relleno tu formulario con cada fila de un Excel o CSV y sale un PDF por persona, hasta 300 a la vez',
     accion: ['lista', 'Combinar con lista'],
   },
   // Firma
@@ -378,7 +378,7 @@ export const temas: Tema[] = [
     claves:
       'agregar sello colegio, poner sello colegio, agregar sello empresa, poner sello empresa, sello colegio, sello empresa, sello institucion*, sello propio, mi sello, sello direccion, sello escaneado, foto sello, sello imagen',
     respuesta:
-      'Si tienes tu sello en una imagen, insértala y ponla en su lugar. Se ve mejor con fondo transparente. También puedes crear uno con tu propio texto en «Firma y sellos»',
+      'Si tienes tu sello en una imagen, insértala y ponla en su lugar. Se ve mejor con fondo transparente. También puedes crear uno con tu propio texto en “Firma y sellos”',
     accion: ['imagen', 'Insertar imagen'],
   },
   {
@@ -387,7 +387,7 @@ export const temas: Tema[] = [
     claves:
       'firma guardada, mis firmas, recordar firma, no encuentro firma, donde esta firma, desaparecio firma, se perdio firma, firmas guardadas',
     respuesta:
-      'Tus firmas se guardan solo en este dispositivo, hasta cuatro, y aparecen en «Firma y sellos». En otro equipo, o si borraste los datos del navegador, tendrás que dibujarla otra vez',
+      'Tus firmas se guardan solo en este dispositivo, hasta cuatro, y aparecen en “Firma y sellos”. En otro equipo, o si borraste los datos del navegador, tendrás que dibujarla otra vez',
     accion: ['firma', 'Abrir Firma y sellos'],
   },
   {
@@ -403,7 +403,7 @@ export const temas: Tema[] = [
     titulo: 'Usar una foto de mi firma',
     claves: 'foto firma, imagen firma, firma escaneada, subir firma, escanear firma, firma en papel',
     respuesta:
-      'Insértala como imagen, tócala y elige «Quitar el fondo blanco». Queda solo la tinta, como si hubieras firmado en la hoja',
+      'Insértala como imagen, tócala y elige “Quitar el fondo blanco”. Queda solo la tinta, como si hubieras firmado en la hoja',
     accion: ['imagen', 'Insertar imagen'],
   },
   {
@@ -421,7 +421,7 @@ export const temas: Tema[] = [
     claves:
       'siguiente pagina, pagina siguiente, pagina anterior, pasar pagina, pasar siguiente pagina, ir a pagina, cambiar pagina, ver pagina*, ver todas pagina*, ver dos pagina*, cuantas paginas tiene, cuantas hojas tiene, total paginas, ir ultima pagina, ir primera pagina',
     respuesta:
-      'Usa las flechas de página anterior y siguiente, o toca una miniatura en el panel «Páginas». Ahí mismo ves cuántas tiene tu documento',
+      'Usa las flechas de página anterior y siguiente, o toca una miniatura en el panel “Páginas”. Ahí mismo ves cuántas tiene tu documento',
   },
   {
     id: 'unir',
@@ -448,7 +448,7 @@ export const temas: Tema[] = [
     claves:
       'quitar pagina blanco, eliminar pagina blanco, borrar pagina blanco, quitar hoja blanco, mezcl* pagina*, pagina*, hoja*, ordenar pagina*, ordenar hoja*, reordenar, mover pagina*, mover hoja*, eliminar pagina*, eliminar hoja*, borrar pagina*, borrar hoja*, quitar pagina*, quitar hoja*, duplicar pagina*, duplicar hoja*, cambiar orden pagina*',
     respuesta:
-      'En el panel «Páginas» de la izquierda arrastra una página para cambiar su orden. Con sus tres puntos puedes duplicarla o eliminarla',
+      'En el panel “Páginas” de la izquierda arrastra una página para cambiar su orden. Con sus tres puntos puedes duplicarla o eliminarla',
   },
   {
     id: 'agregarpagina',
@@ -456,7 +456,7 @@ export const temas: Tema[] = [
     claves:
       'agregar pagina*, agregar hoja*, anadir pagina*, anadir hoja*, insertar pagina*, insertar hoja*, pagina nueva, hoja nueva, agregar pagina blanco, agregar hoja blanco, otra hoja, otra pagina, mas hojas, mas paginas',
     respuesta:
-      'Abre el panel «Páginas» de la izquierda y pulsa «Añadir página», al final de la lista. Después arrástrala a su lugar',
+      'Abre el panel “Páginas” de la izquierda y pulsa “Añadir página”, al final de la lista. Después arrástrala a su lugar',
   },
   {
     id: 'tamanohoja',
@@ -532,7 +532,7 @@ export const temas: Tema[] = [
     claves:
       'censur*, ocultar, ocultar dato*, ocultar dni, tapar, tapar dato*, tapar dni, tachar, tachar dato*, dato* personal*, dato* sensible*, dni, ruc, anonimizar, borrar dato*, borrar dni',
     respuesta:
-      'Con «Censurar datos» lo que queda bajo el recuadro se borra de verdad, no solo se tapa. También encuentro DNI, RUC, celulares y correos. Revisa el resultado antes de compartirlo',
+      'Con “Censurar datos” lo que queda bajo el recuadro se borra de verdad, no solo se tapa. También encuentro DNI, RUC, celulares y correos. Revisa el resultado antes de compartirlo',
     accion: ['censurar', 'Censurar datos'],
   },
   {
@@ -550,7 +550,7 @@ export const temas: Tema[] = [
     claves:
       'flujo*, varios pdf*, varios archivo*, varios documento*, muchos pdf*, muchos archivo*, muchos documento*, lote*, automatiz*, repetir, todos mis pdf, a la vez, renombrar varios, nombre automatico, poner nombre*, nombre* archivo*',
     respuesta:
-      'Con «Flujos en 1 clic» eliges los pasos una sola vez y se aplican a todos tus PDF. También puedo proponerles un nombre según su contenido',
+      'Con “Flujos en 1 clic” eliges los pasos una sola vez y se aplican a todos tus PDF. También puedo proponerles un nombre según su contenido',
     accion: ['flujos', 'Abrir Flujos'],
   },
   {
@@ -583,7 +583,7 @@ export const temas: Tema[] = [
     claves:
       'word a excel, excel a word, abrir epub, epub, word a pdf, excel a pdf, abrir word*, abrir excel, abrir docx, imagen a pdf, foto a pdf, jpg a pdf, pasar word pdf, convertir word pdf, power point, powerpoint, pptx',
     respuesta:
-      'Por ahora solo abro archivos PDF. Desde Word o Excel usa «Guardar como» y elige PDF. Si es una foto, crea un documento en blanco e insértala',
+      'Por ahora solo abro archivos PDF. Desde Word o Excel usa “Guardar como” y elige PDF. Si es una foto, crea un documento en blanco e insértala',
     accion: ['blanco', 'Crear uno en blanco'],
   },
   {
@@ -592,7 +592,7 @@ export const temas: Tema[] = [
     claves:
       'export*, guard*, guardar pdf*, guardar cambio*, descarg*, descargar pdf*, bajar pdf, bajar archivo, donde guarda*, donde descarga*, terminar',
     respuesta:
-      '«Exportar PDF» descarga una copia con tus cambios en la carpeta de descargas. Con la flecha de al lado también sale en Word, Excel, imagen o texto',
+      '“Exportar PDF” descarga una copia con tus cambios en la carpeta de descargas. Con la flecha de al lado también sale en Word, Excel, imagen o texto',
     accion: ['exportar', 'Exportar ahora'],
     sugerido: true,
   },
@@ -628,7 +628,7 @@ export const temas: Tema[] = [
     claves:
       'pdf a powerpoint, pdf powerpoint, pdf a ppt, convertir, convertir pdf*, conversion, transformar, formato, cambiar formato, otro formato, convertir formato',
     respuesta:
-      'Tu PDF puede salir en Word, Excel, PNG, JPG o texto. Están en la flecha junto a «Exportar PDF»',
+      'Tu PDF puede salir en Word, Excel, PNG, JPG o texto. Están en la flecha junto a “Exportar PDF”',
     accion: ['word', 'Pasar a Word'],
   },
   {
@@ -645,7 +645,7 @@ export const temas: Tema[] = [
     claves:
       'proyecto*, guardar proyecto, seguir despues, seguir editando, continuar despues, continuar luego, terminar luego, otra computadora, otra pc, ctrl mayus s, llevar otra',
     respuesta:
-      'Tu trabajo queda solo en «Mis borradores», en este equipo. Para seguirlo en otra computadora guarda un proyecto y ábrelo allí con «Abrir PDF»',
+      'Tu trabajo queda solo en “Mis borradores”, en este equipo. Para seguirlo en otra computadora guarda un proyecto y ábrelo allí con “Abrir PDF”',
     accion: ['proyecto', 'Guardar proyecto'],
   },
   {
@@ -654,7 +654,7 @@ export const temas: Tema[] = [
     claves:
       'donde estan documentos, donde estan archivos, ver documentos anteriores, archivos anteriores, documentos anteriores, si cierro ventana, si cierro pagina, cierro ventana, guarda automaticamente, guardado automatico, cuanto tiempo guarda, borrador*, mis borradores, donde esta mi trabajo, donde esta mi documento, perdi mi trabajo, perdi mis cambios, perdi todo, se borro mi, se borro todo, recuperar, recuperar archivo*, recuperar documento*, autoguardado, se guarda solo, cerre sin guardar, historial',
     respuesta:
-      'Tus cambios se guardan solos en este equipo. Vuelve al inicio y búscalos en «Mis borradores». Los PDF con contraseña no se guardan ahí, por seguridad',
+      'Tus cambios se guardan solos en este equipo. Vuelve al inicio y búscalos en “Mis borradores”. Los PDF con contraseña no se guardan ahí, por seguridad',
   },
   {
     id: 'salir',
@@ -662,7 +662,7 @@ export const temas: Tema[] = [
     claves:
       'cerrar, cerrar documento*, cerrar pdf, cerrar archivo, salir, salgo, como salgo, volver inicio, regresar inicio, ir inicio, inicio, volver atras inicio, pantalla inicio',
     respuesta:
-      'Pulsa «Inicio», arriba a la izquierda. Tu trabajo queda guardado en «Mis borradores» para seguirlo después',
+      'Pulsa “Inicio”, arriba a la izquierda. Tu trabajo queda guardado en “Mis borradores” para seguirlo después',
   },
   {
     id: 'drive',
@@ -695,14 +695,14 @@ export const temas: Tema[] = [
     titulo: 'El menú Herramientas',
     claves: 'herramientas, boton herramientas, menu herramientas, donde estan herramientas, mas herramientas',
     respuesta:
-      'El botón «Herramientas» está en la barra del editor. Reúne unir, extraer, girar, numerar, marca de agua, contraseña, censurar, comprimir, comparar y los flujos',
+      'El botón “Herramientas” está en la barra del editor. Reúne unir, extraer, girar, numerar, marca de agua, contraseña, censurar, comprimir, comparar y los flujos',
   },
   {
     id: 'estructura',
     titulo: 'Para qué sirve Estructura',
     claves: 'estructura, que es estructura, boton estructura, orden lectura',
     respuesta:
-      'Con «Estructura» corriges el orden de las columnas, editas las tablas y rellenas o creas campos de formulario',
+      'Con “Estructura” corriges el orden de las columnas, editas las tablas y rellenas o creas campos de formulario',
     accion: ['estructura', 'Abrir Estructura'],
   },
   {
@@ -775,7 +775,7 @@ export const temas: Tema[] = [
     titulo: 'Versión y novedades',
     claves: 'version, que version, novedad*, actualiz*, nueva funcion, que hay nuevo, ultima version',
     respuesta:
-      'Al entrar a editor.willayedu.com siempre usas la última versión. Lo más nuevo: notas de colores, «Flujos en 1 clic» y comparar dos versiones de un PDF',
+      'Al entrar a editor.willayedu.com siempre usas la última versión. Lo más nuevo: notas de colores, “Flujos en 1 clic” y comparar dos versiones de un PDF',
   },
   {
     id: 'limitearchivo',
@@ -852,7 +852,7 @@ export const temas: Tema[] = [
     claves:
       'me cobraron, cobraron, mi dinero, quiero dinero, devolver dinero, yape, plin, pagar yape, pagar plin, pagar tarjeta*, como pago, metodo* pago, medio* pago, forma* pago, tarjeta*, visa, mastercard, paypal, transferencia, deposito, factura*, boleta*, recibo, reembolso, devolucion, cancelar suscripcion, ya pague',
     respuesta: VENTAS
-      ? 'Por ahora se paga con Yape o Plin. En «Planes» elige el tuyo y un asesor te da el número. Al pagar te enviamos un enlace que activa tu plan. Para boletas, factura o devoluciones, habla con un asesor'
+      ? 'Por ahora se paga con Yape o Plin. En “Planes” elige el tuyo y un asesor te da el número. Al pagar te enviamos un enlace que activa tu plan. Para boletas, factura o devoluciones, habla con un asesor'
       : 'Todavía no cobramos nada ni pedimos datos de pago. Si alguien te pide un pago a nombre de Willay Editor, avísale a un asesor',
     accion: ['planes', 'Ver planes'],
   },
@@ -862,7 +862,7 @@ export const temas: Tema[] = [
     claves:
       'activar plan, activar plus, activar codigo, codigo activacion, tengo codigo, donde pongo codigo, no funciona codigo, codigo no funciona, enlace no funciona, renovar, renovar plan, vencio plan, vence plan, cuando vence, plan vencido, ya soy plus, pasar plan otra computadora',
     respuesta: VENTAS
-      ? 'Abre el enlace que te enviamos o pégalo en «Planes», abajo, donde dice «¿Ya pagaste?». Ahí también ves hasta cuándo está activo. Si usas otro equipo, abre el mismo enlace en él'
+      ? 'Abre el enlace que te enviamos o pégalo en “Planes”, abajo, donde dice “¿Ya pagaste?”. Ahí también ves hasta cuándo está activo. Si usas otro equipo, abre el mismo enlace en él'
       : 'Los planes de pago todavía no están a la venta. Mientras tanto usas todas las herramientas gratis',
     accion: ['planes', 'Ver planes'],
   },
@@ -1033,7 +1033,7 @@ export const temas: Tema[] = [
     claves:
       'no carga, pagina no carga, web no carga, no carga pagina, sale blanco, lento, lenta, va lento, muy lento, demora*, tarda*, se cuelga, colgado, se traba, trabado, congel*, no responde, se queda cargando, pantalla blanca, pantalla en blanco, se cierra solo, se cierra sola, pega',
     respuesta:
-      'Cierra otras pestañas y programas, y recarga la página: tus cambios siguen en «Mis borradores». Si el PDF es muy pesado, comprimirlo ayuda bastante',
+      'Cierra otras pestañas y programas, y recarga la página: tus cambios siguen en “Mis borradores”. Si el PDF es muy pesado, comprimirlo ayuda bastante',
     accion: ['comprimir', 'Comprimir este PDF'],
     problema: true,
   },
@@ -1061,7 +1061,7 @@ export const temas: Tema[] = [
     claves:
       'boton gris, esta gris, boton desactivado, no deja clic, no deja hacer clic, boton no funciona, no puedo hacer clic, no responde boton, boton no hace nada',
     respuesta:
-      'Un botón gris está esperando algo: que elijas un archivo, completes un dato o selecciones un elemento de la hoja. Si aun así no responde, recarga la página, que tus cambios siguen en «Mis borradores»',
+      'Un botón gris está esperando algo: que elijas un archivo, completes un dato o selecciones un elemento de la hoja. Si aun así no responde, recarga la página, que tus cambios siguen en “Mis borradores”',
     problema: true,
   },
   {
@@ -1080,7 +1080,7 @@ export const temas: Tema[] = [
     claves:
       've feo, ve raro, desorden*, desconfigur*, cambio diseno, diseno cambia, movio todo, se movio, perdio formato, pierde formato, descuadr*, diseno diferente',
     respuesta:
-      'Vuelve atrás con Ctrl+Z hasta que quede bien. Si pasó al convertir a Word, elige «una imagen por página», que conserva el diseño exacto',
+      'Vuelve atrás con Ctrl+Z hasta que quede bien. Si pasó al convertir a Word, elige “una imagen por página”, que conserva el diseño exacto',
     problema: true,
   },
   {
@@ -1185,7 +1185,7 @@ export const charlas: Charla[] = [
     textos: [
       [
         'Tranquilidad, lo vemos por partes',
-        'Dime qué quieres lograr con tu documento, por ejemplo «quiero firmar un contrato», y te abro lo que necesitas',
+        'Dime qué quieres lograr con tu documento, por ejemplo “quiero firmar un contrato”, y te abro lo que necesitas',
       ],
     ],
     sugerir: true,
@@ -1222,7 +1222,7 @@ export const charlas: Charla[] = [
     textos: [
       [
         'Sorry, I only speak Spanish for now',
-        'Prueba con una palabra, por ejemplo «firmar», «unir» o «descargar»',
+        'Prueba con una palabra, por ejemplo “firmar”, “unir” o “descargar”',
       ],
     ],
     sugerir: true,
@@ -1347,13 +1347,13 @@ export const charlas: Charla[] = [
       'consejo*, recomiendas, que me recomiendas, truco*, tip, tips, dato curioso, ensename algo, sorprendeme, dime algo, algo util, que hay interesante',
     textos: [
       [
-        'Un truco: si haces siempre los mismos pasos, guárdalos en «Flujos en 1 clic» y repítelos en todos tus PDF',
+        'Un truco: si haces siempre los mismos pasos, guárdalos en “Flujos en 1 clic” y repítelos en todos tus PDF',
       ],
       [
         'Un truco: antes de aceptar un contrato corregido, compáralo con el anterior. Te muestro qué montos y fechas cambiaron',
       ],
       [
-        'Un truco: para ocultar un DNI usa «Censurar datos». Un recuadro negro encima solo lo tapa, y el dato sigue ahí',
+        'Un truco: para ocultar un DNI usa “Censurar datos”. Un recuadro negro encima solo lo tapa, y el dato sigue ahí',
       ],
       ['Un truco: con la tecla T añades texto y con la N pegas una nota'],
     ],
@@ -1489,7 +1489,7 @@ export const charlas: Charla[] = [
     claves: 'chiste*, cuentame algo, aburrido, hazme reir, algo gracioso',
     textos: [
       [
-        '¿Qué le dice un PDF a otro? «No me edites, que soy sensible»',
+        '¿Qué le dice un PDF a otro? “No me edites, que soy sensible”',
         'Lo mío son más los documentos. ¿Te ayudo con el tuyo?',
       ],
     ],

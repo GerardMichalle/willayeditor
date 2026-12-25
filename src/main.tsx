@@ -1,4 +1,4 @@
-import { useState, useEffect, useLayoutEffect, useRef, type ReactNode } from 'react'
+import { lazy, Suspense, useState, useEffect, useLayoutEffect, useRef, type ComponentType, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
   ChevronDown,
@@ -73,6 +73,8 @@ import { Lote } from './Lote'
 import { Flujos } from './Flujos'
 import { Soporte } from './Soporte'
 import type { Accion } from './soporteModelo'
+import type { Hecho } from './MaxManos'
+import type { Accion as Cambio } from './ordenes'
 import { Planes } from './Planes'
 import { InsigniaPro } from './InsigniaPro'
 import { Guia, guiaPendiente } from './Guia'
@@ -91,10 +93,10 @@ import './soporte.css'
 import './planes.css'
 import './islas.css'
 import './movimiento.css'
-import { responsePages, replacedText, type Target } from './assistantText'
+import { chunks, contextOf, responsePages, replacedText, type Target } from './assistantText'
 import { LETRAS, ListaAtajos } from './Atajos'
 import { Marca } from './Marca'
-import { NOMBRE, PRIVACIDAD, VERSION, WEB, SIN_IA } from './producto'
+import { CREAR, NOMBRE, PRIVACIDAD, VERSION, WEB, SIN_IA } from './producto'
 import { Salida } from './Salida'
 import { MaxCara } from './Max'
 import './max.css'
@@ -176,6 +178,12 @@ const message = (err: unknown) =>
     ? 'No se pudo conectar con el editor. Abre de nuevo el programa'
     : (err as Error).message
 const basename = (name: string) => name.replace(/\.pdf$/i, '')
+// Crear con Max: se descarga solo al usarlo. Mientras no se publique, su carpeta puede faltar y el botón no aparece.
+type CrearConMax = ComponentType<{ close: () => void; abrir: (pdf: File) => void; material?: () => string }>
+const traerCrea = Object.values(import.meta.glob<{ MaxCrea: CrearConMax }>('./crea/MaxCrea.tsx'))[0]
+const HAY_CREA = CREAR && !!traerCrea
+const MaxCrea = lazy(() => traerCrea().then((m) => ({ default: m.MaxCrea })))
+const MaxManos = lazy(() => import('./MaxManos').then((m) => ({ default: m.MaxManos })))
 function App() {
   const [format, setFormat] = useState<ExportKind>('png')
   const [wordView, setWordView] = useState('editable')
@@ -229,11 +237,14 @@ function App() {
     [redact, setRedact] = useState(false),
     [lote, setLote] = useState(false),
     [flujos, setFlujos] = useState(false),
+    [crea, setCrea] = useState(false),
     [soporte, setSoporte] = useState(false),
     [planes, setPlanes] = useState(false),
     [avisoPlan, setAvisoPlan] = useState<{ texto: string; bien: boolean }>(),
     [guia, setGuia] = useState(false),
     [atajo, setAtajo] = useState<Atajo>()
+  /** Max trabajando en el documento: qué le pidieron y a quién avisar cuando acabe. */
+  const [manos, setManos] = useState<{ acciones: Cambio[]; listo: (h: Hecho) => void }>()
   /** Ventana del código QR; con `id`, el que se está cambiando. */
   const [qr, setQr] = useState<{ id?: string; texto: string }>()
   const restantes = useRestantes()
@@ -264,6 +275,7 @@ function App() {
   const sessions = useRef(new Set<string>())
   const workspace = useRef('')
   const volver = useRef(false)
+  const apertura = useRef(0)
   const source = useRef<Source>('demo'),
     undo = useRef<Revision[]>([]),
     redo = useRef<Revision[]>([])
@@ -462,6 +474,19 @@ function App() {
       setLeft(false)
       setRight(false)
     } else if (!show) setRight(true)
+  }
+  /** Max hace los cambios con su cursor. En el celular el panel se aparta para que se vea la hoja. */
+  function conManos(acciones: Cambio[]) {
+    select()
+    setMode('edit')
+    setFind(false)
+    setCorte(undefined)
+    if (mobile) {
+      setStudio(false)
+      setLeft(false)
+      setRight(false)
+    }
+    return new Promise<Hecho>((listo) => setManos({ acciones, listo }))
   }
   function acceptSuggestion(target: Target, text: string, size?: number) {
     const n = pages.findIndex((o) => o.uid === target.pageId)
@@ -762,6 +787,8 @@ function App() {
     if (mobile) setLeft(false)
   }
   async function load(src: Source, password = '', borrador?: { id: string; origen: string }) {
+    // Si se pide abrir otro archivo antes de que este termine, manda el último
+    const turno = ++apertura.current
     setBusy('Abriendo documento…')
     setModal(undefined)
     setMenu('')
@@ -769,6 +796,7 @@ function App() {
     source.current = src
     try {
       const next = await openFile(src, password)
+      if (turno !== apertura.current) return
       workspace.current = next.key
       const origen =
         borrador?.origen ??
@@ -796,13 +824,14 @@ function App() {
       document.title = next.name + ' · ' + NOMBRE
       if (!mobile) setRight(true)
     } catch (e) {
+      if (turno !== apertura.current) return
       if (e instanceof ApiError && e.status === 401) {
         setInput('')
         setModal('password')
         setError(password ? 'Contraseña incorrecta. ' + e.message : e.message)
       } else fail(e)
     } finally {
-      setBusy('')
+      if (turno === apertura.current) setBusy('')
     }
   }
   async function requestOpen(src: Source) {
@@ -1262,11 +1291,11 @@ function App() {
   }, [])
   // Defer external opens until the current operation or confirmation finishes.
   useEffect(() => {
-    if (import.meta.env.MODE !== 'android' || busy || modal || structure || tools || sign || redact || lote || flujos || qr || soporte || planes)
+    if (import.meta.env.MODE !== 'android' || busy || modal || structure || tools || sign || redact || lote || flujos || crea || qr || soporte || planes)
       return
     if (incomingPdf) openIncomingPdf()
     else if (!doc && abrirEjemploDirecto()) load('structure')
-  }, [busy, modal, structure, tools, sign, redact, lote, flujos, qr, soporte, planes, incomingPdf, doc])
+  }, [busy, modal, structure, tools, sign, redact, lote, flujos, crea, qr, soporte, planes, incomingPdf, doc])
   // Si se entró por un acceso directo del inicio, se abre esa herramienta al cargar el documento.
   useEffect(() => {
     if (!doc || !atajo) return
@@ -1409,7 +1438,7 @@ function App() {
     return () => window.removeEventListener('beforeunload', exit)
   }, [dirty, doc])
   const ventana = !!(
-    tools || structure || sign || redact || lote || flujos || qr || soporte || planes || guia || modal
+    tools || structure || sign || redact || lote || flujos || crea || manos || qr || soporte || planes || guia || modal
   )
   // Antes de mostrar cada cambio: así ninguna tecla llega a trabajar con el documento anterior
   useLayoutEffect(() => {
@@ -1803,7 +1832,7 @@ function App() {
         e.preventDefault()
         setDragging(false)
         const f = e.dataTransfer.files[0]
-        if (f && !busy && !tools && !modal && !structure && !soporte && !planes) requestOpen(f)
+        if (f && !busy && !tools && !modal && !structure && !soporte && !planes && !crea && !manos) requestOpen(f)
       }}
     >
       <input
@@ -1844,17 +1873,16 @@ function App() {
           }}
           planes={() => setPlanes(true)}
           soporte={() => setSoporte(true)}
+          crear={HAY_CREA ? () => setCrea(true) : undefined}
           continuar={abrirBorrador}
         />
       )}
       {doc && p && (
         <>
           <header>
-            <div className="brand">
+            <div className="brand" title={NOMBRE + ' ' + VERSION}>
               <Marca ocupado={!!busy} />
-              <span>
-                {NOMBRE} {VERSION}
-              </span>
+              <span>{NOMBRE}</span>
             </div>
             <button className="alInicio" onClick={irAlInicio} title="Volver al inicio" aria-label="Inicio">
               <House />
@@ -2427,6 +2455,9 @@ function App() {
               replace={acceptSuggestion}
               notify={notify}
               diff={comparison}
+              crear={HAY_CREA ? () => setCrea(true) : undefined}
+              manos={conManos}
+              deshacer={() => back()}
             />
             {right && !preview && !studio && (
               <Inspector
@@ -2566,6 +2597,45 @@ function App() {
       <Salida activo={!!(flujos && doc)}>
         {flujos && doc && <Flujos doc={doc} pages={pages} close={() => setFlujos(false)} />}
       </Salida>
+      <Salida activo={crea}>
+        {crea && (
+          <Suspense fallback={<div className="shade" />}>
+            <MaxCrea
+              close={() => setCrea(false)}
+              abrir={(pdf) => {
+                setCrea(false)
+                requestOpen(pdf)
+              }}
+              material={
+                doc && pages.some((s) => s.blocks.some((o) => o.kind === 'text' && o.text.trim()))
+                  ? () => contextOf(chunks(pages, [...pages.keys()]), 78000).context
+                  : undefined
+              }
+            />
+          </Suspense>
+        )}
+      </Salida>
+      {manos && (
+        <Suspense fallback={null}>
+          <MaxManos
+            acciones={manos.acciones}
+            pages={pages}
+            // Todo lo que hace Max se deshace de una vez
+            poner={(hojas, n) => {
+              apply({ pages: hojas, i: n }, 'max')
+              group.current.time = Infinity
+            }}
+            ver={(n) => setState((prev) => ({ ...prev, i: n, selected: undefined }))}
+            terminar={(hecho) => {
+              const ultima = hecho.hechas.at(-1)
+              select(ultima?.hace === 'busca' ? ultima.id : undefined)
+              setManos(undefined)
+              if (mobile) notify(hecho.texto)
+              manos.listo(hecho)
+            }}
+          />
+        </Suspense>
+      )}
       <Salida activo={!!(redact && doc)}>
         {redact && doc && (
           <Censura

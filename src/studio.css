@@ -105,51 +105,6 @@
   font-size: 14px;
   letter-spacing: -0.25px;
 }
-.aiIntro h3 {
-  margin-bottom: 15px;
-  font-size: 15px;
-}
-.actionTiles {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-}
-.actionTiles button {
-  justify-content: flex-start;
-  background: var(--color-paper);
-  border: 1px solid var(--color-line);
-  border-radius: 10px;
-  font-size: 12px;
-  font-weight: 520;
-  line-height: 1.35;
-  height: 39px;
-  padding: 0 10px;
-  color: var(--color-ink-2);
-  gap: 9px;
-  white-space: normal;
-  text-align: left;
-}
-.actionTiles button svg {
-  color: var(--color-muted);
-  width: 16px;
-}
-.actionTiles .full {
-  grid-column: 1/-1;
-}
-.actionTiles button[aria-pressed='true'],
-.actionTiles button:hover:not(:disabled) {
-  background: var(--color-ai-soft);
-  border-color: var(--color-ai-line);
-  color: var(--color-ai-text);
-}
-.actionTiles button[aria-pressed='true'] svg {
-  color: var(--color-ai);
-}
-.aiSource {
-  border-top: 1px solid var(--color-line);
-  padding-top: 18px;
-  margin-top: 19px;
-}
 .assistant label,
 .toolBody label {
   display: block;
@@ -178,9 +133,6 @@
 .assistant textarea:focus {
   outline: 1px solid var(--color-ai);
 }
-.aiSource > input {
-  margin: 0 0 12px;
-}
 .assistant small,
 .toolBody small {
   display: block;
@@ -206,8 +158,7 @@
 .assistant .reviewSource svg {
   width: 14px;
 }
-.assistant .excerpt,
-.questionBubble {
+.assistant .excerpt {
   font-size: 12px;
   line-height: 1.55;
   overflow-wrap: anywhere;
@@ -301,7 +252,6 @@
 }
 .privacyNote,
 .remoteCheck p,
-.aiBusy p,
 .aiHistory p {
   font-size: 12px;
   line-height: 1.6;
@@ -351,23 +301,6 @@
 }
 .hit svg {
   width: 13px;
-}
-.aiBusy {
-  text-align: center;
-  margin: 36% auto 0;
-  padding: 0 16px;
-}
-.aiBusy > .spin {
-  color: var(--color-ai-text);
-  width: 30px;
-  height: 30px;
-}
-.aiBusy button svg {
-  width: 13px;
-}
-.aiBusy h3 {
-  justify-content: center;
-  margin-top: 15px;
 }
 .aiAnswer .inlineAction {
   font-size: 12px;
@@ -432,6 +365,9 @@
   color: var(--color-ai-text);
   border-radius: 5px;
   gap: 4px;
+}
+.conSigno {
+  white-space: nowrap;
 }
 .refLink svg {
   width: 11px;
@@ -744,21 +680,8 @@
   .aiScroll {
     padding: 14px 16px;
   }
-  .actionTiles {
-    gap: 6px;
-  }
-  .actionTiles button {
-    height: 33px;
-  }
-  .aiSource {
-    margin-top: 14px;
-    padding-top: 12px;
-  }
   .aiConnection {
     padding-bottom: 9px;
-  }
-  .aiIntro h3 {
-    margin-bottom: 10px;
   }
   .aiCompose {
     padding-block: 6px;
@@ -793,13 +716,6 @@
   }
   .assistant {
     width: 307px;
-  }
-  .actionTiles {
-    gap: 6px;
-  }
-  .actionTiles button {
-    padding-inline: 7px;
-    gap: 5px;
   }
 }
 @media (max-width: 1060px) {

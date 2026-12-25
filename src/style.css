@@ -5,8 +5,9 @@
     sans-serif;
   color: var(--color-ink);
   background: var(--color-paper);
-  --rail: 206px;
-  --info: 282px;
+  --rail: 194px;
+  --info: 268px;
+  --barra: 60px; /* Alto de la barra de arriba: la misma en el inicio y en el editor */
   font-synthesis: none;
 }
 * {
@@ -152,22 +153,25 @@ footer {
   position: relative;
 }
 header {
-  height: 66px;
-  padding: 0 24px;
+  height: var(--barra);
+  padding: 0 20px;
   gap: 12px;
   z-index: 6;
 }
 header button {
-  height: 38px;
+  height: 36px;
   gap: 8px;
   font-size: 13px;
-  font-weight: 550;
+  font-weight: 500;
+}
+header button svg {
+  width: 17px;
+  height: 17px;
 }
 .brand {
-  gap: 9px;
-  font-size: 23px;
-  font-weight: 720;
-  letter-spacing: -1px;
+  gap: 10px;
+  font-size: 18px;
+  font-weight: 700;
   color: var(--color-ink);
 }
 .brand img {
@@ -199,7 +203,7 @@ header > .separator {
 .filename > button {
   padding: 0 5px;
   max-width: 100%;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 530;
   gap: 10px;
 }
@@ -334,11 +338,11 @@ aside {
 }
 .sideTitle {
   padding: 0 18px 0 21px;
-  min-height: 58px;
+  min-height: 50px;
   gap: 9px;
-  letter-spacing: -0.25px;
+  letter-spacing: -0.2px;
   font-weight: 640;
-  font-size: 15px;
+  font-size: 14px;
 }
 .sideTitle button {
   margin-left: auto;
@@ -1227,14 +1231,14 @@ kbd {
   }
 }
 @media (max-height: 820px) {
-  header {
-    height: 60px;
+  :root {
+    --barra: 56px;
   }
   nav {
     height: 52px;
   }
   .sideTitle {
-    min-height: 50px;
+    min-height: 46px;
   }
   .surface {
     padding-top: 24px;
@@ -1343,9 +1347,6 @@ kbd {
     padding-inline: 16px;
     gap: 7px;
   }
-  .brand {
-    font-size: 21px;
-  }
   .zoom .separator {
     margin-inline: 2px;
   }
@@ -1354,6 +1355,7 @@ kbd {
   :root {
     --rail: 190px;
     --info: 264px;
+    --barra: 54px;
   }
   .pages,
   .inspector {
@@ -1396,8 +1398,7 @@ kbd {
     font-size: 13px;
   }
   header {
-    height: 54px;
-    padding: 0 10px;
+    padding: 0 12px;
   }
   .filename {
     flex: 1;

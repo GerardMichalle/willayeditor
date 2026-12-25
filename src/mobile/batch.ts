@@ -21,11 +21,11 @@ function valor(info: Field, raw: unknown) {
     const found = info.options.find((o) => o.toLowerCase() === text.toLowerCase())
     if (found) return found
     if (info.editable) return text
-    throw Error(`«${text}» no es una opción de «${info.label}»`)
+    throw Error(`“${text}” no es una opción de “${info.label}”`)
   }
   if (!info.multiline) text = text.split(/\s+/).filter(Boolean).join(' ')
   if (info.maxLength && text.length > info.maxLength)
-    throw Error(`El campo «${info.label}» admite hasta ${info.maxLength} caracteres`)
+    throw Error(`El campo “${info.label}” admite hasta ${info.maxLength} caracteres`)
   return text
 }
 

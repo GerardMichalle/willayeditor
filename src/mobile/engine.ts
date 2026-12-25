@@ -163,7 +163,7 @@ function createLayer(page: pdf.PDFPage) {
           gid = selected.font.encodeCharacter(code)
         }
         if (!gid) {
-          if (!invisible) throw Error('La fuente seleccionada no incluye el carácter «' + char + '»')
+          if (!invisible) throw Error('La fuente seleccionada no incluye el carácter “' + char + '”')
           gid = selected.font.encodeCharacter('?')
         }
         return {

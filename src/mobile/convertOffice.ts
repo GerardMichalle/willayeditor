@@ -32,17 +32,17 @@ export class Archive {
   }
 }
 
-const declaration = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+export const declaration = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
 const pkg = 'http://schemas.openxmlformats.org/package/2006'
-const office = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships'
-const drawing = 'http://schemas.openxmlformats.org/drawingml/2006'
-const spreadsheet = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main'
-const word = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main'
-const openXml = 'application/vnd.openxmlformats-officedocument'
+export const office = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships'
+export const drawing = 'http://schemas.openxmlformats.org/drawingml/2006'
+export const spreadsheet = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main'
+export const word = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main'
+export const openXml = 'application/vnd.openxmlformats-officedocument'
 const emu = (pt: number) => Math.round(pt * 12700)
 
 // Only PDF text enters XML. Filenames and identifiers are generated counters.
-function escapeText(value: string) {
+export function escapeText(value: string) {
   return value
     .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ud800-\udfff\ufffe\uffff]/gu, '')
     .replaceAll('&', '&amp;')
@@ -50,14 +50,14 @@ function escapeText(value: string) {
     .replaceAll('>', '&gt;')
 }
 
-function relationships(entries: [string, string][]) {
+export function relationships(entries: [string, string][]) {
   const rels = entries.map(
     ([kind, target], n) => `<Relationship Id="rId${n + 1}" Type="${office}/${kind}" Target="${target}"/>`,
   )
   return declaration + `<Relationships xmlns="${pkg}/relationships">${rels.join('')}</Relationships>`
 }
 
-class OfficeArchive extends Archive {
+export class OfficeArchive extends Archive {
   private types: string[] = []
 
   xml(name: string, type: string, content: string) {

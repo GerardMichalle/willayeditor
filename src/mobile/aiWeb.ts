@@ -1,9 +1,12 @@
 // Asistente en la versión web: la consulta va a nuestro servidor, que guarda la clave y cuenta el uso.
+import { codigoPlan } from '../licencia'
 import { IA_URL } from '../producto'
 
-const MODELO = 'claude-haiku-5-5'
+// La marca es Max: qué modelo hay detrás lo decide el servidor y no se muestra
+const MODELO = 'Max AI'
 
-function equipo() {
+/** Código al azar de este navegador, para contar sus usos del mes. */
+export function equipo() {
   let id = localStorage.getItem('willay-equipo')
   if (!id) localStorage.setItem('willay-equipo', (id = crypto.randomUUID()))
   return id
@@ -16,7 +19,9 @@ export async function aiWeb(
 ): Promise<Response> {
   if (path === 'ai/catalog')
     return Response.json({
-      providers: [{ id: 'willay', name: 'Willay IA', configured: true, env: '', models: [{ id: MODELO, cloud: true }] }],
+      providers: [
+        { id: 'willay', name: 'Max AI', configured: true, env: '', models: [{ id: MODELO, cloud: true }] },
+      ],
       embeddings: [],
     })
   if (path !== 'ai/generate') throw Error('Operación de IA no disponible en la web')
@@ -27,7 +32,7 @@ export async function aiWeb(
     res = await fetch(IA_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ equipo: equipo(), task, context, instruction }),
+      body: JSON.stringify({ equipo: equipo(), licencia: codigoPlan(), task, context, instruction }),
       signal,
     })
   } catch (error) {
@@ -36,5 +41,5 @@ export async function aiWeb(
   }
   const data = await res.json().catch(() => null)
   if (!res.ok || !data) throw Error(data?.error || 'El asistente no pudo responder')
-  return Response.json({ ...data, cloud: true })
+  return Response.json({ ...data, model: MODELO, cloud: true })
 }

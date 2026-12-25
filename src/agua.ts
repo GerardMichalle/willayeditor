@@ -2,10 +2,11 @@
 // superficie: luces, reflejos y lo que se ve por debajo (el nombre y el reflejo de Max), torcido por las ondas.
 // Si el equipo no tiene WebGL 2 o lo haría con el procesador, crearAgua devuelve null y se queda el fondo de degradados.
 const CELDA = 4
-/** Pasos de la simulación por segundo: fijan la velocidad de las ondas sea cual sea la pantalla. */
-const PASO = 1000 / 90
-/** Sin nadie moviendo el agua, se calma y deja de pintar pasado este tiempo. */
+/** Pasos de la simulación por segundo: fijan la velocidad de las ondas sea cual sea la pantalla. Más rápido cansa la vista. */
+const PASO = 1000 / 54
+/** Sin nadie moviendo el agua, se calma y deja de pintar pasado este tiempo; antes si hay algo que leer encima. */
 const REPOSO = 120000
+const REPOSO_LEYENDO = 12000
 
 const VERTICES = `#version 300 es
 in vec2 p; out vec2 uv;
@@ -15,7 +16,8 @@ const PIXELES = `#version 300 es
 precision highp float;
 uniform vec2 tam, centro, franja;
 uniform vec3 raton, fondo, calida, fria, clara;
-uniform float t, luz, nace;
+// viva (0 a 1): cuánto se nota la red de luz. Baja, queda un fondo profundo que no compite con lo que se lee
+uniform float t, luz, nace, viva;
 // Cada documento que gira tiñe el agua: dónde (px), con qué fuerza y hasta dónde llega
 uniform vec4 luces[3];
 uniform vec3 tintes[3];
@@ -54,7 +56,7 @@ void main() {
   float brillo = min(red(z / 54., t * .55), red(z / 37. + 7.3, -t * .45) * 1.35);
   brillo = min(brillo * brillo * 1.25, 1.3);
   vec3 tono = calida * a + fria * b + mix(calida, fria, clamp(px.x / tam.x * .6 + px.y / tam.y * .5, 0., 1.)) * m * .55;
-  vec3 c = fondo + (tono * (.56 + .85 * brillo) + clara * brillo * (.015 + .16 * m)) * abre;
+  vec3 c = fondo + (tono * (mix(.4, .56, viva) + .85 * viva * brillo) + clara * brillo * (.015 * viva + .16 * m)) * abre;
   // Se ve a lo ancho y se parte con las ondas, como la luz de un cartel sobre un charco
   vec3 tinte = vec3(0.); float cubre = 0.;
   for (int i = 0; i < 3; i++) {
@@ -68,17 +70,18 @@ void main() {
   float cara = tanh(dot(g, vec2(-.55, -.83)) * 2.4);
   c += (tono * 1.1 + clara * .09) * (cara > 0. ? cara : cara * .5) * abre;
   // Lo que está bajo el agua se dobla con ella, con un filo de color en los bordes
-  vec2 d = dobla + (1. - nace) * (1. - nace) * 30. * vec2(sin(px.y * .11 + t * 3.), cos(px.x * .07 + t * 2.4));
   float enReflejo = step(franja.x, px.y) * step(px.y, franja.y);
+  // Las letras apenas ceden, para que siempre se lean; el reflejo sí ondula
+  vec2 d = dobla * mix(.22, 1., enReflejo) + (1. - nace) * (1. - nace) * 30. * vec2(sin(px.y * .11 + t * 3.), cos(px.x * .07 + t * 2.4));
   d.x += enReflejo * sin(px.y * .3 + t * 1.5) * (.5 + (px.y - franja.x) * .05);
   vec4 s = debajo(px + d); s.r = debajo(px + d * .93).r; s.b = debajo(px + d * 1.07).b;
   // Un destello recorre las letras de vez en cuando
   float k = (px.x + px.y * .3 - mod(t * 120., tam.x * 3.4)) / 24.;
-  s.rgb += clara * s.a * exp(-k * k) * .55;
+  s.rgb += clara * s.a * exp(-k * k) * .55 * viva;
   s *= nace;
   c = c * (1. - s.a) + s.rgb;
   vec3 n = normalize(vec3(-g * 5. - marea * .035, 1.));
-  c += clara * pow(max(dot(n, normalize(vec3(-.42, -.62, 1.))), 0.), 60.) * .55 * abre;
+  c += clara * pow(max(dot(n, normalize(vec3(-.42, -.62, 1.))), 0.), 60.) * .55 * viva * abre;
   color = vec4(c, 1.);
 }`
 
@@ -131,7 +134,7 @@ export function crearAgua(
   gl.enableVertexAttribArray(p)
   gl.vertexAttribPointer(p, 2, gl.FLOAT, false, 0, 0)
   const u = (nombre: string) => gl.getUniformLocation(programa, nombre)
-  const [uTam, uCentro, uFranja, uRaton, uT, uLuz, uNace, uLuces] = [
+  const [uTam, uCentro, uFranja, uRaton, uT, uLuz, uNace, uLuces, uViva] = [
     'tam',
     'centro',
     'franja',
@@ -140,6 +143,7 @@ export function crearAgua(
     'luz',
     'nace',
     'luces',
+    'viva',
   ].map(u)
   const textura = (unidad: number) => {
     gl.activeTexture(gl.TEXTURE0 + unidad)
@@ -180,8 +184,14 @@ export function crearAgua(
   let proximaGota = 0
   let lentos = 0
   let rendida = false
+  let reposo = REPOSO
+  /** Agua serena: sin gotas sueltas ni estela del mouse. `viva` va hacia `meta` poco a poco. */
+  let serena = false
+  let viva = 1
+  let meta = 1
   let centro: [number, number] = [0, 0]
-  const raton = { x: 0, y: 0, fuerza: 0, meta: 0 }
+  // La luz (lx, ly) va detrás del mouse, sin prisa
+  const raton = { x: 0, y: 0, lx: 0, ly: 0, fuerza: 0, meta: 0 }
 
   const pintarDebajo = () => {
     papel.width = Math.round(ancho * escala)
@@ -212,6 +222,8 @@ export function crearAgua(
     gl.viewport(0, 0, lienzo.width, lienzo.height)
     gl.uniform2f(uTam, w, h)
     pintarDebajo()
+    // Al medir se borra lo pintado: si estaba en reposo, hay que volver a pintarlo
+    despertar()
   }
 
   /** Hunde el agua en un punto (px); `radio` en px. */
@@ -232,7 +244,7 @@ export function crearAgua(
         ritmo[i] =
           (ritmo[i] +
             (altura[i - 1] + altura[i + 1] + altura[i - nx] + altura[i + nx] - 4 * altura[i]) * 0.24) *
-          0.988
+          0.978
     for (let i = nx; i < altura.length - nx; i++) altura[i] = (altura[i] + ritmo[i]) * 0.999
     // En los bordes la onda rebota, como en una piscina
     for (let i = 0, f = nx * (ny - 1); i < nx; i++) {
@@ -248,11 +260,12 @@ export function crearAgua(
   const pintar = (ms: number) => {
     cuadro = requestAnimationFrame(pintar)
     const quieta = ms - ultimoToque
-    // Sin mouse basta la mitad de cuadros
-    if (ms - antes < (quieta > 2500 ? 30 : 11)) return
+    // Sin mouse, o serena, basta la mitad de cuadros
+    const lento = quieta > 2500 || (serena && meta < 0.5)
+    if (ms - antes < (lento ? 30 : 11)) return
     const dt = Math.min(ms - antes, 60)
     // Si el equipo no llega, se baja la nitidez dos veces; si aun así no llega, se apaga el agua
-    if (ms - antes > (quieta > 2500 ? 50 : 30)) lentos++
+    if (ms - antes > (lento ? 50 : 30)) lentos++
     else if (lentos > 0) lentos -= 0.25
     antes = ms
     if (lentos > 14) {
@@ -261,8 +274,9 @@ export function crearAgua(
       escala = Math.max(0.6, escala * 0.7)
       medir()
     }
-    reloj += dt / 1000
-    if (ms > proximaGota && quieta > 1600) {
+    viva += (meta - viva) * (1 - Math.exp(-dt / 600))
+    reloj += (dt / 1000) * (0.4 + 0.6 * viva)
+    if (!serena && ms > proximaGota && quieta > 1600) {
       gota(
         ancho * (0.12 + Math.random() * 0.76),
         alto * (0.08 + Math.random() * 0.8),
@@ -277,22 +291,26 @@ export function crearAgua(
         pendiente[i * 2] = altura[i + 1] - altura[i - 1]
         pendiente[i * 2 + 1] = altura[i + nx] - altura[i - nx]
       }
-    raton.fuerza += (raton.meta - raton.fuerza) * (1 - Math.exp(-dt / 260))
+    raton.fuerza += (raton.meta - raton.fuerza) * (1 - Math.exp(-dt / 420))
+    const sigue = 1 - Math.exp(-dt / 380)
+    raton.lx += (raton.x - raton.lx) * sigue
+    raton.ly += (raton.y - raton.ly) * sigue
     gl.activeTexture(gl.TEXTURE0)
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG16F, nx, ny, 0, gl.RG, gl.FLOAT, pendiente)
     const vida = ms - inicio
     gl.uniform1f(uT, reloj)
+    gl.uniform1f(uViva, viva)
     gl.uniform1f(uLuz, 1 - (1 - Math.min(1, vida / 1900)) ** 3)
     gl.uniform1f(uNace, Math.min(1, Math.max(0, (vida - 450) / 1300)) ** 0.7)
     gl.uniform2f(uCentro, ...centro)
-    gl.uniform3f(uRaton, raton.x, raton.y, raton.fuerza)
+    gl.uniform3f(uRaton, raton.lx, raton.ly, raton.fuerza)
     gl.uniform4fv(uLuces, luces)
     gl.drawArrays(gl.TRIANGLES, 0, 3)
-    if (cadaCuadro(ms, dt) && quieta > REPOSO) dormir()
+    if (cadaCuadro(ms, dt) && quieta > reposo) dormir()
   }
   const despertar = () => {
     ultimoToque = performance.now()
-    if (cuadro || !ancho || rendida) return
+    if (cuadro || !lienzo.clientWidth || rendida) return
     antes = ultimoToque
     cuadro = requestAnimationFrame(pintar)
   }
@@ -319,31 +337,45 @@ export function crearAgua(
       inicio = performance.now()
       proximaGota = inicio + 3200
       raton.meta = raton.fuerza = 0
-      gota(x, y, 2.6, 26)
+      viva = meta
+      gota(x, y, serena ? 1.1 : 2.6, 26)
       despertar()
     },
-    gota(x: number, y: number, fuerza = 1.5, radio = 19) {
+    gota(x: number, y: number, fuerza = 0.9, radio = 22) {
       gota(x, y, fuerza, radio)
       despertar()
     },
     /** Una caricia al agua que no la despierta: la que deja un documento al pasar. */
     rozar: gota,
-    /** El mouse deja estela: más marcada cuanto más rápido va. */
+    /** El mouse roza el agua: una estela ancha y tenue, casi igual de suave aunque vaya rápido. */
     mover(x: number, y: number) {
+      if (serena) return despertar()
       const nuevo = !raton.meta
       const dx = nuevo ? 0 : x - raton.x
       const dy = nuevo ? 0 : y - raton.y
       const largo = Math.hypot(dx, dy)
-      const pasos = Math.min(24, Math.ceil(largo / 7))
+      const pasos = Math.min(12, Math.ceil(largo / 14))
       for (let i = 1; i <= pasos; i++)
-        gota(raton.x + (dx * i) / pasos, raton.y + (dy * i) / pasos, Math.min(0.2, 0.07 + largo * 0.006), 14)
+        gota(raton.x + (dx * i) / pasos, raton.y + (dy * i) / pasos, Math.min(0.05, 0.02 + largo * 0.001), 20)
       raton.x = x
       raton.y = y
-      raton.meta = 1
+      if (nuevo && raton.fuerza < 0.05) [raton.lx, raton.ly] = [x, y]
+      raton.meta = 0.5
       despertar()
     },
     salir() {
       raton.meta = 0
+    },
+    /** Fondo sereno para trabajar encima: 0 es casi quieto y 1, el agua de siempre. */
+    serenar(cuanto: number) {
+      serena = true
+      meta = cuanto
+      despertar()
+    },
+    /** Con algo que leer encima se aquieta antes; al quitarlo, vuelve a moverse. */
+    calmar(si: boolean) {
+      reposo = si ? REPOSO_LEYENDO : REPOSO
+      if (!si) despertar()
     },
     /** Hacia dónde empuja el agua en un punto. */
     empuje(x: number, y: number): [number, number] {

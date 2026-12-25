@@ -495,7 +495,7 @@ function entender(texto: string, turno: number, previo: Partial<Respuesta>): Res
         ],
         [
           'Ayúdame a entenderte',
-          '¿Me lo dices en pocas palabras? Por ejemplo «firmar mi contrato» o «pasar a Word»',
+          '¿Me lo dices en pocas palabras? Por ejemplo “firmar mi contrato” o “pasar a Word”',
         ],
         ['Todavía no conozco esa', 'Mira si es alguno de estos temas, o te comunico con un asesor'],
       ],
@@ -514,7 +514,7 @@ export function saludos(hora: number, documento?: string): string[] {
   return [
     '¡' + parte + '! Soy Max, el asistente de Willay Editor',
     documento
-      ? 'Veo que tienes abierto «' + documento + '». ¿En qué te ayudo?'
+      ? 'Veo que tienes abierto “' + documento + '”. ¿En qué te ayudo?'
       : '¿En qué te ayudo? Escríbeme con tus palabras',
   ]
 }

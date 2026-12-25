@@ -6,6 +6,8 @@ import { InsigniaPro } from './InsigniaPro'
 import { activar, diasDe, fechaCorta, useLicencia } from './licencia'
 import { useRestantes } from './plan'
 import {
+  CREAR_GRATIS,
+  CREAR_PLUS,
   GRATIS_AL_MES,
   IA_AVANZADAS,
   IA_GRATIS,
@@ -28,7 +30,7 @@ const planes: { nombre: string; precio: string; nota: string; vende?: boolean; i
     incluye: [
       'Todas las herramientas',
       GRATIS_AL_MES + ' documentos al mes sin marca',
-      ...(IA_PRONTO ? [] : [IA_GRATIS + ' preguntas de IA a Max al mes']),
+      ...(IA_PRONTO ? [] : [`Max AI: ${IA_GRATIS} preguntas y ${CREAR_GRATIS} archivo creado al mes`]),
       'Después sigue funcionando, con marca de agua de Willay',
     ],
   },
@@ -40,7 +42,12 @@ const planes: { nombre: string; precio: string; nota: string; vende?: boolean; i
     incluye: [
       'Sin marca de agua',
       'Documentos sin límite',
-      ...(IA_PRONTO ? ['Pagas solo cuando quieras renovar'] : ['Max AI: ' + IA_PLUS + ' preguntas al mes']),
+      ...(IA_PRONTO
+        ? ['Pagas solo cuando quieras renovar']
+        : [
+            'Max AI: ' + IA_PLUS + ' preguntas al mes',
+            `Max crea ${CREAR_PLUS} documentos o libros de Excel al mes`,
+          ]),
     ],
   },
   {
@@ -57,7 +64,9 @@ const planes: { nombre: string; precio: string; nota: string; vende?: boolean; i
     incluye: [
       'Todo lo de Plus',
       'Max AI: ' + IA_PRO + ' preguntas al mes',
-      IA_AVANZADAS + ' preguntas avanzadas para documentos difíciles',
+      IA_PRONTO
+        ? IA_AVANZADAS + ' preguntas avanzadas para documentos difíciles'
+        : `Max crea ${IA_AVANZADAS} documentos o libros de Excel al mes`,
       'O S/\u00a0189.90 al año',
     ],
   },

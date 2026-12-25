@@ -1,0 +1,547 @@
+/* Max AI activo: la misma escena del agua que su presentación (max.css), con el chat encima. La portada muestra a Max; al leer una
+   respuesta él se aparta, el agua se aquieta y el texto va en una hoja opaca. Sin desenfoques: cuestan en equipos modestos. */
+.maxMarcoChat {
+  flex: 1;
+  display: flex;
+  min-height: 0;
+  padding: 0 14px 14px;
+}
+.maxChat {
+  min-width: 0;
+  min-height: 0;
+  padding: 14px 0 0;
+  background:
+    radial-gradient(
+      75% 48% at 8% 28%,
+      color-mix(in srgb, var(--color-ia-halo-1) 60%, transparent),
+      transparent
+    ),
+    radial-gradient(
+      85% 58% at 100% 78%,
+      color-mix(in srgb, var(--color-ia-halo-2) 60%, transparent),
+      transparent
+    ),
+    var(--color-ia-fondo);
+}
+.maxChat.sinHeroe > :is(.maxOrbita, h2, p) {
+  display: none;
+}
+.maxChat .maxOrbita {
+  margin-top: 0;
+}
+.maxChat > h2 {
+  font-size: 23px;
+  letter-spacing: -0.03em;
+}
+.maxChat > p {
+  padding-inline: 16px;
+}
+/* Los documentos salen cuando Max prepara algo; en reposo está él solo */
+.maxChat .maxFicha {
+  scale: 0;
+  transition: scale 0.55s cubic-bezier(0.34, 1.4, 0.5, 1);
+}
+.maxChat.piensa .maxFicha {
+  scale: 1;
+}
+.maxChat .aiConnection {
+  align-self: stretch;
+  padding: 0 16px 10px;
+  border: 0;
+}
+.assistant .maxChat .modelTrigger {
+  height: 34px;
+  border-color: var(--color-ia-filo);
+  background: var(--color-ia-vidrio);
+}
+.maxChat .aiScroll {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 4px 16px 16px;
+  text-align: left;
+  scrollbar-color: var(--color-ia-malla) transparent;
+  /* Lo que sigue más abajo se desvanece en lugar de cortarse */
+  mask-image: linear-gradient(#000 calc(100% - 16px), transparent);
+}
+/* Con sitio de sobra, lo de tocar queda cerca de donde se escribe */
+.maxChat .aiScroll > :first-child {
+  margin-top: auto;
+}
+.maxChat.sinHeroe .aiScroll > :first-child {
+  margin-block: 0 auto;
+}
+.maxChat.sinHeroe .aiScroll {
+  padding-top: 0;
+}
+
+/* Acciones: la barra del panel en varias filas, con su gota y sin recuadro */
+.maxChat .maxPuede {
+  flex: none;
+  gap: 0;
+  margin-top: 0;
+  border-color: transparent;
+  background: none;
+}
+.maxChat .maxPuede .maxGota {
+  inset: 4px auto auto 4px;
+  height: 48px;
+  transform: translate(calc(var(--col) * 100%), calc(var(--fila) * 100%));
+}
+.assistant .maxChat .maxPuede button {
+  justify-content: center;
+  box-shadow: none;
+  transform: none;
+  white-space: nowrap;
+}
+.assistant .maxChat .maxPuede button svg {
+  padding: 0;
+  background: none;
+  color: inherit;
+}
+.assistant .maxChat .maxPuede button[aria-pressed='true'] svg {
+  color: var(--color-ia-titulo-1);
+}
+.assistant .maxChat .maxPuede button:focus-visible {
+  outline: 2px solid var(--color-ia-titulo-2);
+}
+.assistant .maxChat :is(.maxIdeas button, .maxDeshacer) {
+  flex: none;
+  height: 31px;
+  padding: 0 12px;
+  border: 1px solid var(--color-ia-filo);
+  border-radius: 99px;
+  font-size: 12px;
+  font-weight: 500;
+  color: inherit;
+  background: var(--color-ia-vidrio);
+  transition:
+    background 0.2s,
+    border-color 0.2s;
+}
+.assistant .maxChat :is(.maxIdeas button, .maxDeshacer):hover {
+  border-color: var(--color-ia-titulo-1);
+  background: var(--color-ia-filo);
+}
+.assistant .maxChat .maxDeshacer {
+  gap: 6px;
+  margin-left: 35px;
+}
+/* Lo que más puede hacer Max: cambiar el documento a la vista o crear uno nuevo */
+.maxGrandes {
+  flex: none;
+  display: flex;
+  gap: 8px;
+}
+.assistant .maxChat .maxCrear {
+  flex: 1 1 auto;
+  justify-content: center;
+  gap: 8px;
+  min-width: 0;
+  height: 42px;
+  padding: 0 11px;
+  font-size: 12.5px;
+  font-weight: 560;
+  white-space: nowrap;
+  border: 1px solid transparent;
+  border-radius: 15px;
+  color: inherit;
+  background: var(--color-ia-vidrio);
+  transition:
+    background 0.2s,
+    border-color 0.2s;
+}
+.assistant .maxChat .maxCrear:hover {
+  border-color: var(--color-ia-titulo-1);
+  background: var(--color-ia-filo);
+}
+.assistant .maxChat .maxCrear svg {
+  flex: none;
+  width: 17px;
+  color: var(--color-ia-titulo-1);
+}
+.maxChat .maxCharla {
+  flex: none;
+  font-size: 13px;
+  line-height: 1.4;
+}
+.assistant .maxChat .inlineAction {
+  flex: none;
+  align-self: flex-start;
+  margin: 0;
+  padding: 0 6px 0 0;
+  font-size: 12px;
+  color: var(--color-ia-claro);
+  background: none;
+  opacity: 0.82;
+}
+.assistant .maxChat .inlineAction:hover {
+  opacity: 1;
+}
+.maxChat .pide {
+  align-self: flex-end;
+  max-width: 88%;
+  padding: 8px 12px;
+  border-radius: 15px 15px 4px;
+  font-size: 13px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  user-select: text;
+  background: var(--color-ia-filo);
+  animation: maxEntra 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* La primera pregunta de cada documento: Max pide permiso como parte de la conversación */
+.maxPermiso {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.maxPermiso b {
+  display: block;
+  margin-bottom: 3px;
+  font-size: 14px;
+  font-weight: 640;
+}
+.maxPermiso .opciones {
+  display: flex;
+  gap: 8px;
+  margin-left: 35px;
+}
+.assistant .maxPermiso .opciones button {
+  height: 38px;
+  padding: 0 18px;
+  border-radius: 99px;
+  font-size: 13px;
+}
+.assistant .maxPermiso .opciones button:not(.primary) {
+  border: 1px solid var(--color-ia-filo);
+  color: inherit;
+  background: var(--color-ia-vidrio);
+}
+.maxPermiso details {
+  margin-left: 35px;
+  font-size: 12px;
+}
+.maxPermiso summary {
+  width: fit-content;
+  cursor: pointer;
+  opacity: 0.82;
+}
+.assistant .maxPermiso pre {
+  max-height: 190px;
+  margin: 8px 0 0;
+  padding: 10px 12px;
+  overflow: auto;
+  border: 1px solid var(--color-ia-filo);
+  border-radius: 13px;
+  font: inherit;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  color: inherit;
+  background: color-mix(in srgb, var(--color-ia-fondo) 78%, transparent);
+}
+
+/* Donde se escribe: un vidrio con el borde encendido mientras se usa */
+.maxChat .aiCompose {
+  align-self: stretch;
+  padding: 0 12px 10px;
+  text-align: left;
+  background: none;
+}
+.assistant .maxChat .aiCompose > div:not(.aiSource) {
+  gap: 4px;
+  padding: 11px 8px 8px 14px;
+  border: 1px solid var(--color-ia-filo);
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--color-ia-fondo) 62%, transparent);
+  box-shadow: none;
+  transition: border-color 0.2s;
+}
+.assistant .maxChat .aiCompose > div:not(.aiSource):focus-within {
+  border-color: var(--color-ia-titulo-1);
+  box-shadow: none;
+}
+.assistant .maxChat .aiCompose textarea {
+  height: 40px;
+  outline: 0;
+  color: inherit;
+}
+.maxChat .aiCompose textarea::placeholder {
+  color: var(--color-ia-tinta);
+}
+.maxAbajo {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.assistant .maxAbajo select {
+  flex: 0 1 auto;
+  width: auto;
+  height: 28px;
+  margin: 0 0 0 -6px;
+  padding: 0 6px;
+  border: 1px solid var(--color-ia-filo);
+  border-radius: 99px;
+  font-size: 11.5px;
+  text-overflow: ellipsis;
+  background: var(--color-ia-vidrio);
+}
+.assistant .maxAbajo select:hover {
+  background: var(--color-ia-filo);
+}
+.maxAbajo option {
+  background: var(--color-paper);
+}
+/* El navegador que lo permite muestra la lista con el estilo de Max; los demás, la suya de siempre */
+@supports (appearance: base-select) {
+  .assistant .maxAbajo select {
+    gap: 5px;
+    align-items: center;
+    height: 30px;
+    padding: 0 11px;
+    outline-offset: 2px;
+  }
+  .maxAbajo select,
+  .maxAbajo select::picker(select) {
+    appearance: base-select;
+  }
+  .maxAbajo select::picker-icon {
+    content: '';
+    width: 6px;
+    height: 6px;
+    margin: 0 1px 3px 2px;
+    border: solid currentColor;
+    border-width: 0 1.5px 1.5px 0;
+    rotate: 45deg;
+    opacity: 0.7;
+  }
+  .maxAbajo select::picker(select) {
+    position-area: block-start span-inline-end;
+    min-width: 196px;
+    margin: 0 0 8px;
+    padding: 5px;
+    border: 1px solid var(--color-ia-filo);
+    border-radius: 16px;
+    color: var(--color-ia-claro);
+    background: var(--color-ia-noche);
+    box-shadow: 0 14px 34px var(--color-ia-fondo);
+  }
+  .maxAbajo option {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 36px;
+    padding: 0 11px;
+    border-radius: 11px;
+    font-size: 12.5px;
+    background: none;
+    cursor: pointer;
+  }
+  .maxAbajo option:is(:hover, :focus-visible) {
+    outline: 0;
+    background: var(--color-ia-filo);
+  }
+  .maxAbajo option:checked {
+    font-weight: 620;
+  }
+  .maxAbajo option::checkmark {
+    order: 1;
+    margin-left: 12px;
+    color: var(--color-ia-titulo-1);
+  }
+}
+.assistant .maxAbajo .reviewSource {
+  width: 28px;
+  min-width: 28px;
+  height: 28px;
+  padding: 0;
+  border-radius: 50%;
+  color: var(--color-ia-tinta);
+}
+.assistant .maxAbajo .reviewSource[aria-pressed='true'] {
+  color: var(--color-ia-titulo-1);
+  background: var(--color-ia-filo);
+}
+.assistant .maxAbajo button.primary {
+  align-self: auto;
+  width: 34px;
+  min-width: 34px;
+  height: 34px;
+  margin-left: auto;
+  padding: 0;
+  border-radius: 50%;
+  color: var(--color-ia-claro);
+  background: linear-gradient(130deg, var(--color-ai-strong), var(--color-ia-violeta));
+}
+.assistant .maxAbajo button.primary:hover:not(:disabled) {
+  background: linear-gradient(130deg, var(--color-ai), var(--color-ia-titulo-2));
+}
+.assistant .maxAbajo button.primary svg {
+  width: 18px;
+}
+.maxChat .aiCompose > small:empty {
+  display: none;
+}
+.maxChat .aiCompose > small {
+  margin-top: 6px;
+  color: var(--color-ia-tinta);
+}
+.assistant .maxChat .aiSource {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 34vh;
+  margin: 0 0 8px;
+  padding: 9px 12px;
+  overflow: auto;
+  border: 0;
+  border-radius: 15px;
+  background: color-mix(in srgb, var(--color-ia-fondo) 78%, transparent);
+  box-shadow: none;
+}
+.assistant .maxChat .aiSource > * {
+  flex: none;
+  margin: 0;
+}
+.assistant .maxChat .aiSource input {
+  height: 32px;
+  margin: 0;
+}
+.maxChat .aiSource label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  white-space: nowrap;
+}
+
+/* Hojas para leer */
+.maxLee {
+  flex: none;
+  padding: 16px;
+  border-radius: 18px;
+  color: var(--color-ink);
+  background: var(--color-paper);
+  animation: maxEmerge 0.55s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.maxLee h3 .maxCara {
+  flex: none;
+  width: 26px;
+  height: 26px;
+}
+.assistant .maxLee .inlineAction {
+  color: var(--color-ai-text);
+}
+.maxLee > :last-child {
+  margin-bottom: 0;
+}
+.maxChat .aiAnswer {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.maxChat .maxConfia {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  margin: 12px 0 0;
+  font-weight: 450;
+  cursor: pointer;
+}
+.assistant .maxConfia input {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--color-ai);
+}
+
+/* Preparando la respuesta: la hoja se va escribiendo bajo Max */
+.maxChat .aiBusy {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+}
+.maxChat .aiBusy p {
+  margin: 0;
+  color: var(--color-ia-tinta);
+}
+.assistant .maxChat .aiBusy button {
+  height: 32px;
+  border-color: var(--color-ia-filo);
+  border-radius: 99px;
+  color: inherit;
+  background: var(--color-ia-vidrio);
+}
+.maxEscribe {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  padding: 18px 16px;
+  border-radius: 18px;
+  background: var(--color-ia-vidrio);
+}
+.maxEscribe i {
+  height: 8px;
+  border-radius: 8px;
+  background: linear-gradient(90deg, var(--color-ia-luz-1), var(--color-ia-luz-2));
+  transform-origin: 0 50%;
+  animation: maxRenglon 2.6s cubic-bezier(0.3, 0, 0.2, 1) infinite both;
+}
+.maxEscribe i:nth-child(2) {
+  animation-delay: 0.16s;
+}
+.maxEscribe i:nth-child(3) {
+  animation-delay: 0.32s;
+}
+.maxEscribe i:nth-child(4) {
+  animation-delay: 0.48s;
+}
+.maxEscribe i:nth-child(5) {
+  animation-delay: 0.64s;
+}
+@keyframes maxRenglon {
+  0% {
+    transform: scaleX(0);
+    opacity: 0.9;
+  }
+  45%,
+  65% {
+    transform: scaleX(1);
+    opacity: 0.7;
+  }
+  100% {
+    transform: scaleX(1);
+    opacity: 0;
+  }
+}
+
+/* Pantallas bajas: primero lo que se usa */
+@media (max-height: 800px) {
+  .maxChat > p {
+    display: none;
+  }
+  .maxChat .maxPuede .maxGota {
+    height: 44px;
+  }
+  .assistant .maxChat .maxCrear {
+    height: 36px;
+  }
+  .assistant .maxChat .aiCompose textarea {
+    height: 22px;
+  }
+}
+/* En un celular bajo no cabe Max */
+@media (max-height: 620px), (max-height: 700px) and (max-width: 860px) {
+  .maxChat > .maxOrbita {
+    display: none;
+  }
+  .maxChat > h2 {
+    margin: 2px 0 10px;
+  }
+}

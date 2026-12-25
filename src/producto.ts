@@ -17,7 +17,7 @@ export const APP_URL = 'https://play.google.com/store/apps/details?id=com.willay
 export const GRATIS_AL_MES = 5
 export const MARCA_TEXTO = 'Willay · willayedu.com'
 
-const EN_ESTA_PC = /^(localhost|127\.0\.0\.1)$/.test(location.hostname)
+export const EN_ESTA_PC = /^(localhost|127\.0\.0\.1)$/.test(location.hostname)
 /**
  * Venta del plan Plus. Por ahora solo se ve al probar en esta PC: poner en true cuando haya WhatsApp, RUC y hosting.
  * Los programas de Windows y Android también abren en localhost: si se empaquetan antes de vender, poner en false.
@@ -34,9 +34,16 @@ export const IA_PRO = 400
 export const IA_AVANZADAS = 20
 export const IA_INSTITUCION = 100
 export const IA_URL: string =
-  import.meta.env.VITE_IA_URL || (WEB && EN_ESTA_PC ? 'http://127.0.0.1:5500/ia' : '')
-/** El asistente se muestra como «muy pronto» mientras no haya clave de IA. Poner en false para activarlo. */
-export const IA_PRONTO = true
+  import.meta.env.VITE_IA_URL || (!WEB ? '' : EN_ESTA_PC ? 'http://127.0.0.1:5500/ia' : '/api/ia')
+/** El asistente se muestra como «muy pronto» mientras no haya clave de IA. Se activa con VITE_IA=si (docs/ACTIVAR-IA.md). */
+export const IA_PRONTO: boolean = import.meta.env.VITE_IA !== 'si'
+/** Archivos que Max crea al mes (Word, PDF o Excel). El límite real está en servidor-ia/planes.mjs. */
+export const CREAR_GRATIS = 1
+export const CREAR_PLUS = 5
+/** Solo en esta PC, y mientras Max no esté activo: se puede probar «Crear con Max» con ejemplos ya escritos. */
+export const IA_PRUEBA = IA_PRONTO && EN_ESTA_PC && /^(5193|5300)$/.test(location.port)
+/** ¿Se puede crear con Max? Con la IA activa y su servidor, o en la prueba de esta PC. */
+export const CREAR = IA_PRUEBA || (!IA_PRONTO && !!IA_URL)
 /** En el navegador sin servidor de IA, el asistente se oculta (salvo que se anuncie como próximo). */
 export const SIN_IA = WEB && !IA_URL && !IA_PRONTO
 /** Aviso de privacidad. Con la IA encendida se envía texto a un servidor, así que la frase deja de ser tan rotunda. */

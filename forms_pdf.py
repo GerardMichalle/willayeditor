@@ -201,18 +201,18 @@ def _newlines(value):
 def _valid(info, value):
     name, kind = info["label"], info["kind"]
     if info["readOnly"]:
-        raise ValueError(f"El campo «{name}» es de solo lectura o no es compatible.")
+        raise ValueError(f"El campo “{name}” es de solo lectura o no es compatible.")
     if not isinstance(value, str) or "\x00" in value:
-        raise ValueError(f"Se esperaba texto en «{name}».")
+        raise ValueError(f"Se esperaba texto en “{name}”.")
     value = _newlines(value)
     if not info["multiline"] and "\n" in value:
-        raise ValueError(f"El campo «{name}» solo admite una línea.")
+        raise ValueError(f"El campo “{name}” solo admite una línea.")
     if info["maxLength"] and len(value) > info["maxLength"]:
-        raise ValueError(f"El campo «{name}» admite hasta {info['maxLength']} caracteres.")
+        raise ValueError(f"El campo “{name}” admite hasta {info['maxLength']} caracteres.")
     if kind == "checkbox" and value not in info["options"]:
-        raise ValueError(f"Estado de casilla no válido para «{name}».")
+        raise ValueError(f"Estado de casilla no válido para “{name}”.")
     if kind in ("list", "combo", "radio") and value and value not in info["options"] and not info["editable"]:
-        raise ValueError(f"Selecciona una opción válida para «{name}».")
+        raise ValueError(f"Selecciona una opción válida para “{name}”.")
     return value
 
 
@@ -256,7 +256,7 @@ def _update(pdf, entry, value):
     # El indicador final evita ejecutar eventos del documento. Generar /AP
     # con la etiqueta visible, conservando el código de exportación en /V.
     if not mu.pdf_set_field_value(pdf, owner, value, 1):
-        raise ValueError(f"No se pudo escribir el campo «{entry.info['label']}».")
+        raise ValueError(f"No se pudo escribir el campo “{entry.info['label']}”.")
     if kind in ("combo", "list"):
         mu.pdf_dict_dels(owner, "I")
         index = entry.info["options"].index(value) if value in entry.info["options"] and value else -1
@@ -273,7 +273,7 @@ def _update(pdf, entry, value):
     mu.pdf_dict_put_text_string(owner, fitz.PDF_NAME("V"), code)
     normal = mu.pdf_dict_getp(obj, "AP/N")
     if not mu.pdf_is_stream(normal):
-        raise ValueError(f"No se pudo crear la apariencia de «{entry.info['label']}».")
+        raise ValueError(f"No se pudo crear la apariencia de “{entry.info['label']}”.")
     if kind == "list" and value:
         _highlight(widget, normal)
 
@@ -336,7 +336,7 @@ def create(page, definitions: list[dict]) -> None:
             raise ValueError("Usa un nombre de campo de hasta 128 caracteres sin puntos ni saltos de línea.")
         name = normalize("NFC", name.strip())
         if name.casefold() in used:
-            raise ValueError(f"Ya existe un campo con el nombre «{name}».")
+            raise ValueError(f"Ya existe un campo con el nombre “{name}”.")
         used.add(name.casefold())
         x, y, w, h = (spec.get(k) for k in ("x", "y", "w", "h"))
         if not all(type(n) in (float, int) and isfinite(n) for n in (x, y, w, h)):

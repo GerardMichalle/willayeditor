@@ -72,6 +72,15 @@ export const fechaCorta = (dia: string) =>
     new Date(dia + 'T12:00'),
   )
 
+/** Código del plan guardado en este equipo: con él, el servidor de IA sabe cuántos usos corresponden. */
+export const codigoPlan = () => {
+  try {
+    return localStorage.getItem(GUARDADA) || undefined
+  } catch {
+    return undefined
+  }
+}
+
 /** ¿El plan está pagado hoy? */
 export const plusActivo = () => !!licencia && licencia.hasta >= hoy()
 

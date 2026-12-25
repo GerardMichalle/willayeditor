@@ -315,7 +315,7 @@ def _row_value(info, raw):
                 return option
         if info["editable"]:
             return text
-        raise ValueError(f"«{text}» no es una opción de «{info['label']}».")
+        raise ValueError(f"“{text}” no es una opción de “{info['label']}”.")
     if not info["multiline"]:
         text = " ".join(text.split())
     return text
