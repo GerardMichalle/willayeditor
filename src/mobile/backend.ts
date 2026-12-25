@@ -12,6 +12,7 @@ import { ai } from './ai'
 import { compress, LEVELS } from './compress'
 import { redact } from './redact'
 import { batch } from './batch'
+import { reunir } from '../recursos'
 
 declare global {
   interface Window {
@@ -220,6 +221,7 @@ function duplicate(doc: PDFDocument, src: number) {
   return index
 }
 async function exportPdf(session: Session, specs: any[]) {
+  reunir(specs)
   const doc = open(session.bytes, session.password)
   try {
     const used = new Set<number>()

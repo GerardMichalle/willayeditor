@@ -23,12 +23,13 @@ import {
   IconoMarca,
   IconoNumerar,
   IconoProteger,
+  IconoQr,
   IconoTexto,
   IconoUnir,
 } from './IconosHerramientas'
 import { contarExportacion, marcaPendiente } from './plan'
 import { IA_PRONTO, SIN_IA } from './producto'
-import { api, prepareDoc, save, spec, type Doc, type Sheet } from './model'
+import { api, enviar, prepareDoc, save, type Doc, type Sheet } from './model'
 
 const tools = [
   ['merge', 'Unir PDF', 'Añade otro documento al final', IconoUnir, 'Unido'],
@@ -42,6 +43,7 @@ const tools = [
   ['rotate', 'Girar páginas', 'Cambia la orientación del papel', IconoGirar, 'Girado'],
   ['number', 'Numerar páginas', 'Coloca un número consecutivo al pie', IconoNumerar, 'Numerado'],
   ['watermark', 'Marca de agua', 'Añade texto diagonal semitransparente', IconoMarca, 'Con marca'],
+  ['qr', 'Código QR', 'Convierte un enlace o texto en un código para escanear', IconoQr, 'QR'],
   [
     'protect',
     'Proteger PDF',
@@ -84,7 +86,7 @@ export type Action = (typeof tools)[number][0]
 // Grupos del menú de herramientas: título y acciones, en el orden en que se muestran.
 const groups: [string, Action[]][] = [
   ['Páginas', ['merge', 'extract', 'rotate', 'number']],
-  ['Documento', ['watermark', 'protect', 'redact', 'compress']],
+  ['Documento', ['watermark', 'qr', 'protect', 'redact', 'compress']],
   ['Lectura', ['compare', 'txt']],
   ['Automatizar', ['flow', 'batch']],
 ]
@@ -194,7 +196,7 @@ export function Toolbox({ doc, pages, current, close, discuss, go, action, commi
         throw Error('El número de inicio debe ser entero')
       const data = new FormData()
       data.set('key', doc.key)
-      data.set('pages', new Blob([JSON.stringify(pages.map((p) => spec(p)))]))
+      data.set('pages', new Blob([enviar(pages)]))
       const marca = apply && canApply ? '' : marcaPendiente()
       data.set(
         'options',

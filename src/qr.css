@@ -1,0 +1,54 @@
+/* Ventana del código QR */
+.qrPartes {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 172px;
+  gap: 18px;
+  align-items: end;
+}
+.toolBody .qrPartes textarea {
+  height: 172px;
+  padding: 10px 11px;
+  resize: none;
+  line-height: 1.45;
+}
+/* Siempre sobre blanco, también en modo oscuro: así saldrá en la hoja y así lo lee la cámara */
+.qrVista {
+  display: grid;
+  place-items: center;
+  width: 172px;
+  height: 172px;
+  padding: 6px;
+  border: 1px solid var(--color-line-2);
+  border-radius: 12px;
+  background: #fff;
+}
+.qrVista img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+.qrVista span {
+  max-width: 11ch;
+  font-size: 12.5px;
+  line-height: 1.4;
+  text-align: center;
+  color: #6b7078;
+}
+.toolbox .qrEfecto {
+  min-height: 1.5em;
+  margin: 12px 0 0;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 520px) {
+  .qrPartes {
+    grid-template-columns: 1fr;
+    justify-items: center;
+  }
+  .qrPartes label {
+    width: 100%;
+  }
+  .toolBody .qrPartes textarea {
+    height: 92px;
+  }
+}

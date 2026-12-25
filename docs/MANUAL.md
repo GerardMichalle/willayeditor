@@ -12,7 +12,8 @@ La barra de herramientas aparece bajo las opciones de edición. Pulsa **Herramie
 
 1. Abre un PDF y haz clic en una foto o un logotipo. Si queda detrás del texto, pulsa **Esc** y elige la imagen en **Propiedades**.
 2. Arrastra la imagen para moverla. Tira de una esquina para cambiar su tamaño proporcionalmente. Mantén pulsada **Mayús** para modificar el ancho y el alto por separado. En **Posición y tamaño** puedes introducir medidas en puntos.
-3. Para quitar la imagen, pulsa **Supr** o **Eliminar imagen**. **Ctrl+Z** deshace el cambio. **Restaurar imagen original** recupera la posición y el tamaño de una imagen seleccionada.
+3. Para poner otra en su lugar, elige **Cambiar por otra imagen** o pulsa la letra S. La nueva entra completa en el mismo espacio.
+4. Para quitar la imagen, pulsa **Supr** o **Eliminar imagen**. **Ctrl+Z** deshace el cambio. **Restaurar imagen original** recupera la posición y el tamaño de una imagen seleccionada.
 4. Pulsa **Exportar PDF** para guardar una copia o guarda un proyecto editable para seguir después.
 
 El editor distingue las apariciones de una imagen repetida. En una página escaneada como una sola foto se puede mover la foto entera. Las líneas vectoriales y las figuras que ya forman parte de una foto no son imágenes independientes. Si un PDF tiene capas o recortes complejos, revisa el resultado en la vista previa. Ajusta las imágenes antes de corregir texto por OCR. Cuando hay correcciones de OCR, deshazlas antes de desplazar la imagen que les sirve de fondo.
@@ -134,7 +135,12 @@ El botón **Firma** de la barra abre un cuadro con dos pestañas. En **Firma** d
 - **Evitar solapamientos.** Si un texto nuevo se cruza con otro, consulta el aviso de Propiedades. Cuando se encuentra un tamaño que cabe en el espacio disponible, pulsa **Ajustar texto** para aplicarlo. Si la reducción necesaria dejaría la letra por debajo de 7 pt, mueve el cuadro o acorta el contenido.
 - **Buscar.** Pulsa **Ctrl+F**. La búsqueda recorre el contenido editable de todas las páginas dentro de cada cuadro. Usa **Aa** para distinguir mayúsculas. Reemplaza una coincidencia o todas. Ctrl+Z revierte un reemplazo masivo en una sola acción.
 - **Organizar.** Arrastra miniaturas para cambiar el orden. El menú de tres puntos en la miniatura permite duplicar, mover y borrar páginas. Añadir página inserta una hoja vacía del mismo tamaño a continuación de la actual.
-- **Imágenes y resaltado.** Inserta PNG o JPEG de hasta 20 MB y 36 megapíxeles. Redimensiona las imágenes añadidas desde las esquinas. Pulsa **Resaltar** y arrastra sobre una zona para marcarla con color.
+- **Imágenes y resaltado.** Inserta PNG o JPEG de hasta 20 MB; las fotos muy grandes se reducen solas. Con la imagen elegida puedes girarla, recortarla, voltearla, hacerla transparente y ponerla detrás o delante del texto. Pulsa **Resaltar** y arrastra sobre una zona para marcarla con color.
+- **Quitar el fondo.** Con la foto de una firma, un sello o un logo sobre papel claro, elige **Quitar el fondo blanco** (letra B). Queda solo la tinta, aunque la foto tenga sombras. **Devolver el fondo** la deja como estaba. En una foto sin fondo claro, el editor avisa y no la cambia.
+- **En todas las páginas.** Elige un logo, una firma, una figura o un texto que hayas añadido y pulsa **Poner en todas las páginas** (letra A). Queda a la misma distancia del borde también en hojas de otro tamaño. Si luego cambias una copia, **Igualar en todas** deja las demás igual; **Dejar solo aquí** las quita. El PDF guarda la imagen una sola vez.
+- **Código QR.** En **Herramientas → Código QR** (letra Q) escribe un enlace o un texto y colócalo en la hoja. Haz doble clic en el código para cambiar lo que dice.
+- **Dibujar.** Pulsa **Dibujar** o la letra L y elige lápiz, flecha, línea, cuadro, círculo, check o equis. Con Mayús, las líneas salen rectas y los cuadros, parejos. Un cuadro lleno tapa a la vista, pero no borra lo que hay debajo: para ocultar datos usa **Censurar datos**.
+- **Elegir varios.** Arrastra un recuadro desde una zona vacía o usa Mayús y clic; en el celular, mantén el dedo sobre cada objeto. Luego puedes moverlos, alinearlos, duplicarlos o borrarlos juntos.
 
 ## Escaneos
 

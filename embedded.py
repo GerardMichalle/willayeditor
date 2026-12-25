@@ -37,7 +37,7 @@ def placements(page):
     return result
 
 
-def _private_resources(doc, target):
+def _private_resources(doc, target, group="XObject"):
     # Copies and different pages often point to the same resource dictionary.
     owner = target
     visited = set()
@@ -49,7 +49,7 @@ def _private_resources(doc, target):
         if parent[0] != "xref":
             raise ValueError("No se pudieron separar los recursos de esta imagen.")
         owner = int(parent[1].split()[0])
-    for path in ("Resources", "Resources/XObject"):
+    for path in ("Resources", "Resources/" + group):
         kind, value = doc.xref_get_key(owner, path)
         if kind == "xref":
             value = doc.xref_object(int(value.split()[0]), compressed=True)

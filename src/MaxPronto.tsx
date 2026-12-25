@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { crearAgua, type Agua } from './agua'
 import { MaxEnPC } from './Max'
 import { MaxDemo, muestras } from './MaxDemo'
+import { fichas, MaxFicha } from './MaxFichas'
 
 /** Lo que dura cada ejemplo (ms), igual que maxFalta en max.css. */
 const CADA = 6400
@@ -11,15 +12,33 @@ const MAX = { x: 41, y: 8, ancho: 158, alto: 118.5, orilla: 121 }
 /** Alto de su reflejo (px); termina antes del nombre. */
 const ONDULA = 44
 
-/** Deja una hoja en su sitio de la vuelta: la mitad de arriba va por detrás de Max, más pequeña y tenue. */
-function colocarHoja(hoja: SVGSVGElement, angulo: number, dx = 0, dy = 0, giro = 0) {
-  const cerca = (Math.sin(angulo) + 1) / 2
-  const x = 107 + 103 * Math.cos(angulo) + dx
-  const y = 93 + 38 * Math.sin(angulo) - 16 * Math.cos(angulo) + dy
-  hoja.style.transform = `translate(${x.toFixed(2)}px, ${y.toFixed(2)}px) rotate(${giro.toFixed(2)}deg) scale(${(0.66 + 0.36 * cerca).toFixed(3)})`
-  hoja.style.opacity = (0.4 + 0.6 * cerca).toFixed(2)
+/** Lo que tarda un documento en dar su voltereta (ms). */
+const VOLTERETA = 1500
+
+/** Centro de un documento en su vuelta, dentro de .maxOrbita (px). */
+const enVuelta = (angulo: number) =>
+  [
+    120 + 106 * Math.cos(angulo),
+    104 + 38 * Math.sin(angulo) - 16 * Math.cos(angulo),
+    (Math.sin(angulo) + 1) / 2,
+  ] as const
+
+/**
+ * Deja un documento en su sitio de la vuelta: la mitad de arriba va por detrás de Max, más pequeña y tenue.
+ * `atento` (0 a 1): cuánto se vuelve de frente y crece, porque el mouse está cerca.
+ */
+function colocarFicha(ficha: HTMLElement, angulo: number, dx = 0, dy = 0, giro = 0, atento = 0, vuelta = 0) {
+  const [x, y, cerca] = enVuelta(angulo)
+  const escala = (0.6 + 0.4 * cerca) * (1 + 0.2 * atento)
+  ficha.style.transform = `translate(${(x - 23 + dx).toFixed(2)}px, ${(y - 26 + dy).toFixed(2)}px) scale(${escala.toFixed(3)})`
+  ficha.style.opacity = (0.55 + 0.45 * Math.min(1, cerca * 1.7)).toFixed(2)
   const capa = cerca > 0.5 ? '2' : '0'
-  if (hoja.style.zIndex !== capa) hoja.style.zIndex = capa
+  if (ficha.style.zIndex !== capa) ficha.style.zIndex = capa
+  // Mira hacia afuera de la vuelta, como si colgara de ella
+  const lado = Math.cos(angulo) * 34 * (1 - atento) + giro * 1.6 + vuelta * 360
+  const cubo = ficha.firstElementChild as HTMLElement
+  ficha.classList.toggle('gira', vuelta > 0 && vuelta < 1)
+  cubo.style.transform = `perspective(230px) rotateX(${(-9 * (1 - atento)).toFixed(2)}deg) rotateY(${lado.toFixed(2)}deg) rotateZ(${(giro * (1 - atento * 0.7)).toFixed(2)}deg)`
 }
 
 /** Centro de un elemento medido desde el panel (px). */
@@ -34,7 +53,16 @@ function useAgua(visible: boolean) {
   const panel = useRef<HTMLDivElement>(null)
   const lienzo = useRef<HTMLCanvasElement>(null)
   const agua = useRef<Agua | null>(null)
-  const mira = useRef({ x: 0, y: 0, salto: 0, dentro: false })
+  const mira = useRef({
+    x: 0,
+    y: 0,
+    px: 0,
+    py: 0,
+    salto: 0,
+    dentro: false,
+    /** Dónde tocaron; `libre`: Max empezó a trabajar y gira el documento que vaya delante */
+    toque: undefined as { x: number; y: number; libre?: boolean } | undefined,
+  })
   const [conAgua, setConAgua] = useState(false)
 
   useEffect(() => {
@@ -43,16 +71,20 @@ function useAgua(visible: boolean) {
     const max = caja.querySelector<SVGSVGElement>('.maxPC')!
     const titulo = caja.querySelector('h2')!
     const estado = caja.querySelector<HTMLElement>('.maxPronto-estado')!
-    const hojas = [...caja.querySelectorAll<SVGSVGElement>('.maxHoja')].map((el, i) => ({
+    const hojas = [...caja.querySelectorAll<HTMLElement>('.maxFicha')].map((el, i) => ({
       el,
       angulo: 0.5 + (i * Math.PI * 2) / 3,
       x: 0,
       y: 0,
       vx: 0,
       vy: 0,
+      atento: 0,
+      vuelta: 0,
+      roce: 0,
     }))
     const papel = caja.querySelector<HTMLElement>('.maxPapel')!
-    for (const h of hojas) colocarHoja(h.el, h.angulo)
+    // Si no van a moverse, en un sitio donde Max no tape a ninguno
+    hojas.forEach((h, i) => colocarFicha(h.el, [0.35, 2.6, 4.1][i]))
     if (!visible || matchMedia(MENOS).matches) return
 
     if (!agua.current) {
@@ -62,9 +94,17 @@ function useAgua(visible: boolean) {
       const sitio = { ox: 0, oy: 0, px: 0, py: 0 }
       const cabeza = { x: 0, y: 0, alto: 0, ritmo: 0 }
       const papelGiro = { x: 0, y: 0 }
+      const luces = new Float32Array(12)
       agua.current = crearAgua(
         lienzo.current!,
-        { fondo: tono('fondo'), calida: tono('luz-1'), fria: tono('luz-2'), clara: tono('claro') },
+        {
+          fondo: tono('fondo'),
+          calida: tono('luz-1'),
+          fria: tono('luz-2'),
+          clara: tono('claro'),
+          ...Object.fromEntries(fichas.map((f, i) => [`tintes[${i}]`, f.color])),
+        },
+        luces,
         (c, ancho) => {
           // El reflejo de Max, boca abajo desde la orilla y cada vez más tenue
           sitio.ox = orbita.offsetLeft
@@ -131,19 +171,60 @@ function useAgua(visible: boolean) {
           papelGiro.x += (cabeza.x * 5 + Math.max(-1, Math.min(1, ix * 9)) * 7 - papelGiro.x) * suave
           papelGiro.y += (cabeza.y * -3 - Math.max(-1, Math.min(1, iy * 9)) * 7 - papelGiro.y) * suave
           papel.style.transform = `perspective(520px) rotateX(${papelGiro.y.toFixed(2)}deg) rotateY(${papelGiro.x.toFixed(2)}deg)`
-          for (const h of hojas) {
-            h.angulo += s * 0.3
-            const px = 120 + 103 * Math.cos(h.angulo) + h.x
-            const py = 109 + 38 * Math.sin(h.angulo) - 16 * Math.cos(h.angulo) + h.y
-            const [ex, ey] = a.empuje(ox + px, oy + py)
+          const { toque } = mira.current
+          let volando = false
+          hojas.forEach((h, i) => {
+            const [bx, by, cerca] = enVuelta(h.angulo)
+            const px = ox + bx + h.x
+            const py = oy + by + h.y
+            // Con el mouse encima se detiene a que la miren; la de atrás solo si Max no la tapa
+            const cara = mira.current.dentro && Math.hypot(mira.current.px - px, mira.current.py - py) < 34
+            h.atento += ((cara ? 1 : 0) - h.atento) * suave
+            h.angulo += s * 0.3 * (1 - 0.85 * h.atento)
+            const [ex, ey] = a.empuje(px, py)
             h.vx += (-h.x * 9 - h.vx * 2.6 - ex * 1500) * s
             h.vy += (-h.y * 9 - h.vy * 2.6 - ey * 1500) * s
             h.x = Math.max(-46, Math.min(46, h.x + h.vx * s))
             h.y = Math.max(-46, Math.min(46, h.y + h.vy * s))
-            colocarHoja(h.el, h.angulo, h.x, h.y, Math.sin(ms / 1100 + h.angulo) * 7 + h.vx * 0.28)
-          }
-          // Que no se quede con los ojos cerrados
-          return parpadeo >= 170
+            // Da una voltereta si la tocan, o la que va delante cuando Max empieza a trabajar
+            const elegida =
+              toque && (toque.libre ? cerca > 0.74 : Math.hypot(toque.x - px, toque.y - py) < 34)
+            if (elegida && !h.vuelta) {
+              h.vuelta = ms
+              h.vy -= 95
+              a.rozar(px, py + 14, toque.libre ? 1 : 0.5, 17)
+            }
+            const va = h.vuelta ? Math.min(1, (ms - h.vuelta) / VOLTERETA) : 1
+            if (va === 1) h.vuelta = 0
+            else volando = true
+            // Al pasar por delante va rozando el agua
+            if (cerca > 0.6 && ms > h.roce) {
+              h.roce = ms + 150
+              a.rozar(px, py + 24, 0.045, 11)
+            }
+            const chispa = va < 1 ? Math.sin(va * Math.PI) : 0
+            luces.set(
+              [
+                px,
+                py + 24,
+                (0.2 + 0.6 * cerca) * (1 + 0.5 * h.atento + 1.3 * chispa),
+                1500 * (1 + 1.6 * chispa),
+              ],
+              i * 4,
+            )
+            colocarFicha(
+              h.el,
+              h.angulo,
+              h.x,
+              h.y,
+              Math.sin(ms / 1100 + h.angulo) * 6 + h.vx * 0.2,
+              h.atento,
+              1 - (1 - va) ** 3,
+            )
+          })
+          mira.current.toque = undefined
+          // Que no se quede con los ojos cerrados ni un documento de canto
+          return parpadeo >= 170 && !volando
         },
         () => {
           max.removeAttribute('style')
@@ -184,12 +265,15 @@ function useAgua(visible: boolean) {
       const dy = y - cara.offsetTop - 52
       const lejos = Math.max(70, Math.hypot(dx, dy))
       mira.current.dentro = true
+      mira.current.px = x
+      mira.current.py = y
       mira.current.x = dx / lejos
       mira.current.y = dy / lejos
     },
     onPointerDown(e: React.PointerEvent) {
       const [x, y] = punto(e)
       agua.current?.gota(x, y)
+      mira.current.toque = { x, y }
       if ((e.target as Element).closest('.maxPC')) mira.current.salto = 1
     },
     onPointerLeave() {
@@ -201,7 +285,10 @@ function useAgua(visible: boolean) {
   /** Max pone manos a la obra: el agua se mueve bajo la hoja y, si nadie juega con él, la mira. */
   const trabajar = (si: boolean) => {
     const caja = panel.current!
-    if (si) agua.current?.gota(...centroDe(caja.querySelector('.maxPapel')!, caja), 2.4, 34)
+    if (si) {
+      agua.current?.gota(...centroDe(caja.querySelector('.maxPapel')!, caja), 2.4, 34)
+      mira.current.toque = { x: 0, y: 0, libre: true }
+    }
     if (!mira.current.dentro) mira.current.y = si ? 1 : 0
   }
   return { panel, lienzo, conAgua, alPanel, trabajar }
@@ -243,13 +330,8 @@ export function MaxPronto({ visible }: { visible: boolean }) {
       <span className="maxPronto-estado">Muy pronto</span>
       <div className="maxOrbita" aria-hidden="true">
         <MaxEnPC trabajando={teclea} />
-        {[0, 1, 2].map((h) => (
-          <svg key={h} className="maxHoja" viewBox="0 0 26 32">
-            <path className="papel" d="M4 1h13l8 8v19a3 3 0 0 1-3 3H4a3 3 0 0 1-3-3V4a3 3 0 0 1 3-3Z" />
-            <path className="doblez" d="M17 1v5a3 3 0 0 0 3 3h5" />
-            <path className="linea" d="M6 15h14M6 20h14" />
-            <path className="acento" d="M6 25h8" />
-          </svg>
+        {fichas.map((f) => (
+          <MaxFicha key={f.tipo} {...f} />
         ))}
       </div>
       <h2>Max AI</h2>

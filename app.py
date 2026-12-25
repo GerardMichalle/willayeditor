@@ -12,7 +12,9 @@ import sys
 import threading
 import time
 import webbrowser
+from contextlib import contextmanager
 from dataclasses import dataclass, field
+from functools import lru_cache
 
 import pymupdf as fitz
 from flask import Flask, Response, abort, jsonify, request, send_from_directory
@@ -217,6 +219,7 @@ def source_index(session, src):
 def ocr_images():
     """Insert pending images into a temporary PDF base, leaving text and form edits live."""
     req = request.json
+    shared_images(req["pages"])
     with LOCK:
         session = lookup(req["key"])
         sources = []
@@ -326,6 +329,92 @@ def draw_note(page, item):
           tuple(v * .86 for v in color))
 
 
+@contextmanager
+def upright(page):
+    """Permite escribir en la hoja sin su giro; entrega la matriz que lleva los puntos de pantalla al PDF."""
+    rotation, display = page.rotation, motor._rotation(page)
+    if rotation:
+        page.set_rotation(0)
+    try:
+        yield ~(page.transformation_matrix * display)
+    finally:
+        if rotation:
+            page.set_rotation(rotation)
+
+
+def blending(page, fill, stroke, behind):
+    """Transparencia y, detrás del texto, mezcla con la hoja: así se lee también sobre un escaneo o fondo blanco."""
+    if fill >= 1 and not behind:
+        return b""
+    state = page.parent.get_new_xref()
+    blend = "/BM/Multiply" if behind else ""
+    page.parent.update_object(state, f"<</Type/ExtGState/ca {fill:.3f}/CA {stroke:.3f}{blend}>>")
+    embedded._private_resources(page.parent, page.xref, "ExtGState")
+    page.parent.xref_set_key(page.xref, f"Resources/ExtGState/PliegoGs{state}", f"{state} 0 R")
+    return f"/PliegoGs{state} gs\n".encode()
+
+
+def draw_shapes(page, items):
+    """Figuras dibujadas: los trazos llegan calculados por el editor, en puntos de la hoja."""
+    code = []
+    with upright(page) as matrix:
+        for item in items:
+            for line in item["trazos"]:
+                if not re.fullmatch(r"#[0-9a-fA-F]{6}", line["color"]):
+                    abort(422, "Revisa el color del dibujo.")
+                color = " ".join(f"{v / 255:.4f}" for v in bytes.fromhex(line["color"][1:]))
+                width, fill = num(line["grosor"], 0, 1000), num(line.get("relleno") or 0, 0, 1)
+                code.append(f"q {color} RG {color} rg 1 J 1 j {width:.3f} w\n")
+                code.append(blending(page, fill or 1, 1, item.get("behind")).decode())
+                for name, *points in line["pasos"]:
+                    if len(points) != {"m": 2, "l": 2, "c": 6, "z": 0}.get(name):
+                        abort(422, "Revisa la forma del dibujo.")
+                    code.append("".join(f"{num(v, -100000, 100000):.3f} " for v in points)
+                                + ("h" if name == "z" else name) + "\n")
+                code.append(("B" if width else "f") if fill else "S")
+                code.append("\nQ\n")
+        layer = page.new_shape()
+        layer.totalcont = "\nq\n" + embedded._cm(matrix).decode() + "".join(code) + "Q\n"
+        layer.commit()
+
+
+@lru_cache(maxsize=2)
+def picture(data):
+    """Imagen ya comprobada; un logo repetido en todas las páginas se revisa una sola vez."""
+    raw = base64.b64decode(data.split(",", 1)[1], validate=True)
+    with Image.open(io.BytesIO(raw)) as im:
+        if im.format not in ("JPEG", "PNG") or im.width * im.height > 36_000_000:
+            abort(422, "Usa una imagen PNG o JPG de hasta 36 megapíxeles.")
+        im.verify()
+    return raw
+
+
+def draw_photo(page, raw, item):
+    """Imagen girada, recortada, volteada, transparente o detrás del texto."""
+    x, y, w, h = (float(item[k]) for k in ("x", "y", "w", "h"))
+    angle = num(item.get("angle") or 0, -3600, 3600)
+    opacity = num(item.get("opacity", 1), 0, 1)
+    crop = item.get("crop") or [0, 0, 1, 1]
+    if not isinstance(crop, list) or len(crop) != 4:
+        abort(422, "Revisa el recorte de la imagen.")
+    left, top = (num(v, 0, 1) for v in crop[:2])
+    width, height = (w / num(crop[2], .0001, 1), h / num(crop[3], .0001, 1))
+    flip_x, flip_y = bool(item.get("flipX")), bool(item.get("flipY"))
+    doc = page.parent
+    with upright(page) as matrix:
+        # Se inserta como siempre y se reescribe solo la instrucción que la coloca
+        page.insert_image(page.rect, stream=raw, keep_proportion=False)
+        content = page.get_contents()[-1]
+        name = re.search(rb"/(\S+) Do", doc.xref_stream(content)).group(1)
+        # El marco gira sobre su esquina, como en pantalla; dentro va la imagen entera y lo que sobra se recorta
+        frame = fitz.Matrix(angle) * fitz.Matrix(1, 0, 0, 1, x, y) * matrix
+        flip = fitz.Matrix(-1 if flip_x else 1, 0, 0, -1 if flip_y else 1, w if flip_x else 0, h if flip_y else 0)
+        whole = fitz.Matrix(width, 0, 0, -height, -left * width, (1 - top) * height)
+        look = blending(page, opacity, opacity, item.get("behind"))
+        doc.update_stream(content, b"\nq\n" + embedded._cm(frame) + look + f"0 0 {w:.5f} {h:.5f} re W n\n".encode()
+                          + embedded._cm(flip) + embedded._cm(whole) + b"/" + name + b" Do\nQ\n")
+
+
 def paint(page, session, spec, draw):
     embedded.edit(page, spec.get("imageEdits"))
     src = spec["src"]
@@ -350,27 +439,31 @@ def paint(page, session, spec, draw):
         forms_pdf.create(page, spec["newFields"])
     if not draw:
         return
-    blocks = []
+    blocks, shapes = [], []
     for item in spec["items"]:
         rect = place(page, item)
         kind = item.get("kind", "text")
+        # Cada objeto queda encima de los anteriores: primero sale lo que estaba pendiente
+        if kind in ("image", "mark", "note", "shape") and blocks:
+            motor.draw(page, blocks)
+            blocks = []
+        if kind != "shape" and shapes:
+            draw_shapes(page, shapes)
+            shapes = []
         if kind == "image":
-            raw = base64.b64decode(item["data"].split(",", 1)[1], validate=True)
-            with Image.open(io.BytesIO(raw)) as im:
-                if im.format not in ("JPEG", "PNG") or im.width * im.height > 36_000_000:
-                    abort(422, "Usa una imagen PNG o JPG de hasta 36 megapíxeles.")
-                im.verify()
-            page.insert_image(rect, stream=raw, rotate=page.rotation, keep_proportion=False)
+            raw = picture(item["data"])
+            if any(item.get(k) for k in ("angle", "flipX", "flipY", "crop", "behind")) or item.get("opacity", 1) < 1:
+                draw_photo(page, raw, item)
+            else:
+                page.insert_image(rect, stream=raw, rotate=page.rotation, keep_proportion=False)
         elif kind == "mark":
             color = bytes.fromhex(item["color"][1:])
             page.draw_rect(rect, color=None, fill=tuple(v / 255 for v in color),
                            fill_opacity=.38, width=0)
         elif kind == "note":
-            # El papel tapa lo que ya estaba escrito: primero sale el texto pendiente
-            if blocks:
-                motor.draw(page, blocks)
-                blocks = []
             draw_note(page, item)
+        elif kind == "shape":
+            shapes.append(item)
         else:
             if (item["font"] not in motor.FONT_FAMILIES or
                     not re.fullmatch(r"#[0-9a-fA-F]{6}", item["color"])):
@@ -382,6 +475,8 @@ def paint(page, session, spec, draw):
                 blocks.append(item)
     if blocks:
         motor.draw(page, blocks)
+    if shapes:
+        draw_shapes(page, shapes)
 
 
 def blank(doc, spec):
@@ -414,7 +509,24 @@ def export():
     return Response(data, mimetype="application/pdf")
 
 
+def shared_images(specs):
+    """El editor envía una sola vez la imagen que se repite en varias páginas (src/recursos.ts)."""
+    seen = []
+    for spec in specs:
+        for item in spec.get("items") or []:
+            data = item.get("data")
+            if not isinstance(data, str):
+                continue
+            if not data.startswith("#"):
+                seen.append(data)
+            elif data[1:].isdecimal() and int(data[1:]) < len(seen):
+                item["data"] = seen[int(data[1:])]
+            else:
+                abort(422, "Falta una imagen del documento.")
+
+
 def export_pdf(session, specs):
+    shared_images(specs)
     with LOCK:
         if not specs:
             abort(422, "Incluye al menos una página.")
@@ -466,7 +578,7 @@ def export_pdf(session, specs):
                     motor.draw(page, searchable, invisible=True)
             if not doc.is_form_pdf and any(p.get("ocr") or any(b.get("kind", "text") == "text" for b in p["items"]) for p in specs):
                 doc.subset_fonts()
-            data = doc.tobytes(garbage=4, deflate=True, encryption=fitz.PDF_ENCRYPT_KEEP)
+            data = doc.tobytes(garbage=pdf_tools.cleanup(doc), deflate=True, encryption=fitz.PDF_ENCRYPT_KEEP)
         return data
 
 

@@ -17,7 +17,7 @@ import {
 } from 'lucide-react'
 import { IconoFlujo } from './IconosHerramientas'
 import { contarExportacion, documentoActual, marcasPara } from './plan'
-import { api, prepareDoc, save, spec, type Doc, type Sheet } from './model'
+import { api, enviar, prepareDoc, save, spec, type Doc, type Sheet } from './model'
 import {
   guardarFlujos,
   iguales,
@@ -164,7 +164,7 @@ export function Flujos({ doc, pages, close }: Props) {
       } else if (extras.length) salida.nombre += ' - Unido'
       const data = new FormData()
       data.set('key', (abierto ?? doc).key)
-      data.set('pages', new Blob([JSON.stringify(hojas.map((p) => spec(p)))]))
+      data.set('pages', new Blob([enviar(hojas)]))
       data.set('options', JSON.stringify({ steps: paraMotor(pasos, clave), marca }))
       data.set('action', 'flow')
       data.set('current', '0')

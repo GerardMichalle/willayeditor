@@ -35,7 +35,16 @@ const casos = {
     'como edito un escaneo|editar un escaneo|documento escaneado|quiero editar un pdf escaneado|copiar el texto de una imagen',
   tablas: 'editar una tabla|cambiar una celda',
   creartabla: 'insertar tabla|quiero hacer una tabla',
-  formas: 'dibujar una flecha|poner un check',
+  formas: 'dibujar una flecha|quiero encerrar en un círculo|como dibujo a mano alzada',
+  marcas: 'poner un check|como marco con una x la casilla|marcar casillas',
+  elegirvarios: 'como selecciono varios objetos|mover todo junto|alinear varios',
+  emojis: 'poner un emoji|tienes stickers',
+  qr: 'crear un codigo qr|quiero poner un qr en mi pdf|como hago un qr|generar codigo qr de un link|cambiar lo que dice el qr',
+  entodas:
+    'poner el logo en todas las paginas|quiero mi firma en todas las hojas|como repito el logo en cada pagina|sello en todas las paginas|poner una imagen en todas las hojas',
+  cambiarimagen:
+    'cambiar una imagen por otra|quiero cambiar el logo del pdf|reemplazar la foto|cambiar el logo antiguo por el nuevo',
+  brillo: 'subir el brillo de una foto|cambiar el contraste',
   enlaceweb: 'agregar enlace|poner un link',
   ortografia: 'revisar la ortografía',
   formularios: 'rellenar un formulario|llenar una ficha',
@@ -121,8 +130,15 @@ Object.assign(casos, {
   drive: 'guardar en google drive|abrir desde drive',
   navegador: 'funciona en chrome|que navegador uso|funciona en windows 7',
   equipos: 'puedo usarlo en dos computadoras|cuantas personas pueden usarlo',
-  encabezado: 'poner encabezado|poner pie de pagina',
-  recortar: 'recortar foto|quitar el fondo de la imagen',
+  encabezado: 'poner encabezado|poner pie de pagina|encabezado en todas las paginas',
+  recortar: 'recortar foto|como recorto una imagen|quiero cortar la foto',
+  quitarfondo:
+    'quitar el fondo de la imagen|quitar el fondo blanco de mi firma|mi firma sale con un cuadro blanco|borrar el fondo del logo',
+  capas:
+    'poner la imagen detras del texto|la imagen tapa el texto|como pongo una foto de fondo|quiero la imagen atras del texto|poner el logo detras|traer adelante la imagen',
+  transparencia: 'hacer la imagen transparente|cambiar la opacidad|transparencia',
+  voltear: 'voltear la imagen|poner en espejo la foto',
+  guias: 'centrar la imagen|como alineo el logo|que es la linea roja',
   multimedia: 'agregar video|leer en voz alta|convertir a mp3',
   escanear:
     'tomar foto|escanear con mi celular|Hola quiero escanear un texto|willay tiene escaner?|tienen escáner|escnear|puedo escanear aqui|escanear mi dni|quiero digitalizar un documento|como escaneo una hoja|la app tiene escaner',

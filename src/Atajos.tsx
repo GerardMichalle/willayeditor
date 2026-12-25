@@ -2,18 +2,23 @@
 import type { Mode } from './model'
 
 /** Herramientas que se abren con una sola letra, cuando no se está escribiendo. */
-export const LETRAS: Record<string, Mode | 'image' | 'sign' | 'ocr' | 'structure' | 'tools' | undefined> = {
+export const LETRAS: Record<
+  string,
+  Mode | 'image' | 'sign' | 'ocr' | 'structure' | 'tools' | 'qr' | undefined
+> = {
   h: 'hand',
   v: 'edit',
   t: 'text',
   i: 'image',
   f: 'sign',
   r: 'mark',
+  l: 'draw',
   n: 'note',
   o: 'ocr',
   e: 'structure',
   m: 'tools',
   p: 'preview',
+  q: 'qr',
 }
 
 const GRUPOS: [string, [string, string[]][]][] = [
@@ -27,10 +32,13 @@ const GRUPOS: [string, [string, string[]][]][] = [
       ['Imagen', ['I']],
       ['Firma', ['F']],
       ['Resaltar', ['R']],
+      ['Dibujar', ['L']],
+      ['Cambiar de figura al dibujar', ['1–7']],
       ['Nota', ['N']],
       ['OCR', ['O']],
       ['Estructura', ['E']],
       ['Menú Herramientas', ['M']],
+      ['Código QR', ['Q']],
       ['Vista previa', ['P']],
     ],
   ],
@@ -74,6 +82,29 @@ const GRUPOS: [string, [string, string[]][]][] = [
       ['Mover poco a poco', ['Flechas']],
       ['Mover más rápido', ['Mayús+Flechas']],
       ['Negrita, cursiva, subrayado', ['Ctrl+B', 'I', 'U']],
+      ['Subir o bajar una capa', ['Ctrl+↑', 'Ctrl+↓']],
+      ['Poner o igualar en todas las páginas', ['A']],
+      ['Arrastrar sin alinear', ['Ctrl']],
+    ],
+  ],
+  [
+    'Elegir varios',
+    [
+      ['Sumar o quitar uno', ['Mayús+Clic']],
+      ['Rodear con un recuadro', ['Arrastrar']],
+      ['Todo lo que añadiste', ['Ctrl+A']],
+    ],
+  ],
+  [
+    'Con una imagen elegida',
+    [
+      ['Detrás o delante del texto', ['D']],
+      ['Recortar', ['C']],
+      ['Girar a un lado u otro', ['G', 'Mayús+G']],
+      ['Voltear', ['Mayús+H', 'Mayús+V']],
+      ['Quitar o devolver el fondo', ['B']],
+      ['Cambiar por otra', ['S']],
+      ['Deformar desde una esquina', ['Mayús']],
     ],
   ],
 ]

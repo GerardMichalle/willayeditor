@@ -5,7 +5,7 @@ const CELDA = 4
 /** Pasos de la simulación por segundo: fijan la velocidad de las ondas sea cual sea la pantalla. */
 const PASO = 1000 / 90
 /** Sin nadie moviendo el agua, se calma y deja de pintar pasado este tiempo. */
-const REPOSO = 24000
+const REPOSO = 120000
 
 const VERTICES = `#version 300 es
 in vec2 p; out vec2 uv;
@@ -16,6 +16,9 @@ precision highp float;
 uniform vec2 tam, centro, franja;
 uniform vec3 raton, fondo, calida, fria, clara;
 uniform float t, luz, nace;
+// Cada documento que gira tiñe el agua: dónde (px), con qué fuerza y hasta dónde llega
+uniform vec4 luces[3];
+uniform vec3 tintes[3];
 uniform sampler2D ondas, dibujo;
 in vec2 uv; out vec4 color;
 
@@ -52,6 +55,15 @@ void main() {
   brillo = min(brillo * brillo * 1.25, 1.3);
   vec3 tono = calida * a + fria * b + mix(calida, fria, clamp(px.x / tam.x * .6 + px.y / tam.y * .5, 0., 1.)) * m * .55;
   vec3 c = fondo + (tono * (.56 + .85 * brillo) + clara * brillo * (.015 + .16 * m)) * abre;
+  // Se ve a lo ancho y se parte con las ondas, como la luz de un cartel sobre un charco
+  vec3 tinte = vec3(0.); float cubre = 0.;
+  for (int i = 0; i < 3; i++) {
+    vec2 v = (q + dobla * 1.6 - luces[i].xy) * vec2(1., 1.5);
+    float f = luces[i].z * exp(-dot(v, v) / luces[i].w);
+    tinte += tintes[i] * f; cubre += f;
+  }
+  // Aparta el color de la escena para que el suyo salga limpio
+  c = c * (1. - .62 * min(cubre, 1.) * abre) + tinte * (.34 + 1.05 * brillo) * abre;
   // Caras de cada onda: una mira a la luz y la otra queda en sombra
   float cara = tanh(dot(g, vec2(-.55, -.83)) * 2.4);
   c += (tono * 1.1 + clara * .09) * (cara > 0. ? cara : cara * .5) * abre;
@@ -74,13 +86,15 @@ export type Agua = ReturnType<typeof crearAgua> & object
 
 /**
  * @param lienzo Donde se pinta; ocupa todo el panel
+ * @param luces Lo que tiñe el agua, de a cuatro números: x, y, fuerza y alcance. Se lee en cada cuadro
  * @param dibujar Pinta lo que va bajo el agua y devuelve entre qué alturas (px) está el reflejo, que siempre ondula
  * @param cadaCuadro Se llama tras mover el agua, para que lo que flota la siga. Devuelve si es buen momento para quedarse quieto
  * @param alRendirse El equipo no llega o perdió la tarjeta gráfica: el agua no vuelve a encenderse
  */
 export function crearAgua(
   lienzo: HTMLCanvasElement,
-  tonos: { fondo: string; calida: string; fria: string; clara: string },
+  tonos: { fondo: string; calida: string; fria: string; clara: string } & Record<`tintes[${number}]`, string>,
+  luces: Float32Array,
   dibujar: (c: CanvasRenderingContext2D, ancho: number, alto: number) => [number, number],
   cadaCuadro: (ms: number, dt: number) => boolean,
   alRendirse: () => void,
@@ -117,7 +131,7 @@ export function crearAgua(
   gl.enableVertexAttribArray(p)
   gl.vertexAttribPointer(p, 2, gl.FLOAT, false, 0, 0)
   const u = (nombre: string) => gl.getUniformLocation(programa, nombre)
-  const [uTam, uCentro, uFranja, uRaton, uT, uLuz, uNace] = [
+  const [uTam, uCentro, uFranja, uRaton, uT, uLuz, uNace, uLuces] = [
     'tam',
     'centro',
     'franja',
@@ -125,6 +139,7 @@ export function crearAgua(
     't',
     'luz',
     'nace',
+    'luces',
   ].map(u)
   const textura = (unidad: number) => {
     gl.activeTexture(gl.TEXTURE0 + unidad)
@@ -271,6 +286,7 @@ export function crearAgua(
     gl.uniform1f(uNace, Math.min(1, Math.max(0, (vida - 450) / 1300)) ** 0.7)
     gl.uniform2f(uCentro, ...centro)
     gl.uniform3f(uRaton, raton.x, raton.y, raton.fuerza)
+    gl.uniform4fv(uLuces, luces)
     gl.drawArrays(gl.TRIANGLES, 0, 3)
     if (cadaCuadro(ms, dt) && quieta > REPOSO) dormir()
   }
@@ -310,6 +326,8 @@ export function crearAgua(
       gota(x, y, fuerza, radio)
       despertar()
     },
+    /** Una caricia al agua que no la despierta: la que deja un documento al pasar. */
+    rozar: gota,
     /** El mouse deja estela: más marcada cuanto más rápido va. */
     mover(x: number, y: number) {
       const nuevo = !raton.meta

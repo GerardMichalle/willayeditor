@@ -73,6 +73,12 @@ export const IconoComparar = () => (
     <path className="rojo barra" d="M16.75 12.5h1.5" />
   </Icono>
 )
+export const IconoQr = () => (
+  <Icono>
+    <path d="M5 4h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM15 4h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM5 14h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1z" />
+    <path className="rojo" d="M14 14.25h2.5v2.5M20 14v2.75M14 20v-1M17 20h3v-.75" />
+  </Icono>
+)
 export const IconoTexto = () => (
   <Icono>
     <Hoja />

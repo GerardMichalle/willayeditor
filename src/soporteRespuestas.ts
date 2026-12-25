@@ -9,6 +9,8 @@ export type Accion =
   | 'texto'
   | 'imagen'
   | 'resaltar'
+  | 'dibujar'
+  | 'qr'
   | 'nota'
   | 'mano'
   | 'buscar'
@@ -77,7 +79,7 @@ export const temas: Tema[] = [
     claves:
       'firma grande, firma pequena, firma chica, tamano firma, agrandar firma, achicar firma, imagen grande, imagen pequena, tamano imagen*, texto se mueve, mover, mover texto*, mover imagen*, mover firma*, arrastrar, cambiar lugar, cambiar tamano, reubicar, posicion, agrandar, achicar, redimensionar, rotar texto*, rotar imagen*, girar imagen*, girar texto*, duplicar, duplicar texto*, copiar pegar',
     respuesta:
-      'Tócalo una vez para seleccionarlo y arrástralo a su lugar. Con las esquinas cambias el tamaño y en propiedades puedes girarlo o duplicarlo',
+      'Tócalo una vez para seleccionarlo y arrástralo a su lugar. Con las esquinas cambias el tamaño. Una imagen se gira con el círculo que tiene arriba, y un texto desde propiedades',
   },
   {
     id: 'borrar',
@@ -92,9 +94,9 @@ export const temas: Tema[] = [
     id: 'imagen',
     titulo: 'Insertar una imagen',
     claves:
-      'poner logo primera pagina, imagen*, foto*, logo*, insertar, insertar imagen*, poner imagen*, agregar imagen*, anadir imagen*, subir imagen*, poner foto*, agregar foto*, insertar foto*, poner logo*, agregar logo*, logo empresa*, logo colegio*, logo institucion*, foto carnet, cambiar imagen*',
+      'poner logo primera pagina, imagen*, foto*, logo*, insertar, insertar imagen*, poner imagen*, agregar imagen*, anadir imagen*, subir imagen*, poner foto*, agregar foto*, insertar foto*, poner logo*, agregar logo*, logo empresa*, logo colegio*, logo institucion*, foto carnet',
     respuesta:
-      'Elige la imagen desde tu equipo, de hasta 20 MB. Después puedes moverla, girarla o cambiarle el tamaño',
+      'Elige la imagen desde tu equipo, de hasta 20 MB. Después tócala y podrás moverla, girarla, recortarla, voltearla, hacerla transparente o ponerla detrás del texto',
     accion: ['imagen', 'Insertar imagen'],
   },
   {
@@ -160,12 +162,64 @@ export const temas: Tema[] = [
   },
   {
     id: 'formas',
-    titulo: 'Dibujar líneas o formas',
+    titulo: 'Dibujar flechas y figuras',
     claves:
-      'dibujar, dibujo, linea*, flecha*, circulo*, rectangulo*, cuadrado*, forma* geometrica*, figura*, lapiz, trazar, check, aspa, marcar casilla*, emoji*, simbolo*, codigo qr, qr',
+      'dibujar, dibujo, dibujar linea*, linea*, flecha*, poner flecha*, circulo*, encerrar, encerrar circulo*, rectangulo*, cuadrado*, poner cuadro*, recuadro*, forma* geometrica*, figura*, lapiz, lapicero, mano alzada, trazar, garabat*, rayar',
     respuesta:
-      'Todavía no hay dibujo libre ni formas. Puedes resaltar, poner una nota, escribir una X con «Añadir texto» o insertar tu dibujo como imagen',
-    accion: ['resaltar', 'Resaltar ahora'],
+      'Pulsa «Dibujar» o la letra L y elige lápiz, flecha, línea, cuadro o círculo. Arrastra sobre la hoja y, si mantienes Mayús, sale recta o pareja. Al tocar un dibujo cambias su color, grosor o relleno',
+    accion: ['dibujar', 'Dibujar ahora'],
+    sugerido: true,
+  },
+  {
+    id: 'marcas',
+    titulo: 'Marcar casillas con check o X',
+    claves:
+      'check, poner check, visto, palomita, aspa, equis, poner equis, poner x, marcar x, marcar casilla*, marcar con x, marcar opcion*, marcar respuesta*, marcar cuadrito*',
+    respuesta:
+      'Pulsa «Dibujar», elige Check o Equis y toca cada casilla: puedes marcar muchas seguidas. Si cambias el tamaño de una, las siguientes salen igual. Con Esc terminas',
+    accion: ['dibujar', 'Marcar casillas'],
+  },
+  {
+    id: 'elegirvarios',
+    titulo: 'Elegir varios objetos',
+    claves:
+      'elegir varios, seleccionar varios, seleccionar varias, seleccion multiple, mover varios, mover todo junto, mover juntos, borrar varios objeto*, borrar varias cosas, agrupar, seleccionar todo, varios objeto*, alinear objeto*, alinear varios, distribuir, ctrl a',
+    respuesta:
+      'Arrastra un recuadro desde una zona vacía de la hoja, o suma objetos con Mayús y clic. En el celular, mantén el dedo sobre cada uno. Luego los mueves, alineas, duplicas o borras juntos',
+  },
+  {
+    id: 'emojis',
+    titulo: 'Emojis y stickers',
+    claves: 'emoji*, simbolo*, sticker*, codigo barra*',
+    respuesta:
+      'Todavía no se pueden escribir emojis ni crear códigos de barras aquí. Si ya los tienes como imagen, insértalos y colócalos donde quieras',
+    accion: ['imagen', 'Insertar imagen'],
+  },
+  {
+    id: 'qr',
+    titulo: 'Crear un código QR',
+    claves:
+      'codigo qr, qr, crear qr, crear codigo qr, poner qr, poner codigo qr, hacer qr, hacer codigo qr, generar qr, generar codigo qr, agregar qr, agregar codigo qr, insertar qr, insertar codigo qr, qr enlace*, qr link*, qr pagina web, qr documento*, enlace qr, link qr, cambiar qr, cambiar codigo qr, editar qr, qr dice',
+    respuesta:
+      'Abre «Código QR», escribe un enlace o un texto y colócalo en la hoja, listo para escanear. Si luego cambia el enlace, haz doble clic en el código y corrígelo',
+    accion: ['qr', 'Crear un código QR'],
+  },
+  {
+    id: 'entodas',
+    titulo: 'Poner un logo en todas las páginas',
+    claves:
+      'logo todas pagina*, logo todas hoja*, imagen todas pagina*, imagen todas hoja*, foto todas pagina*, firma todas pagina*, firma todas hoja*, sello todas pagina*, sello todas hoja*, poner todas pagina*, poner todas hoja*, repetir imagen*, repetir logo*, repetir firma*, repetir pagina*, mismo logo*, misma imagen*, logo cada pagina*, logo cada hoja*, firma cada pagina*, firma cada hoja*, igualar*, logo documento completo, logo todo documento',
+    respuesta:
+      'Ponlo en una página, tócalo y elige «Poner en todas las páginas». Sirve para logos, firmas, sellos y textos. Si después lo mueves, «Igualar en todas» deja las demás igual que esa',
+    accion: ['imagen', 'Insertar imagen'],
+  },
+  {
+    id: 'cambiarimagen',
+    titulo: 'Cambiar una imagen por otra',
+    claves:
+      'cambiar imagen*, cambiar foto*, cambiar logo*, reemplazar imagen*, reemplazar foto*, reemplazar logo*, sustituir imagen*, sustituir foto*, sustituir logo*, cambiar logo pdf, otra imagen, otra foto, otro logo, actualizar logo*, actualizar foto*, logo antiguo, logo viejo, logo nuevo',
+    respuesta:
+      'Toca la imagen y elige «Cambiar por otra imagen». La nueva entra en el mismo lugar y sin deformarse. Funciona también con las que ya traía el PDF',
   },
   {
     id: 'encabezado',
@@ -173,17 +227,69 @@ export const temas: Tema[] = [
     claves:
       'encabezado*, pie pagina*, poner encabezado*, poner pie pagina*, membrete*, cabecera*, texto en todas pagina*',
     respuesta:
-      'Todavía no hay encabezados automáticos. Escríbelo con «Añadir texto» en cada página. Si es el número de página, lo pongo yo en todas a la vez',
-    accion: ['numerar', 'Numerar páginas'],
+      'Escríbelo arriba o al pie con «Añadir texto», tócalo y elige «Poner en todas las páginas». Para el número de cada página hay una herramienta aparte: «Numerar páginas»',
+    accion: ['texto', 'Añadir texto'],
   },
   {
     id: 'recortar',
     titulo: 'Recortar una imagen',
     claves:
-      'recortar, recortar imagen*, recortar foto*, cortar imagen*, cortar foto*, quitar fondo, quitar fondo imagen*, quitar fondo foto*, fondo transparente, editar imagen*, editar foto*, brillo, contraste',
+      'recortar, recort* imagen*, recort* foto*, recort* logo*, recortar imagen*, recortar foto*, recortar logo*, recortar firma*, cortar imagen*, cortar foto*, editar imagen*, editar foto*',
     respuesta:
-      'Aquí todavía no se recorta ni se quita el fondo. Prepara la imagen en la galería de tu equipo o celular y después insértala',
+      'Haz doble clic en la imagen que pusiste, o tócala y elige «Recortar». Arrastra los bordes y pulsa «Listo». Lo que quitas no se pierde: con «Ver completa» vuelve',
     accion: ['imagen', 'Insertar imagen'],
+  },
+  {
+    id: 'quitarfondo',
+    titulo: 'Quitar el fondo de una imagen',
+    claves:
+      'quitar fondo, quitar fondo imagen*, quitar fondo foto*, quitar fondo firma*, quitar fondo blanco, fondo transparente, sin fondo, fondo blanco, fondo blanco firma*, fondo blanco imagen*, fondo blanco logo*, fondo blanco sello*, quitar fondo logo*, quitar fondo sello*, borrar fondo*, eliminar fondo*, sacar fondo*, quitar blanco, cuadro blanco, recuadro blanco, devolver fondo',
+    respuesta:
+      'Pon la foto de tu firma, sello o logo, tócala y elige «Quitar el fondo blanco». Queda solo la tinta, aunque la foto tenga sombras. Si no te convence, «Devolver el fondo» la deja como estaba',
+    accion: ['imagen', 'Insertar imagen'],
+  },
+  {
+    id: 'brillo',
+    titulo: 'Brillo y contraste de una imagen',
+    claves:
+      'brillo, contraste, brillo imagen*, brillo foto*, oscurecer imagen*, oscurecer foto*, filtro*, mejorar foto*, mejorar imagen*',
+    respuesta:
+      'Todavía no se puede cambiar el brillo aquí. Ajústalo antes en la galería de tu equipo o celular y luego inserta la imagen. Lo que sí puedes es hacerla más transparente',
+    accion: ['imagen', 'Insertar imagen'],
+  },
+  {
+    id: 'capas',
+    titulo: 'Poner una imagen detrás del texto',
+    claves:
+      'detras texto*, imagen detras*, foto detras*, logo detras*, firma detras*, atras texto*, imagen atras*, debajo texto*, imagen debajo*, delante texto*, adelante texto*, imagen delante*, imagen adelante*, imagen encima*, foto encima*, imagen fondo*, foto fondo*, imagen como fondo, poner fondo*, fondo hoja, traer adelante, enviar atras, imagen tapa*, foto tapa*, logo tapa*, tapa texto*, capa*',
+    respuesta:
+      'Toca la imagen y elige «Detrás del texto». Lo escrito se lee encima, también en un documento escaneado. Si dos imágenes se cruzan, ahí mismo aparecen «Subir» y «Bajar»',
+    accion: ['imagen', 'Insertar imagen'],
+  },
+  {
+    id: 'transparencia',
+    titulo: 'Hacer transparente una imagen',
+    claves:
+      'transparen*, imagen transparente*, foto transparente*, logo transparente*, transparencia imagen*, opacidad, translucid*, aclarar imagen*, aclarar foto*, imagen mas clara',
+    respuesta: 'Toca la imagen que pusiste y mueve la barra «Transparencia» hasta que quede a tu gusto',
+    accion: ['imagen', 'Insertar imagen'],
+  },
+  {
+    id: 'voltear',
+    titulo: 'Voltear una imagen',
+    claves:
+      'voltear imagen*, voltear foto*, voltear logo*, reflejar*, espejo, efecto espejo, espejo imagen*, espejo foto*, espejo logo*, invertir imagen*, invertir foto*, imagen reves, foto reves',
+    respuesta:
+      'Toca la imagen que pusiste y elige «Voltear». En el computador también puedes voltearla de arriba abajo',
+    accion: ['imagen', 'Insertar imagen'],
+  },
+  {
+    id: 'guias',
+    titulo: 'Centrar o alinear una imagen',
+    claves:
+      'centrar imagen*, centrar foto*, centrar logo*, centrar firma*, aline* imagen*, aline* foto*, aline* logo*, aline* firma*, linea* guia*, linea* roja*, se pega sola, se mueve sola',
+    respuesta:
+      'Arrástrala y aparecerá una línea roja cuando quede centrada o alineada con otra cosa. Si no quieres que se pegue, mantén la tecla Ctrl mientras la mueves',
   },
   {
     id: 'multimedia',
@@ -297,7 +403,7 @@ export const temas: Tema[] = [
     titulo: 'Usar una foto de mi firma',
     claves: 'foto firma, imagen firma, firma escaneada, subir firma, escanear firma, firma en papel',
     respuesta:
-      'Puedes insertarla como imagen y ponerla en su lugar. Se ve mejor si la foto tiene fondo blanco o transparente',
+      'Insértala como imagen, tócala y elige «Quitar el fondo blanco». Queda solo la tinta, como si hubieras firmado en la hoja',
     accion: ['imagen', 'Insertar imagen'],
   },
   {
@@ -621,7 +727,7 @@ export const temas: Tema[] = [
     titulo: 'Atajos de teclado',
     claves: 'atajo*, teclado, tecla*, combinacion tecla*, ctrl, comandos',
     respuesta:
-      'Con una sola tecla: H mano, V editar, T texto, I imagen, F firma, R resaltar, N nota y M herramientas. Con Espacio te mueves por la hoja. También puedes copiar y pegar objetos, textos o capturas con Ctrl+C y Ctrl+V. Con la tecla ? ves la lista completa',
+      'Con una sola tecla: H mano, V editar, T texto, I imagen, F firma, R resaltar, L dibujar, N nota y M herramientas. Con Espacio te mueves por la hoja. También puedes copiar y pegar objetos, textos o capturas con Ctrl+C y Ctrl+V. Con la tecla ? ves la lista completa',
     accion: ['atajos', 'Ver ayuda y atajos'],
   },
   {

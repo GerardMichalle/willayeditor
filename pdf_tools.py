@@ -76,8 +76,14 @@ def _open(data, password="", *, additional=False, compare=False):
         yield doc, encrypted
 
 
+def cleanup(doc):
+    """Nivel de limpieza al guardar. El 4 compara todas las piezas entre sí: en un documento largo tarda seis veces
+    más y casi no ahorra espacio."""
+    return 4 if len(doc) <= 40 else 3
+
+
 def _save(doc, password, encrypted, *, new_password=None, compress=False):
-    params = dict(garbage=4, deflate=True, encryption=fitz.PDF_ENCRYPT_KEEP)
+    params = dict(garbage=4 if compress else cleanup(doc), deflate=True, encryption=fitz.PDF_ENCRYPT_KEEP)
     if compress:
         params.update(deflate_images=True, deflate_fonts=True, use_objstms=1)
     if new_password is not None:

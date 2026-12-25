@@ -1,11 +1,12 @@
 import * as pdf from 'mupdf'
+import type { Trazo } from '../figuras'
 import type { Block } from '../model'
 import { inspect, fonts, type Source } from './engineText'
 import { carlito } from './carlito'
 export { inspect, fonts }
 
 type Resources = Record<string, Record<string, pdf.PDFObject>>
-type Edit = Omit<Partial<Block>, 'kind'> & { kind?: Block['kind'] | 'note'; opacity?: number }
+type Edit = Omit<Partial<Block>, 'kind'> & { kind?: Block['kind'] | 'note'; opacity?: number; trazos?: Trazo[] }
 type ImageEdit = { id: string; box: number[] | null }
 type Spec = { hidden?: string[]; items?: Edit[]; imageEdits?: ImageEdit[]; ocr?: string }
 
@@ -82,6 +83,26 @@ function fontName(item: Edit) {
   )
 }
 
+// Un logo repetido en todas las páginas se lee y se guarda una sola vez en el PDF.
+const added = new WeakMap<pdf.PDFDocument, Map<string, pdf.PDFObject>>()
+function addPicture(doc: pdf.PDFDocument, url = '') {
+  let known = added.get(doc)
+  if (!known) added.set(doc, (known = new Map()))
+  let object = known.get(url)
+  if (object) return object
+  if (!/^data:image\/(png|jpeg);base64,/.test(url)) throw Error('Usa una imagen PNG o JPG')
+  const data = atob(url.slice(url.indexOf(',') + 1))
+  const image = new pdf.Image(Uint8Array.from(data, (c) => c.charCodeAt(0)))
+  try {
+    if (image.getWidth() * image.getHeight() > 36000000) throw Error('La imagen supera los 36 megapíxeles')
+    object = doc.addImage(image)
+  } finally {
+    image.destroy()
+  }
+  known.set(url, object)
+  return object
+}
+
 function createLayer(page: pdf.PDFPage) {
   const resources: Resources = {},
     commands: string[] = []
@@ -106,10 +127,15 @@ function createLayer(page: pdf.PDFPage) {
     }
     return face
   }
-  function alpha(opacity: number) {
-    if (opacity >= 1) return ''
-    const value = Math.max(0, opacity)
-    const state = doc.addObject({ Type: 'ExtGState', ca: value, CA: value })
+  function alpha(opacity: number, multiply = false, border = opacity) {
+    if (opacity >= 1 && !multiply) return ''
+    const value = Math.min(1, Math.max(0, opacity))
+    const state = doc.addObject({
+      Type: 'ExtGState',
+      ca: value,
+      CA: border,
+      ...(multiply ? { BM: 'Multiply' } : {}),
+    })
     return '/' + register('ExtGState', state) + ' gs'
   }
   function paintText(item: Edit, invisible = false) {
@@ -184,8 +210,8 @@ function createLayer(page: pdf.PDFPage) {
     }
     commands.push('Q')
   }
-  function placeImage(image: pdf.Image, matrix: pdf.Matrix, clip?: pdf.Rect) {
-    const key = register('XObject', doc.addImage(image))
+  function placeImage(image: pdf.PDFObject, matrix: pdf.Matrix, clip?: pdf.Rect) {
+    const key = register('XObject', image)
     commands.push('q')
     if (clip) commands.push(values(clip) + ' re W n')
     commands.push(values(matrix) + ' cm', '/' + key + ' Do', 'Q')
@@ -222,18 +248,41 @@ function createLayer(page: pdf.PDFPage) {
         values([right - fold, bottom]) + ' l h f',
         'Q',
       )
-    } else if (edit.kind === 'image') {
-      if (!edit.data || !/^data:image\/(png|jpeg);base64,/.test(edit.data))
-        throw Error('Usa una imagen PNG o JPG')
-      const data = atob(edit.data.slice(edit.data.indexOf(',') + 1))
-      const image = new pdf.Image(Uint8Array.from(data, (c) => c.charCodeAt(0)))
-      try {
-        if (image.getWidth() * image.getHeight() > 36000000)
-          throw Error('La imagen supera los 36 megapíxeles')
-        placeImage(image, [w, 0, 0, -h, x, y + h])
-      } finally {
-        image.destroy()
+    } else if (edit.kind === 'shape') {
+      // Los trazos ya llegan calculados, en puntos de la hoja
+      for (const { pasos, color: tono, grosor, relleno } of edit.trazos ?? []) {
+        commands.push(
+          'q',
+          alpha(relleno || 1, edit.behind, 1),
+          color(tono) + ' RG',
+          color(tono) + ' rg',
+          '1 J 1 j',
+          number(grosor) + ' w',
+          ...pasos.map(([tipo, ...n]) => (tipo === 'z' ? 'h' : values(n as number[]) + ' ' + tipo)),
+          relleno ? (grosor ? 'B' : 'f') : 'S',
+          'Q',
+        )
       }
+    } else if (edit.kind === 'image') {
+      const image = addPicture(doc, edit.data)
+      const { angle = 0, opacity = 1, flipX, flipY, crop, behind } = edit
+      if (!angle && opacity >= 1 && !flipX && !flipY && !crop && !behind) {
+        placeImage(image, [w, 0, 0, -h, x, y + h])
+        return
+      }
+      // El marco gira sobre su esquina, como en pantalla; dentro va la imagen entera y lo que sobra se recorta
+      const frame = pdf.Matrix.rotate(angle),
+        [left, top, width, height] = crop ?? [0, 0, 1, 1],
+        fullWidth = w / width,
+        fullHeight = h / height
+      frame[4] = x
+      frame[5] = y
+      // Detrás del texto: se multiplica con la hoja, así también se lee sobre un escaneo o un fondo blanco
+      commands.push('q', values(frame) + ' cm', alpha(opacity, behind), values([0, 0, w, h]) + ' re W n')
+      if (flipX || flipY)
+        commands.push(values([flipX ? -1 : 1, 0, 0, flipY ? -1 : 1, flipX ? w : 0, flipY ? h : 0]) + ' cm')
+      placeImage(image, [fullWidth, 0, 0, -fullHeight, -left * fullWidth, (1 - top) * fullHeight])
+      commands.push('Q')
     } else paintText(edit)
   }
   return {
@@ -291,7 +340,7 @@ function transformImages(page: pdf.PDFPage, edits: ImageEdit[], layer: Layer) {
               y - (top * h) / height,
             ]
             const matrix = pdf.Matrix.concat(pdf.Matrix.concat([1, 0, 0, -1, 0, 1], transform), delta)
-            layer.placeImage(image, matrix, [x, y, w, h])
+            layer.placeImage(page._doc.addImage(image), matrix, [x, y, w, h])
           } finally {
             image.destroy()
           }

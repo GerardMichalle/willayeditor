@@ -246,9 +246,9 @@ nav {
   }
 }
 
-/* Once herramientas: antes de cortar el zoom, la barra se ajusta y luego guarda los nombres más obvios.
+/* Doce herramientas: antes de cortar el zoom, la barra se ajusta y luego guarda los nombres más obvios.
    El nombre completo sigue saliendo al pasar el mouse. */
-@media (max-width: 1460px) {
+@media (max-width: 1560px) {
   nav {
     padding-inline: 14px;
   }
@@ -256,14 +256,52 @@ nav {
     padding-inline: 8px;
   }
 }
-@media (max-width: 1350px) {
-  nav .isla:first-child > button:is(:nth-child(1), :nth-child(4), :nth-child(5)) span {
+@media (max-width: 1480px) {
+  nav .isla:first-child > button:is(:nth-child(1), :nth-child(4), :nth-child(5), :nth-child(8)) span {
     display: none;
   }
 }
-@media (max-width: 1240px) {
+@media (max-width: 1285px) {
   nav .isla > button:not(:nth-child(2)) span,
   nav .isla:last-child > button span {
+    display: none;
+  }
+}
+/* Con un panel cerrado la barra lleva además su botón para volver a abrirlo: se compacta un poco antes */
+@media (min-width: 861px) and (max-width: 1635px) {
+  nav:has(button[title^='Mostrar ']) {
+    padding-inline: 14px;
+  }
+  nav:has(button[title^='Mostrar ']) .tools .isla button {
+    padding-inline: 8px;
+  }
+}
+@media (min-width: 861px) and (max-width: 1555px) {
+  nav:has(button[title^='Mostrar '])
+    .isla:first-child
+    > button:is(:nth-child(1), :nth-child(4), :nth-child(5), :nth-child(8))
+    span {
+    display: none;
+  }
+}
+@media (min-width: 861px) and (max-width: 1360px) {
+  nav:has(button[title^='Mostrar ']) .isla > button:not(:nth-child(2)) span,
+  nav:has(button[title^='Mostrar ']) .isla:last-child > button span {
+    display: none;
+  }
+}
+@media (min-width: 861px) and (max-width: 1010px) {
+  nav {
+    padding-inline: 8px;
+  }
+  nav .tools .isla button {
+    padding-inline: 5px;
+  }
+}
+/* «Ajustar página» también está en el menú del zoom */
+@media (min-width: 861px) and (max-width: 940px) {
+  nav:has(button[title^='Mostrar ']) .zoom > :is(.separator, button[title='Ajustar página']),
+  nav:has(button[title^='Mostrar ']) .isla > button:nth-child(2) span {
     display: none;
   }
 }
@@ -348,7 +386,7 @@ nav {
     justify-content: center;
   }
 }
-/* Celulares angostos: botones un poco menos anchos para que las once herramientas entren sin desplazarse. */
+/* Celulares angostos: botones un poco menos anchos para que las doce herramientas entren sin desplazarse. */
 @media (max-width: 430px) {
   nav {
     padding-inline: 8px;
@@ -358,7 +396,7 @@ nav {
   }
   nav .tools .isla button {
     min-width: 0;
-    width: clamp(27px, calc((100vw - 44px) / 11), 34px);
+    width: clamp(25px, calc((100vw - 46px) / 12), 34px);
     margin: 0;
     padding: 0;
   }

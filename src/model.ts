@@ -1,6 +1,9 @@
+import { esLinea, FIGURAS, trazosEnHoja, type Figura } from './figuras'
+import { compartir, reunir } from './recursos'
+
 export type Block = {
   id: string
-  kind: 'text' | 'image' | 'mark'
+  kind: 'text' | 'image' | 'mark' | 'shape'
   x: number
   y: number
   w: number
@@ -19,6 +22,21 @@ export type Block = {
   text: string
   lines?: string[]
   data?: string
+  /** Solo en imágenes añadidas: se mezcla con la hoja para que lo escrito se lea encima. */
+  behind?: boolean
+  opacity?: number
+  flipX?: boolean
+  flipY?: boolean
+  /** Parte visible de la imagen original, en fracciones: x, y, ancho y alto. */
+  crop?: Recorte
+  /** Imagen a la que se le quitó el fondo, tal como era, para poder devolvérselo. */
+  conFondo?: { data: string; crop?: Recorte }
+  /** Espacio que ocupaba la imagen antes de cambiarla por otra. */
+  hueco?: [number, number]
+  /** Lo que dice un código QR hecho aquí, para poder cambiarlo. */
+  qr?: string
+  /** Lo comparten las copias de un mismo objeto puesto en varias páginas. */
+  serie?: string
   embedded?: boolean
   originalFont?: string
   ocr?: boolean
@@ -30,7 +48,15 @@ export type Block = {
   note?: string
   /** Alto que eligió el usuario para la nota; crece solo si el texto no cabe. */
   noteHeight?: number
+  /** Figura dibujada, con el grosor de su trazo. */
+  shape?: Figura
+  stroke?: number
+  /** Relleno de un cuadro o círculo, de 0 a 1, con su mismo color. */
+  fill?: number
+  /** Trazo del lápiz: x, y de cada punto en fracciones de su caja. */
+  points?: number[]
 }
+export type Recorte = [number, number, number, number]
 export type Area = { x: number; y: number; w: number; h: number }
 export type Field = Area & {
   id: string
@@ -76,7 +102,7 @@ export type Doc = {
   sourcePages?: Sheet[]
 }
 export type Snapshot = { pages: Sheet[]; i: number; selected?: string }
-export type Mode = 'edit' | 'text' | 'mark' | 'note' | 'preview' | 'hand'
+export type Mode = 'edit' | 'text' | 'mark' | 'note' | 'draw' | 'preview' | 'hand'
 export const uid = () => crypto.randomUUID()
 export const clamp = (n: number, min: number, max: number) => Math.max(min, Math.min(max, n))
 export const round = (n: number) => Math.round(n * 100) / 100
@@ -129,9 +155,16 @@ export function freshNote(x: number, y: number, w = 150, h = 110): Block {
     fixed: true,
   }
 }
-/** Una nota se dibuja como un papel de color con su texto encima. */
-function drawn(b: Block) {
-  if (!b.note) return [b]
+/** Lo que recibe el motor: una nota es un papel de color con su texto encima; una figura, sus trazos. */
+export function drawn(b: Block): object[] {
+  if (b.kind === 'shape') {
+    const { id, kind, behind } = b
+    return [{ id, kind, behind, ...bounds(b), trazos: trazosEnHoja(b) }]
+  }
+  if (!b.note) {
+    const { conFondo, hueco, qr, serie, ...resto } = b
+    return [resto]
+  }
   const paper = { id: b.id, kind: 'note', x: b.x, y: b.y, w: b.w, h: b.h, color: b.note }
   if (!b.text.trim()) return [paper]
   const { note, noteHeight, ...text } = b
@@ -174,7 +207,11 @@ export function imageEdits(p: Sheet) {
       return { id: image.id, box: b ? [b.x, b.y, b.w, b.h] : null }
     })
 }
-export function spec(p: Sheet, active?: string, draw = true) {
+/** Capa de un objeto, de abajo hacia arriba. La pantalla y el PDF usan el mismo orden. */
+export const capaDe = (b: Block) => (b.embedded ? 0 : b.behind ? 1 : !b.changed ? 2 : b.note ? 4 : 3)
+/** `active`: textos del PDF que se están editando o moviendo, y que la hoja deja de mostrar. */
+export function spec(p: Sheet, active?: string | string[], draw = true) {
+  const activos = typeof active === 'string' ? [active] : (active ?? [])
   return {
     src: p.src,
     imageEdits: imageEdits(p),
@@ -184,18 +221,21 @@ export function spec(p: Sheet, active?: string, draw = true) {
     ocrMode: p.ocrMode,
     fields: p.fieldUpdates,
     newFields: p.newFields,
-    hidden:
-      active && p.blocks.some((b) => b.id === active && b.native && !b.changed)
-        ? [...p.hidden, active]
-        : p.hidden,
-    // Las notas van al final: siempre quedan pegadas encima de lo demás
+    hidden: [
+      ...p.hidden,
+      ...activos.filter((id) => p.blocks.some((b) => b.id === id && b.native && !b.changed)),
+    ],
+    // Primero lo que va detrás del texto y al final las notas, que quedan pegadas encima de lo demás
     items: draw
-      ? [...p.blocks.filter((b) => !b.note), ...p.blocks.filter((b) => b.note)]
+      ? p.blocks
           .filter((b) => b.changed && !b.embedded)
+          .sort((a, b) => capaDe(a) - capaDe(b))
           .flatMap(drawn)
       : [],
   }
 }
+/** Todas las páginas en un solo texto para enviarlas al motor; una imagen repetida va una sola vez. */
+export const enviar = (pages: Sheet[]) => JSON.stringify(compartir(pages.map((p) => spec(p))))
 const measure = document.createElement('canvas').getContext('2d')!
 export function widthOf(s: string, b: Block) {
   measure.font = (b.italic ? 'italic ' : '') + (b.bold ? 'bold ' : '') + '100px "' + b.font + '"'
@@ -291,8 +331,15 @@ export function update(p: Sheet, id: string, delta: Partial<Block> | null) {
 }
 export function issue(p: Sheet, b: Block) {
   if (!b.changed || (b.kind === 'text' && !b.note && !b.text.trim())) return ''
-  const box = bounds(b)
-  if (box.x < -0.1 || box.y < -0.1 || box.x + box.w > p.w + 0.1 || box.y + box.h > p.h + 0.1)
+  const box = bounds(b),
+    // La caja de una línea es un poco más alta que su trazo
+    margen = esLinea(b) ? b.h : 0.1
+  if (
+    box.x < -margen ||
+    box.y < -margen ||
+    box.x + box.w > p.w + margen ||
+    box.y + box.h > p.h + margen
+  )
     return 'El contenido sale de la página'
   if (
     b.kind === 'text' &&
@@ -332,7 +379,13 @@ export async function api(path: string, payload: object, signal?: AbortSignal) {
   const res = await fetch('/api/' + path, {
     method: 'POST',
     headers: multi ? { 'X-Pliego': '1' } : { 'X-Pliego': '1', 'Content-Type': 'application/json' },
-    body: multi ? payload : JSON.stringify(payload),
+    body: multi
+      ? payload
+      : JSON.stringify(
+          'pages' in payload && Array.isArray(payload.pages)
+            ? { ...payload, pages: compartir(payload.pages) }
+            : payload,
+        ),
     signal,
   })
   if (!res.ok) {
@@ -365,10 +418,10 @@ export async function project(doc: Doc) {
   return empaquetar(doc.name, doc.pages, await originalDe(doc.key))
 }
 export const originalDe = async (key: string) => (await api('original', { key })).blob()
-export function empaquetar(name: string, pages: Sheet[], pdf: Blob) {
+export function empaquetar(name: string, pages: Sheet[], pdf: Blob, capas = true) {
   // Original widget metadata and OCR source lines are rebuilt from the embedded PDF.
   const meta = new Blob([
-    JSON.stringify({ name, pages: pages.map(({ fields, recognized, ...sheet }) => sheet) }),
+    JSON.stringify({ name, capas, pages: compartir(pages.map(({ fields, recognized, ...sheet }) => sheet)) }),
   ])
   return new Blob([magic, meta.size.toString().padStart(10, '0'), meta, pdf], {
     type: 'application/octet-stream',
@@ -408,9 +461,12 @@ export const scanCandidate = (p: Sheet) =>
   !p.hidden.length &&
   (hasNewImage(p) || (p.src !== null && (!p.blank || !!p.hasImages)))
 
+const FOTO = /^data:image\/(jpeg|png);base64,/
+const recorteValido = (r?: Recorte) =>
+  !r || (r.length === 4 && r.every((n) => n >= 0 && n <= 1) && r[2] > 0 && r[3] > 0)
 export async function openFile(source: Source, password = ''): Promise<Doc> {
   const data = new FormData()
-  let restore: Doc | undefined
+  let restore: (Doc & { capas?: boolean }) | undefined
   if (typeof source === 'string') data.set('kind', source)
   else if (source.name.toLowerCase().endsWith('.pliego')) {
     const start = magic.length + 10,
@@ -420,6 +476,7 @@ export async function openFile(source: Source, password = ''): Promise<Doc> {
       throw Error('El archivo de proyecto no es válido')
     restore = JSON.parse(await source.slice(start, start + len).text())
     if (!restore?.pages?.length || typeof restore.name !== 'string') throw Error('Proyecto incompleto')
+    reunir(restore.pages.filter((p) => Array.isArray(p.blocks)))
     data.set('file', source.slice(start + len), restore.name)
   } else data.set('file', source)
   if (password) data.set('password', password)
@@ -444,17 +501,39 @@ export async function openFile(source: Source, password = ''): Promise<Doc> {
         throw Error('No se pudo recuperar esta página del proyecto')
       for (const b of p.blocks) {
         if (
-          !['text', 'mark', 'image'].includes(b.kind) ||
+          !['text', 'mark', 'image', 'shape'].includes(b.kind) ||
+          (b.kind === 'shape' &&
+            !(
+              FIGURAS.includes(b.shape!) &&
+              b.w > 0 &&
+              b.h > 0 &&
+              (b.stroke ?? 2) > 0 &&
+              (b.stroke ?? 2) <= 100 &&
+              (b.fill ?? 0) >= 0 &&
+              (b.fill ?? 0) <= 1 &&
+              (b.points ?? []).every(Number.isFinite)
+            )) ||
           typeof b.text !== 'string' ||
           !/^#[a-f0-9]{6}$/i.test(b.color) ||
           typeof b.font !== 'string' ||
           ![b.x, b.y, b.w, b.h, b.size, b.lineHeight, b.letterSpacing, b.angle ?? 0].every(Number.isFinite) ||
           (b.note !== undefined && !/^#[a-f0-9]{6}$/i.test(b.note)) ||
           !Number.isFinite(b.noteHeight ?? 0) ||
-          (b.kind === 'image' && !b.embedded && !b.data?.match(/^data:image\/(jpeg|png);base64,/))
+          !((b.opacity ?? 1) >= 0 && (b.opacity ?? 1) <= 1) ||
+          !recorteValido(b.crop) ||
+          (b.qr !== undefined && typeof b.qr !== 'string') ||
+          (b.hueco && !(b.hueco.length === 2 && b.hueco.every((n) => n > 0))) ||
+          (b.serie !== undefined && typeof b.serie !== 'string') ||
+          (b.conFondo && !(FOTO.test(b.conFondo.data) && recorteValido(b.conFondo.crop))) ||
+          (b.kind === 'image' && !b.embedded && !FOTO.test(b.data ?? ''))
         )
           throw Error('El proyecto contiene un objeto inválido')
         if (!doc.fonts.includes(b.font)) b.font = 'Arial'
+      }
+      // En los proyectos anteriores el texto añadido se veía siempre encima de las imágenes
+      if (!restore.capas && p.blocks.some((b) => b.kind === 'image' && !b.embedded)) {
+        const suelto = (b: Block) => b.kind === 'text' && !!b.changed
+        p.blocks = [...p.blocks.filter((b) => !suelto(b)), ...p.blocks.filter(suelto)]
       }
       if (p.src !== null) {
         const base = doc.pages[p.src]

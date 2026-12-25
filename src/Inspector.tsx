@@ -31,6 +31,12 @@ import {
   RotateCcw,
 } from 'lucide-react'
 import { clamp, round, issue, fitSuggestion, noteColors, rotateCenter, type Block, type Sheet } from './model'
+import { Cambiar, Orden, PanelImagen } from './BarraImagen'
+import { EnTodas, type Serie } from './EnTodas'
+import { esFoto, girar, type AccionImagen } from './imagenModelo'
+import { NOMBRES, PanelFigura, PanelVarios } from './BarraDibujo'
+import { esFigura } from './dibujoModelo'
+import { esLinea, esMarca } from './figuras'
 
 export function NumberBox({
   value,
@@ -157,6 +163,11 @@ type Props = {
   reset: () => void
   split: () => void
   fragment: boolean
+  recorte: boolean
+  serie?: Serie
+  ajustarImagen: (accion: AccionImagen) => void
+  /** Varios objetos elegidos a la vez. */
+  varios: Parameters<typeof PanelVarios>[0]
 }
 export function Inspector({
   p,
@@ -173,12 +184,17 @@ export function Inspector({
   reset,
   split,
   fragment,
+  recorte,
+  serie,
+  ajustarImagen,
+  varios,
 }: Props) {
   const [position, setPosition] = useState(false)
   const text = b?.kind === 'text',
     scan = scanCandidate(p) && !p.blocks.some((x) => x.kind === 'text')
   const ocrEdited = p.ocr && p.recognized?.some((item) => p.hidden.includes(item.id))
   const warn = b ? issue(p, b) : ''
+  const Figura = esFigura(b) ? NOMBRES[b.shape][1] : Highlighter
   const fit = useMemo(() => (warn && text && b ? fitSuggestion(p, b, b.text) : null), [p, b, warn, text])
   const original = b?.originalFont?.replace(/^[A-Z]{6}\+/, '') || ''
   const fallback =
@@ -195,7 +211,9 @@ export function Inspector({
           <PanelRightClose />
         </button>
       </div>
-      {!b ? (
+      {!b && varios.cuantos ? (
+        <PanelVarios {...varios} />
+      ) : !b ? (
         <div className="nothing">
           {scan ? <ScanText /> : <MousePointer2 />}
           <h3>{scan ? 'Página sin texto digital' : 'Selecciona un elemento'}</h3>
@@ -354,6 +372,11 @@ export function Inspector({
                     <Photo />
                     {b.embedded ? 'Imagen del PDF' : 'Imagen'}
                   </>
+                ) : esFigura(b) ? (
+                  <>
+                    <Figura />
+                    {NOMBRES[b.shape][0]}
+                  </>
                 ) : (
                   <>
                     <Highlighter />
@@ -361,11 +384,31 @@ export function Inspector({
                   </>
                 )}
               </h3>
-              {b.kind === 'image' && (
-                <p className="imageTip">
-                  Arrastra para mover. Usa las esquinas para cambiar el tamaño o Mayús para ajustar ancho y
-                  alto por separado
-                </p>
+              {esFigura(b) ? (
+                <PanelFigura b={b} change={change}>
+                  <Orden p={p} b={b} hacer={ajustarImagen} />
+                </PanelFigura>
+              ) : esFoto(b) ? (
+                <PanelImagen
+                  p={p}
+                  b={b}
+                  recorte={recorte}
+                  serie={serie}
+                  hacer={ajustarImagen}
+                  change={change}
+                />
+              ) : (
+                b.kind === 'image' && (
+                  <>
+                    <p className="imageTip">
+                      Arrastra para mover. Usa las esquinas para cambiar el tamaño o Mayús para ajustar ancho y
+                      alto por separado
+                    </p>
+                    <div className="opciones">
+                      <Cambiar hacer={ajustarImagen} />
+                    </div>
+                  </>
+                )
               )}
             </section>
           )}
@@ -454,7 +497,7 @@ export function Inspector({
             {position && (
               <div className="row metrics">
                 {(['x', 'y', 'w', 'h'] as const)
-                  .filter((k) => k !== 'h' || !text)
+                  .filter((k) => k !== 'h' || !(text || esLinea(b)))
                   .map((k) => (
                     <NumberBox
                       key={k}
@@ -462,7 +505,7 @@ export function Inspector({
                         {
                           x: 'Posición X',
                           y: 'Posición Y',
-                          w: 'Ancho',
+                          w: esLinea(b) ? 'Largo' : 'Ancho',
                           h: 'Alto',
                         }[k]
                       }
@@ -474,15 +517,15 @@ export function Inspector({
                       onSet={(n) => change(k === 'w' ? { w: n, fixed: true } : { [k]: n })}
                     />
                   ))}
-                {text && !b.note && (
+                {((text && !b.note) || esFoto(b) || (esFigura(b) && !esMarca(b.shape))) && (
                   <NumberBox
-                    title="Rotación del texto"
+                    title={'Rotación ' + (text ? 'del texto' : esFigura(b) ? 'del dibujo' : 'de la imagen')}
                     min={-360}
                     max={360}
                     value={b.angle || 0}
                     suffix="°"
                     prefix={<RotateCcw />}
-                    onSet={(angle) => change(rotateCenter(b, p, angle))}
+                    onSet={(angle) => change(text ? rotateCenter(b, p, angle) : girar(b, p, angle))}
                   />
                 )}
               </div>
@@ -500,6 +543,11 @@ export function Inspector({
                 )}
               </span>
             </p>
+          )}
+          {!esFoto(b) && serie && serie.paginas > 1 && (
+            <section className="opciones">
+              <EnTodas serie={serie} hacer={ajustarImagen} />
+            </section>
           )}
           <div className="objectActions">
             {text && (

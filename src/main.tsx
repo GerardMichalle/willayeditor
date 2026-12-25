@@ -19,6 +19,7 @@ import {
   Minus,
   Plus,
   Maximize,
+  Pencil,
   PanelLeftClose,
   PanelLeftOpen,
   PanelRightOpen,
@@ -59,6 +60,8 @@ import './theme.css'
 import './letras.css'
 import './notas.css'
 import './style.css'
+import './imagen.css'
+import './dibujo.css'
 import './studio.css'
 import { Assistant } from './Assistant'
 import { Toolbox, ToolMenu, type Action } from './Toolbox'
@@ -97,6 +100,26 @@ import { MaxCara } from './Max'
 import './max.css'
 import { Canvas, Thumb } from './Canvas'
 import { Inspector } from './Inspector'
+import { BarraImagen } from './BarraImagen'
+import {
+  abrirFoto,
+  aligerar,
+  cambiarPor,
+  devolverFondo,
+  esFoto,
+  ordenar as ordenarCapa,
+  prepararFoto,
+  reemplazarDelPdf,
+  retocar,
+  type AccionImagen,
+} from './imagenModelo'
+import { quitarFondo } from './fondo'
+import { estadoDeSerie, igualar, repetible, repetir, soloAqui } from './serieModelo'
+import { CodigoQR } from './CodigoQR'
+import { BarraDibujo, BarraFigura, BarraVarios } from './BarraDibujo'
+import { ajustarFigura, esFigura, PLUMA, seguida } from './dibujoModelo'
+import { esMarca, FIGURAS } from './figuras'
+import { alinearVarios, anadidos, avance, cambiarVarios, marcoDe, repartir } from './grupoModelo'
 import { ThemeToggle } from './ThemeToggle'
 import {
   api,
@@ -173,6 +196,22 @@ function App() {
     b = p?.blocks.find((o) => o.id === selected)
   const [editing, setEditing] = useState(false),
     [mode, setMode] = useState<Mode>('edit')
+  /** Imagen que se está recortando; deja de contar en cuanto se elige otra cosa. */
+  const [corte, setCorte] = useState<string>(),
+    foto = mode === 'edit' && esFoto(b) ? b : undefined,
+    recorte = !!foto && corte === foto.id
+  useEffect(() => {
+    if (corte && !recorte) setCorte(undefined)
+  }, [corte, recorte])
+  const [pluma, setPluma] = useState(PLUMA),
+    figura = mode === 'edit' && esFigura(b) ? b : undefined
+  const serie =
+    mode === 'edit' && repetible(b) ? { paginas: pages.length, ...estadoDeSerie(pages, i, b) } : undefined
+  /** Objetos elegidos a la vez. Con uno solo se usa `selected`, como siempre. */
+  const [grupo, setGrupo] = useState<{ hoja: string; ids: string[] }>(),
+    enGrupo = mode === 'edit' && p && grupo?.hoja === p.uid ? p.blocks.filter((o) => grupo.ids.includes(o.id)) : [],
+    // Al deshacer puede volver a quedar uno solo elegido: ese manda
+    varios = !selected && enGrupo.length > 1 ? enGrupo : []
   const [range, setRange] = useState({ id: '', start: 0, end: 0 })
   const fragment = !!(
     editing &&
@@ -195,6 +234,8 @@ function App() {
     [avisoPlan, setAvisoPlan] = useState<{ texto: string; bien: boolean }>(),
     [guia, setGuia] = useState(false),
     [atajo, setAtajo] = useState<Atajo>()
+  /** Ventana del código QR; con `id`, el que se está cambiando. */
+  const [qr, setQr] = useState<{ id?: string; texto: string }>()
   const restantes = useRestantes()
   useLicencia()
   const plus = plusActivo()
@@ -229,9 +270,11 @@ function App() {
   const group = useRef({ name: '', time: 0 })
   const file = useRef<HTMLInputElement>(null),
     picture = useRef<HTMLInputElement>(null),
+    /** Imagen que dejará su lugar a la que se elija; vacío si se añade una nueva. */
+    porCambiar = useRef(''),
     /** Herramienta a la que se vuelve al soltar la barra espaciadora. */
     manoAntes = useRef<Mode>(undefined),
-    copiado = useRef<{ marca: string; bloque: Block }>(undefined)
+    copiado = useRef<{ marca: string; bloques: Block[] }>(undefined)
   const surface = useRef<HTMLDivElement>(null),
     notice = useRef(0),
     dragPage = useRef(-1)
@@ -272,6 +315,7 @@ function App() {
   function select(id?: string, edit = false) {
     group.current.name = ''
     setState((prev) => ({ ...prev, selected: id }))
+    setGrupo(undefined)
     setEditing(edit)
     if (id && !mobile) setRight(true)
     setMenu('')
@@ -285,6 +329,7 @@ function App() {
     redo.current = []
     group.current = { name: key, time: now }
     setState(next)
+    if (next.selected) setGrupo(undefined)
     setDirty(true)
     setMenu('')
   }
@@ -295,7 +340,117 @@ function App() {
   }
   function change(delta: Partial<Block>, key = '') {
     if (!b) return
+    if (b.kind === 'shape') {
+      // La siguiente figura sale con el último color y grosor que se eligió
+      const { color, stroke } = delta
+      if (color !== undefined && color !== b.color)
+        setPluma((o) => ({ ...o, [esMarca(b.shape) ? 'marca' : 'color']: color }))
+      if (stroke !== undefined && stroke !== b.stroke) {
+        setPluma((o) => ({ ...o, grosor: stroke }))
+        delta = ajustarFigura(b, p, delta)
+      }
+    }
     modify(update(p, b.id, delta), b.id, key)
+  }
+  /** Elige varios objetos; con uno solo o ninguno vuelve a lo de siempre. */
+  function elegir(ids: string[]) {
+    if (ids.length < 2) return select(ids[0])
+    select()
+    setGrupo({ hoja: p.uid, ids })
+    if (!mobile) setRight(true)
+  }
+  function cambiarElegidos(hoja: Sheet, key = '') {
+    const list = [...pages]
+    list[i] = hoja
+    apply({ pages: list, i }, key)
+  }
+  function moverVarios(dx: number, dy: number, key = '') {
+    const paso = avance(marcoDe(varios), p, dx, dy)
+    cambiarElegidos(
+      cambiarVarios(p, varios, (o) => ({ x: o.x + paso.dx, y: o.y + paso.dy })),
+      key,
+    )
+  }
+  const borrarVarios = () => cambiarElegidos(cambiarVarios(p, varios, () => null))
+  /** Pega copias de varios objetos y las deja elegidas. */
+  function pegarVarios(objetos: Block[], dx: number, dy: number) {
+    const paso = avance(marcoDe(objetos), p, dx, dy),
+      copias = objetos.map((o) => ({ ...copia(o), x: o.x + paso.dx, y: o.y + paso.dy }))
+    if (!copias.length) return
+    cambiarElegidos({ ...p, blocks: [...p.blocks, ...copias] })
+    elegir(copias.map((o) => o.id))
+  }
+  const duplicarVarios = () => pegarVarios(varios.filter((o) => !o.embedded), 12, 12)
+  const opcionesVarios = {
+    cuantos: varios.length,
+    alinear: (lado: Parameters<typeof alinearVarios>[2]) => cambiarElegidos(alinearVarios(p, varios, lado)),
+    repartir: (eje: Parameters<typeof repartir>[2]) => cambiarElegidos(repartir(p, varios, eje)),
+    duplicar: duplicarVarios,
+    borrar: borrarVarios,
+  }
+  function ajustarImagen(accion: AccionImagen) {
+    const uno = foto ?? figura
+    if (accion === 'todas' || accion === 'igualar' || accion === 'soloaqui') enTodas(accion)
+    else if (accion === 'cambiar') {
+      if (b?.qr !== undefined) abrirQr(b)
+      else if (b?.kind === 'image') elegirFoto(b.id)
+    } else if (accion === 'fondo') alternarFondo()
+    else if (uno && (accion === 'subir' || accion === 'bajar')) {
+      const hoja = ordenarCapa(p, uno, accion === 'subir')
+      if (hoja) modify(hoja, uno.id)
+    } else if (!foto) return
+    else if (accion === 'recortar') {
+      setMenu('')
+      setCorte(recorte ? undefined : foto.id)
+    } else change(retocar(accion, foto, p)!)
+  }
+  /** Un logo, un encabezado o un pie en todas las páginas, o sus copias iguales a esta. */
+  async function enTodas(accion: 'todas' | 'igualar' | 'soloaqui') {
+    if (!repetible(b)) return
+    if (accion === 'soloaqui') {
+      apply({ pages: soloAqui(pages, i, b), i, selected: b.id })
+      return notify('Quitado de las demás páginas')
+    }
+    if (b.kind === 'image') setBusy('Preparando la imagen…')
+    try {
+      const modelo = await aligerar(b)
+      const base = modelo === b ? pages : pages.map((o) => (o === p ? update(p, b.id, { data: modelo.data }) : o))
+      apply({ pages: (accion === 'todas' ? repetir : igualar)(base, i, modelo), i, selected: b.id })
+      notify(accion === 'todas' ? 'Puesto en las ' + pages.length + ' páginas' : 'Igual en todas las páginas')
+    } catch (e) {
+      fail(e)
+    } finally {
+      setBusy('')
+    }
+  }
+  async function alternarFondo() {
+    if (!foto || foto.qr !== undefined) return
+    if (foto.conFondo) return change(devolverFondo(foto))
+    setBusy('Quitando el fondo…')
+    // Deja que el aviso se dibuje antes de empezar
+    await new Promise((listo) => setTimeout(listo, 40))
+    try {
+      const { data, crop } = foto
+      change({ data: await quitarFondo(data!, crop), crop: undefined, conFondo: { data: data!, crop } })
+      notify('Fondo quitado')
+    } catch (e) {
+      notify(message(e))
+    } finally {
+      setBusy('')
+    }
+  }
+  function abrirQr(o?: Block) {
+    setMenu('')
+    setEditing(false)
+    setToast('')
+    setQr({ id: o?.id, texto: o?.qr ?? '' })
+  }
+  function colocarQr(texto: string, data: string, lado: number) {
+    const id = qr?.id
+    setQr(undefined)
+    if (id) return modify(update(p, id, { data, qr: texto, crop: undefined }), id)
+    const w = Math.min(lado, p.w * 0.6, p.h * 0.6)
+    addBlock({ ...fresh((p.w - w) / 2, alCentro(w)), kind: 'image', w, h: w, data, text: '', qr: texto })
   }
   function openStudio(show: boolean) {
     if (show && SIN_IA) return
@@ -390,6 +545,7 @@ function App() {
             changed: true,
             originalFont: undefined,
             ocr: false,
+            serie: undefined,
           }
           parts.push(layout(item, p))
           if (cut && index === 1 && !selectedPart) selectedPart = id
@@ -454,6 +610,11 @@ function App() {
     setEditing(edit)
     if (!mobile) setRight(true)
   }
+  function dibujar(o: Block) {
+    // Con el lápiz y las marcas se sigue dibujando; lo demás queda elegido para ajustarlo
+    if (seguida(o.shape)) modify({ ...p, blocks: [...p.blocks, keepOnPage(o, p)] })
+    else addBlock(o)
+  }
   function add(x: number, y: number, w?: number, h?: number) {
     const item = fresh(x, y)
     if (mode === 'note') addBlock(freshNote(x, y, w, w ? h : undefined), true)
@@ -484,6 +645,7 @@ function App() {
     originalFont: undefined,
     ocr: false,
     changed: true,
+    serie: undefined,
   })
   function duplicate() {
     if (!b || b.embedded) return
@@ -496,33 +658,49 @@ function App() {
     apply({ pages: list, i })
     setEditing(false)
   }
-  async function image(f: File) {
+  function elegirFoto(cambiar = '') {
+    porCambiar.current = cambiar
+    picture.current?.click()
+  }
+  /** Añade una foto; con `cambiar`, la deja en el lugar de esa otra imagen. */
+  async function image(f: File, cambiar = '') {
     try {
       if (!['image/png', 'image/jpeg'].includes(f.type)) throw Error('Elige una imagen JPG o PNG')
       if (f.size > 20 * 1024 ** 2) throw Error('Elige una imagen de hasta 20 MB')
-      const data = await new Promise<string>((resolve, reject) => {
-        const reader = new FileReader()
-        reader.onload = () => resolve(String(reader.result))
-        reader.onerror = reject
-        reader.readAsDataURL(f)
-      })
-      await place(data)
+      // En un equipo lento una foto grande tarda un momento
+      const pesada = f.size > 2 * 1024 ** 2
+      if (pesada) notify('Preparando la foto…')
+      await place(await prepararFoto(f), 0.45, cambiar)
+      if (pesada) setToast('')
     } catch (e) {
       fail(e)
     }
   }
+  /** Altura a la que un objeto de alto `h` queda en el centro de lo que se está viendo. */
+  const alCentro = (h: number) =>
+    (surface.current!.scrollTop + surface.current!.clientHeight / 2 - 30) / scale - h / 2
   // Coloca una imagen (PNG o JPG en data URL) en el centro de la vista; `share` es la fracción de la página que ocupa.
-  async function place(data: string, share = 0.45) {
-    const img = new Image()
-    img.src = data
-    await img.decode()
-    if (img.width * img.height > 36e6) throw Error('Elige una imagen de hasta 36 megapíxeles')
+  async function place(data: string, share = 0.45, cambiar = '') {
+    const img = await abrirFoto(data)
+    colocar.current(data, img, share, cambiar)
+  }
+  function ponerFoto(data: string, img: { width: number; height: number }, share: number, cambiar: string) {
+    if (!doc) return
+    const tiene = (h: Sheet) => h.blocks.some((o) => o.id === cambiar),
+      n = tiene(p) ? i : pages.findIndex(tiene),
+      antes = pages[n]?.blocks.find((o) => o.id === cambiar)
+    if (antes) {
+      const list = [...pages]
+      let id = antes.id
+      if (antes.embedded) ({ hoja: list[n], id } = reemplazarDelPdf(list[n], antes, data, img.width, img.height))
+      else list[n] = update(list[n], id, cambiarPor(antes, data, img.width, img.height))
+      return apply({ pages: list, i: n, selected: id })
+    }
     const factor = Math.min((p.w * share) / img.width, (p.h * share) / img.height, 1)
     const w = img.width * factor,
       h = img.height * factor
-    const y = (surface.current!.scrollTop + surface.current!.clientHeight / 2 - 30) / scale - h / 2
     addBlock({
-      ...fresh((p.w - w) / 2, y),
+      ...fresh((p.w - w) / 2, alCentro(h)),
       kind: 'image',
       w,
       h,
@@ -531,9 +709,16 @@ function App() {
     })
   }
 
+  // Preparar una foto tarda: al llegar se pone sobre el documento como esté en ese momento, sin perder lo hecho entretanto
+  const colocar = useRef(ponerFoto)
+  useLayoutEffect(() => {
+    colocar.current = ponerFoto
+  })
+
   function go(n: number, id?: string) {
     if (n < 0 || n >= pages.length) return
     setState({ ...state, i: n, selected: id })
+    setGrupo(undefined)
     setEditing(false)
     setMenu('')
     if (mobile) setLeft(false)
@@ -646,6 +831,7 @@ function App() {
     setRedact(false)
     setLote(false)
     setFlujos(false)
+    setQr(undefined)
     setFind(false)
     setAtajo(undefined)
     undo.current = []
@@ -848,8 +1034,10 @@ function App() {
     setToast('')
     const abrir: Partial<Record<Accion, () => void>> = {
       texto: () => tool('text'),
-      imagen: () => picture.current?.click(),
+      imagen: () => elegirFoto(),
+      qr: () => abrirQr(),
       resaltar: () => tool('mark'),
+      dibujar: () => tool('draw'),
       nota: () => tool('note'),
       mano: () => tool('hand'),
       buscar: () => !find && search(),
@@ -1074,11 +1262,11 @@ function App() {
   }, [])
   // Defer external opens until the current operation or confirmation finishes.
   useEffect(() => {
-    if (import.meta.env.MODE !== 'android' || busy || modal || structure || tools || sign || redact || lote || flujos || soporte || planes)
+    if (import.meta.env.MODE !== 'android' || busy || modal || structure || tools || sign || redact || lote || flujos || qr || soporte || planes)
       return
     if (incomingPdf) openIncomingPdf()
     else if (!doc && abrirEjemploDirecto()) load('structure')
-  }, [busy, modal, structure, tools, sign, redact, lote, flujos, soporte, planes, incomingPdf, doc])
+  }, [busy, modal, structure, tools, sign, redact, lote, flujos, qr, soporte, planes, incomingPdf, doc])
   // Si se entró por un acceso directo del inicio, se abre esa herramienta al cargar el documento.
   useEffect(() => {
     if (!doc || !atajo) return
@@ -1221,9 +1409,10 @@ function App() {
     return () => window.removeEventListener('beforeunload', exit)
   }, [dirty, doc])
   const ventana = !!(
-    tools || structure || sign || redact || lote || flujos || soporte || planes || guia || modal
+    tools || structure || sign || redact || lote || flujos || qr || soporte || planes || guia || modal
   )
-  useEffect(() => {
+  // Antes de mostrar cada cambio: así ninguna tecla llega a trabajar con el documento anterior
+  useLayoutEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (e.isComposing) return
       const k = e.key.toLowerCase(),
@@ -1293,6 +1482,7 @@ function App() {
         if (menu) setMenu('')
         else if (studio) openStudio(false)
         else if (find) setFind(false)
+        else if (recorte) setCorte(undefined)
         else tool('edit')
         return
       }
@@ -1305,6 +1495,11 @@ function App() {
       // Sin esto se pintaría de azul toda la pantalla del editor
       if (ctrl && k === 'a' && !typing) {
         e.preventDefault()
+        if (preview) return
+        const todo = anadidos(p)
+        if (!todo.length) return notify('Aún no has añadido nada en esta página')
+        if (mode !== 'edit') tool('edit')
+        elegir(todo.map((o) => o.id))
         return
       }
       if (menu && !typing && (k === 'arrowdown' || k === 'arrowup')) {
@@ -1314,6 +1509,21 @@ function App() {
         ]
         const n = opciones.indexOf(document.activeElement as HTMLButtonElement)
         opciones.at(k === 'arrowdown' ? (n + 1) % opciones.length : n < 0 ? -1 : n - 1)?.focus()
+        return
+      }
+      if (varios.length && !campo && !e.altKey) {
+        const n = e.shiftKey ? 10 : 1,
+          paso = { arrowleft: [-n, 0], arrowright: [n, 0], arrowup: [0, -n], arrowdown: [0, n] }[k]
+        if (paso || k === 'delete' || k === 'backspace' || (ctrl && k === 'd')) {
+          e.preventDefault()
+          if (paso) moverVarios(paso[0], paso[1], 'mover')
+          else if (ctrl) duplicarVarios()
+          else borrarVarios()
+          return
+        }
+      }
+      if (mode === 'draw' && !typing && !ctrl && !e.altKey && FIGURAS[Number(k) - 1]) {
+        setPluma({ ...pluma, figura: FIGURAS[Number(k) - 1] })
         return
       }
       const directo = !ctrl && !e.altKey && !typing ? LETRAS[k] : undefined
@@ -1353,11 +1563,34 @@ function App() {
         return
       }
       if (typing) return
+      if ((foto || (figura && ctrl)) && !e.altKey) {
+        const accion: AccionImagen | undefined = ctrl
+          ? ({ arrowup: 'subir', arrowdown: 'bajar' } as const)[k]
+          : e.shiftKey
+            ? ({ g: 'izquierda', h: 'horizontal', v: 'vertical' } as const)[k]
+            : ({ c: 'recortar', d: 'capa', g: 'derecha', b: 'fondo', s: 'cambiar' } as const)[k]
+        if (accion || (foto && k === 'enter' && !enBoton && !campo && !ctrl)) {
+          e.preventDefault()
+          if (!e.repeat) ajustarImagen(accion || (foto?.qr === undefined ? 'recortar' : 'cambiar'))
+          return
+        }
+      }
+      if (b && !ctrl && !e.altKey && !e.shiftKey && ((k === 's' && b.embedded) || (k === 'a' && serie))) {
+        e.preventDefault()
+        if (e.repeat) return
+        if (k === 's') ajustarImagen('cambiar')
+        else if (pages.length < 2) notify('El documento tiene una sola página')
+        else if (serie!.distinto) ajustarImagen('igualar')
+        else if (serie!.veces < pages.length) ajustarImagen('todas')
+        else notify('Ya está igual en todas las páginas')
+        return
+      }
       if (directo) {
         // Que la letra no se escriba en la ventana que se acaba de abrir
         e.preventDefault()
         if (e.repeat) return
-        if (directo === 'image') picture.current?.click()
+        if (directo === 'image') elegirFoto()
+        else if (directo === 'qr') abrirQr()
         else if (directo === 'sign') firmar()
         else if (directo === 'ocr') askOcr()
         else if (directo === 'structure') ordenar()
@@ -1427,13 +1660,21 @@ function App() {
       !(e.target as HTMLElement).closest?.('input, textarea, select, .assistant')
     const copiar = (e: ClipboardEvent) => {
       // Si hay texto de la pantalla seleccionado, manda la copia normal del navegador
-      if (!b || !libre(e) || !e.clipboardData || getSelection()?.toString()) return
+      const objetos = b ? [b] : varios
+      if (!objetos.length || !libre(e) || !e.clipboardData || getSelection()?.toString()) return
       e.preventDefault()
-      if (b.embedded) return notify('Las imágenes que ya trae el PDF no se pueden copiar')
-      copiado.current = { marca: uid(), bloque: b }
+      const bloques = objetos.filter((o) => !o.embedded)
+      if (!bloques.length) return notify('Las imágenes que ya trae el PDF no se pueden copiar')
+      copiado.current = { marca: uid(), bloques }
       e.clipboardData.setData('application/x-willay', copiado.current.marca)
-      e.clipboardData.setData('text/plain', b.text)
-      if (e.type === 'cut') remove()
+      e.clipboardData.setData(
+        'text/plain',
+        bloques
+          .map((o) => o.text)
+          .filter(Boolean)
+          .join('\n'),
+      )
+      if (e.type === 'cut') b ? remove() : borrarVarios()
       notify((e.type === 'cut' ? 'Cortado' : 'Copiado') + ' · Ctrl+V para pegar')
     }
     const pegar = (e: ClipboardEvent) => {
@@ -1442,13 +1683,17 @@ function App() {
       const propio = copiado.current
       if (propio && datos.getData('application/x-willay') === propio.marca) {
         e.preventDefault()
-        let { x, y } = propio.bloque
+        const [primero] = propio.bloques
+        let { x, y } = primero
         // Encima de otro igual no se vería: cada copia baja un poco
         while (p.blocks.some((o) => Math.abs(o.x - x) < 1 && Math.abs(o.y - y) < 1)) {
           x += 12
           y += 12
         }
-        addBlock({ ...copia(propio.bloque), x, y })
+        if (propio.bloques.length > 1) {
+          if (mode !== 'edit') tool('edit')
+          pegarVarios(propio.bloques, x - primero.x, y - primero.y)
+        } else addBlock({ ...copia(primero), x, y })
         return
       }
       const texto = datos.getData('text/plain').replace(/\r\n?/g, '\n').replace(/\t/g, '  ').trim()
@@ -1579,7 +1824,7 @@ function App() {
         accept="image/png,image/jpeg"
         onChange={(e) => {
           const f = e.target.files?.[0]
-          if (f) image(f)
+          if (f) image(f, porCambiar.current)
           e.target.value = ''
         }}
       />
@@ -1827,7 +2072,7 @@ function App() {
                     <Type />
                     <span>Añadir texto</span>
                   </button>
-                  <button title="Insertar imagen (I)" onClick={() => picture.current?.click()}>
+                  <button title="Insertar imagen (I)" onClick={() => elegirFoto()}>
                     <ImageIcon />
                     <span>Imagen</span>
                   </button>
@@ -1845,6 +2090,14 @@ function App() {
                   >
                     <Highlighter />
                     <span>Resaltar</span>
+                  </button>
+                  <button
+                    title="Dibujar flechas, figuras y marcas (L)"
+                    className={mode === 'draw' ? 'selectedTool' : ''}
+                    onClick={() => tool('draw')}
+                  >
+                    <Pencil />
+                    <span>Dibujar</span>
                   </button>
                   <button
                     title="Añadir nota (N)"
@@ -1900,6 +2153,7 @@ function App() {
                           if (action === 'redact') setRedact(true)
                           else if (action === 'batch') setLote(true)
                           else if (action === 'flow') setFlujos(true)
+                          else if (action === 'qr') abrirQr()
                           else setTools(action)
                         }}
                       />
@@ -1997,7 +2251,8 @@ function App() {
                       }}
                     >
                       <button className="pageLink" title={'Página ' + (j + 1)} onClick={() => go(j)}>
-                        <Thumb p={page} session={doc.key} />
+                        {/* Entre un trazo y otro no se repinta, para que el lápiz no dé tirones */}
+                        <Thumb p={page} session={doc.key} espera={mode === 'draw' ? 1200 : undefined} />
                         <span>{j + 1}</span>
                       </button>
                       {!preview && (
@@ -2127,8 +2382,33 @@ function App() {
                   change={change}
                   add={add}
                   matches={results.filter((hit) => hit.idx === i).map((hit) => hit.block.id)}
+                  recorte={recorte}
+                  recortando={(si) => (si && foto?.qr !== undefined ? abrirQr(foto) : setCorte(si ? selected : undefined))}
+                  pluma={pluma}
+                  dibujar={dibujar}
+                  grupo={varios.map((o) => o.id)}
+                  elegir={elegir}
+                  moverVarios={moverVarios}
                 />
               </div>
+              {foto && !studio && (recorte || mobile || !right) && (
+                <BarraImagen
+                  key={foto.id}
+                  p={p}
+                  b={foto}
+                  recorte={recorte}
+                  serie={serie}
+                  hacer={ajustarImagen}
+                  change={change}
+                />
+              )}
+              {mode === 'draw' && !studio && (
+                <BarraDibujo pluma={pluma} cambiar={(delta) => setPluma({ ...pluma, ...delta })} />
+              )}
+              {figura && !studio && (mobile || !right) && (
+                <BarraFigura key={figura.id} b={figura} change={change} duplicar={duplicate} borrar={remove} />
+              )}
+              {varios.length > 0 && !studio && (mobile || !right) && <BarraVarios {...opcionesVarios} />}
             </div>
             <Assistant
               key={workspace.current}
@@ -2152,6 +2432,10 @@ function App() {
               <Inspector
                 p={p}
                 b={b}
+                varios={opcionesVarios}
+                recorte={recorte}
+                serie={serie}
+                ajustarImagen={ajustarImagen}
                 fonts={doc.fonts}
                 selectImage={(id) => {
                   if (!p.ocr) return select(id)
@@ -2213,6 +2497,14 @@ function App() {
                   ? 'Haz clic o arrastra para crear un cuadro de texto'
                   : mode === 'mark'
                     ? 'Arrastra sobre la zona que quieres resaltar'
+                    : mode === 'draw'
+                    ? seguida(pluma.figura) && pluma.figura !== 'lapiz'
+                      ? 'Haz clic en cada casilla · Esc para terminar'
+                      : pluma.figura === 'lapiz'
+                        ? 'Dibuja sobre la hoja · Esc para terminar'
+                        : 'Arrastra para dibujar · Con Mayús sale recta o pareja'
+                    : varios.length
+                    ? 'Arrastra uno y se mueven todos'
                     : mode === 'note'
                     ? 'Haz clic donde quieres pegar la nota'
                     : editing
@@ -2298,6 +2590,9 @@ function App() {
             close={() => setSign(false)}
           />
         )}
+      </Salida>
+      <Salida activo={!!qr}>
+        {qr && doc && p && <CodigoQR inicial={qr.texto} colocar={colocarQr} close={() => setQr(undefined)} />}
       </Salida>
       <Salida activo={!!(structure && doc)}>
         {structure && doc && (

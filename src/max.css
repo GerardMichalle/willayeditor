@@ -268,29 +268,119 @@
 .maxOrbita .max:not(.trabajando) * {
   animation: none;
 }
-.maxHoja {
+/* Documentos que giran alrededor de Max. Cada uno tiene tres capas a distinta profundidad (canto, hoja y placa), así que al
+   girar se separan de verdad. Solo se mueven con transform: la tarjeta gráfica ya los tiene dibujados. */
+.maxFicha {
   position: absolute;
   left: 0;
   top: 0;
-  width: 26px;
-  height: 32px;
-  will-change: transform;
+  width: 46px;
+  height: 52px;
+  will-change: transform, opacity;
 }
-.maxHoja path {
+.maxFicha.word {
+  --f-claro: #57a5ff;
+  --f-hondo: #1750c4;
+  --f-tenue: #d3e3ff;
+  --f-medio: #a9c8fb;
+}
+.maxFicha.pdf {
+  --f-claro: #ff6a5c;
+  --f-hondo: #c8101c;
+  --f-tenue: #ffdcd8;
+  --f-medio: #fbb3ad;
+}
+.maxFicha.excel {
+  --f-claro: #34c987;
+  --f-hondo: #0b7543;
+  --f-tenue: #cff3e0;
+  --f-medio: #9fdfc0;
+}
+.maxFicha > div {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+}
+.maxFicha svg {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 46px;
+  height: 52px;
+  overflow: visible;
+}
+.maxFicha .canto {
+  transform: translateZ(-4px);
+  fill: var(--f-hondo);
+}
+/* Solo hace falta de canto; quieto dejaría una raya en la hoja */
+.maxFicha .lomo {
+  display: none;
+  position: absolute;
+  left: 21.5px;
+  top: 4px;
+  width: 3px;
+  height: 43px;
+  border-radius: 2px;
+  background: var(--f-claro);
+  transform: translateZ(-2.4px) rotateY(90deg);
+}
+.maxFicha.gira .lomo {
+  display: block;
+}
+.maxFicha .placa {
+  left: -1px;
+  top: 25px;
+  height: 24px;
+  transform: translateZ(9px);
+}
+.maxFicha .tenue {
+  stop-color: var(--f-tenue);
+}
+.maxFicha .claro {
+  stop-color: var(--f-claro);
+}
+.maxFicha .hondo {
+  stop-color: var(--f-hondo);
+}
+.maxFicha .doblez,
+.maxFicha .celda {
+  fill: var(--f-medio);
+}
+.maxFicha .dentro path {
+  stroke: var(--f-medio);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+.maxFicha .dentro .fuerte {
+  stroke: var(--f-claro);
+  stroke-width: 2.6;
+}
+.maxFicha .dentro .cuadro {
+  fill: #fff;
+  stroke: var(--f-medio);
+  stroke-width: 1.2;
+}
+.maxFicha .dentro .monte {
+  fill: var(--f-medio);
+  stroke: none;
+}
+.maxFicha .dentro .celda {
+  stroke: none;
+}
+.maxFicha .dentro .reja {
+  stroke-width: 1.2;
+}
+.maxFicha .borde {
   fill: none;
-  stroke-width: 1.6;
+  stroke: rgb(255 255 255 / 0.32);
+}
+.maxFicha .letra path {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2.3;
   stroke-linecap: round;
   stroke-linejoin: round;
-}
-.maxHoja .papel {
-  fill: var(--color-ia-claro);
-}
-.maxHoja .doblez,
-.maxHoja .linea {
-  stroke: var(--color-ia-tinta);
-}
-.maxHoja .acento {
-  stroke: var(--color-brand);
 }
 .maxPronto h2 {
   margin: 0;

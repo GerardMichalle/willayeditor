@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import { Check, ChevronLeft, ChevronRight, LoaderCircle, ShieldCheck, Trash2, X } from 'lucide-react'
 import { IconoCensurar } from './IconosHerramientas'
-import { api, prepareDoc, spec, type Doc, type Sheet } from './model'
+import { api, enviar, prepareDoc, spec, type Doc, type Sheet } from './model'
 
 type Zona = { page: number; x: number; y: number; w: number; h: number }
 type Props = {
@@ -108,7 +108,7 @@ export function Censura({ doc, pages, current, commit, close }: Props) {
     try {
       const data = new FormData()
       data.set('key', doc.key)
-      data.set('pages', new Blob([JSON.stringify(pages.map((s) => spec(s)))]))
+      data.set('pages', new Blob([enviar(pages)]))
       data.set('options', JSON.stringify({ areas: zonas, terms: lista, presets: tipos }))
       data.set('action', 'redact')
       data.set('current', String(current))

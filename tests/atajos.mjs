@@ -31,6 +31,7 @@ try {
     ['v', 'Editar texto (V)'],
     ['t', 'Añadir texto (T)'],
     ['r', 'Resaltar (R)'],
+    ['l', 'Dibujar flechas, figuras y marcas (L)'],
     ['n', 'Añadir nota (N)'],
     ['H', 'Mover por el documento sin cambiar nada (H)'],
   ]) {
@@ -41,6 +42,14 @@ try {
   await page.waitForTimeout(400) // Lo que tarda el navegador de pruebas en quedar a la escucha
   await page.keyboard.press('i')
   await elegir
+
+  // El código QR también, y Esc lo cierra
+  await page.keyboard.press('q')
+  const qr = page.getByRole('dialog', { name: 'Código QR' })
+  await qr.waitFor()
+  assert.equal(await qr.getByLabel('Enlace o texto').inputValue(), '')
+  await page.keyboard.press('Escape')
+  await qr.waitFor({ state: 'detached' })
 
   // La firma se abre y la letra no se cuela en sus campos
   await page.keyboard.press('f')
@@ -61,8 +70,8 @@ try {
   await page.locator('.paper').click({ position: { x: 200, y: 200 } })
   await page.locator('.object textarea').waitFor()
   await page.keyboard.press('Control+a')
-  await page.keyboard.type('hvtnrif')
-  assert.equal(await page.locator('.object textarea').inputValue(), 'hvtnrif')
+  await page.keyboard.type('hvtnrifqabs')
+  assert.equal(await page.locator('.object textarea').inputValue(), 'hvtnrifqabs')
   await page.keyboard.press('Escape')
 
   // Con Ctrl siguen mandando los de siempre
@@ -73,7 +82,7 @@ try {
   await boton('Archivo y proyecto').click()
   await foto('menu-archivo')
   await page.getByRole('button', { name: 'Ayuda y atajos', exact: true }).first().click()
-  assert.equal(await page.locator('.shortcuts section').count(), 5)
+  assert.equal(await page.locator('.shortcuts section').count(), 7)
   await page.waitForTimeout(400)
   await foto('ayuda')
   await page.getByRole('button', { name: 'Entendido' }).click()
@@ -82,15 +91,21 @@ try {
   await page.getByRole('button', { name: 'Procesamiento local seguro' }).click()
   assert.match(await page.locator('.toast').innerText(), /no salen de tu equipo/)
 
-  // Los doce iconos son de la misma familia, y la ventana de cada herramienta usa el suyo
+  // Los trece iconos son de la misma familia, y la ventana de cada herramienta usa el suyo
   await boton('Herramientas PDF (M)').click()
-  assert.equal(await page.locator('.toolsMenu button').count(), 12)
-  assert.equal(await page.locator('.toolsMenu svg.herramienta').count(), 12)
+  assert.equal(await page.locator('.toolsMenu button').count(), 13)
+  assert.equal(await page.locator('.toolsMenu svg.herramienta').count(), 13)
   const grosores = await page
     .locator('.toolsMenu svg.herramienta path:not(.barra)')
     .evaluateAll((l) => [...new Set(l.map((p) => getComputedStyle(p).strokeWidth))])
   assert.equal(grosores.length, 1)
-  for (const nombre of ['Numerar páginas', 'Censurar datos', 'Combinar con lista', 'Flujos en 1 clic']) {
+  for (const nombre of [
+    'Numerar páginas',
+    'Código QR',
+    'Censurar datos',
+    'Combinar con lista',
+    'Flujos en 1 clic',
+  ]) {
     if (!(await page.locator('.toolsMenu').count())) await boton('Herramientas PDF (M)').click()
     await page.locator('.toolsMenu').getByRole('button', { name: nombre }).click()
     await page.locator('.dialogTitle svg.herramienta').waitFor()

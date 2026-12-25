@@ -51,7 +51,7 @@ try {
   await page.goto(url)
   await obj('Casa del Valle').waitFor()
   await t('Herramientas PDF (M)').click()
-  assert.equal(await tools.getByRole('button').count(), 12)
+  assert.equal(await tools.getByRole('button').count(), 13)
   await tools.getByRole('button', { name: 'Combinar con lista', exact: true }).waitFor()
   for (const width of [390, 640, 900, 1024, 1366, 1440]) {
     await page.setViewportSize({ width, height: width === 390 ? 844 : 930 })

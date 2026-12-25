@@ -2,6 +2,7 @@
 // El PDF y los cambios se guardan por separado: el PDF solo se vuelve a copiar cuando cambia.
 import { useEffect, useRef } from 'react'
 import { api, empaquetar, originalDe, spec, uid, type Doc, type Sheet } from './model'
+import { compartir, reunir } from './recursos'
 
 export type Borrador = {
   id: string
@@ -13,7 +14,8 @@ export type Borrador = {
   /** Vista previa de la primera página */
   mini?: Blob
 }
-type Ficha = Borrador & { clave: string; pages: Sheet[] }
+/** `capas`: guardado cuando la pantalla ya mostraba los objetos en el mismo orden que el PDF */
+type Ficha = Borrador & { clave: string; pages: Sheet[]; capas?: boolean }
 
 const BASE = 'willay-borradores'
 let base: Promise<IDBDatabase> | undefined
@@ -50,8 +52,13 @@ async function escribir(cambios: (fichas: IDBObjectStore, archivos: IDBObjectSto
   })
 }
 
-const leerFicha = async (id: string) =>
-  pedir<Ficha | undefined>((await abrirBase()).transaction('fichas').objectStore('fichas').get(id))
+async function leerFicha(id: string) {
+  const ficha = await pedir<Ficha | undefined>(
+    (await abrirBase()).transaction('fichas').objectStore('fichas').get(id),
+  )
+  if (ficha) reunir(ficha.pages)
+  return ficha
+}
 
 export async function listarBorradores(): Promise<Borrador[]> {
   const fichas = await pedir<Ficha[]>(
@@ -76,7 +83,10 @@ export async function leerBorrador(id: string) {
     (await abrirBase()).transaction('archivos').objectStore('archivos').get(id),
   )
   if (!ficha || !pdf) throw Error('No se encontró el borrador')
-  const archivo = new File([empaquetar(ficha.nombre, ficha.pages, pdf)], ficha.nombre + '.pliego')
+  const archivo = new File(
+    [empaquetar(ficha.nombre, ficha.pages, pdf, !!ficha.capas)],
+    ficha.nombre + '.pliego',
+  )
   return { archivo, origen: ficha.origen }
 }
 
@@ -94,7 +104,8 @@ export async function completarVista(id: string) {
     const mini = await miniatura(id, key, ficha.pages[0])
     // Se vuelve a leer: entretanto pudo eliminarse o guardarse de nuevo
     const ahora = await leerFicha(id)
-    if (mini && ahora && !ahora.mini) await escribir((fichas) => void fichas.put({ ...ahora, mini }))
+    if (mini && ahora && !ahora.mini)
+      await escribir((fichas) => void fichas.put({ ...ahora, pages: compartir(ahora.pages), mini }))
     return mini
   } finally {
     await api('close', { key }).catch(() => {})
@@ -136,7 +147,9 @@ async function guardar(id: string, doc: Doc, pages: Sheet[], origen: string) {
     nombre: doc.name,
     actualizado: Date.now(),
     paginas: pages.length,
-    pages,
+    // Un logo en cien páginas ocupa como uno solo
+    pages: compartir(pages),
+    capas: true,
   }
   await escribir((fichas, archivos) => {
     fichas.put(ficha)

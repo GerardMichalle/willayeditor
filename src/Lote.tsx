@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Check, FileSpreadsheet, FileText, FolderOpen, LoaderCircle, ShieldCheck, X } from 'lucide-react'
 import { IconoLista } from './IconosHerramientas'
 import { contarExportacion, marcaPendiente } from './plan'
-import { api, save, spec, type Doc, type Sheet } from './model'
+import { api, enviar, save, type Doc, type Sheet } from './model'
 import { camposDe, emparejar, leerLista, type Lista } from './loteModelo'
 
 type Props = { doc: Doc; pages: Sheet[]; current: number; close: () => void }
@@ -73,7 +73,7 @@ export function Lote({ doc, pages, current, close }: Props) {
       )
       const data = new FormData()
       data.set('key', doc.key)
-      data.set('pages', new Blob([JSON.stringify(pages.map((p) => spec(p)))]))
+      data.set('pages', new Blob([enviar(pages)]))
       const marca = marcaPendiente()
       data.set(
         'options',
