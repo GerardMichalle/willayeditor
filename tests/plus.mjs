@@ -145,13 +145,14 @@ try {
     const exportar = async () => {
       await page.reload()
       await page.getByRole('button', { name: 'Documento en blanco' }).click()
+      await page.getByRole('button', { name: 'Abrir lienzo libre' }).click()
       await page.locator('.paper').waitFor()
       await page.waitForTimeout(700)
       if (await page.locator('[role=dialog]').count()) await page.keyboard.press('Escape')
       const insignia = await page.locator('.cupo').innerText()
       const baja = page.waitForEvent('download')
       await page.keyboard.press('Control+s')
-      await page.locator('.toast', { hasText: 'Descarga preparada' }).waitFor()
+      await page.locator('.toast', { hasText: 'Descargado' }).waitFor()
       await baja
       return [insignia.trim(), await page.locator('.toast').innerText()]
     }

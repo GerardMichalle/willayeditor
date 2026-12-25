@@ -1,0 +1,110 @@
+/* Letras del modo de escritura: la instalada en el equipo o, si falta, una libre que mide exactamente lo mismo
+   (Tinos, Arimo y Cousine, SIL OFL). Así los renglones caen igual en cualquier computadora o celular. */
+@font-face {
+  font-family: 'Willay Times';
+  src:
+    local('Times New Roman'), local('TimesNewRomanPSMT'),
+    url('@fontsource/tinos/files/tinos-latin-400-normal.woff2');
+}
+@font-face {
+  font-family: 'Willay Times';
+  font-weight: 700;
+  src:
+    local('Times New Roman Bold'), local('Times New Roman Negrita'), local('TimesNewRomanPS-BoldMT'),
+    url('@fontsource/tinos/files/tinos-latin-700-normal.woff2');
+}
+@font-face {
+  font-family: 'Willay Times';
+  font-style: italic;
+  src:
+    local('Times New Roman Italic'), local('Times New Roman Cursiva'), local('TimesNewRomanPS-ItalicMT'),
+    url('@fontsource/tinos/files/tinos-latin-400-italic.woff2');
+}
+@font-face {
+  font-family: 'Willay Times';
+  font-weight: 700;
+  font-style: italic;
+  src:
+    local('Times New Roman Bold Italic'), local('Times New Roman Negrita Cursiva'),
+    local('TimesNewRomanPS-BoldItalicMT'), url('@fontsource/tinos/files/tinos-latin-700-italic.woff2');
+}
+@font-face {
+  font-family: 'Willay Arial';
+  src: local('Arial'), local('ArialMT'), url('@fontsource/arimo/files/arimo-latin-400-normal.woff2');
+}
+@font-face {
+  font-family: 'Willay Arial';
+  font-weight: 700;
+  src:
+    local('Arial Bold'), local('Arial Negrita'), local('Arial-BoldMT'),
+    url('@fontsource/arimo/files/arimo-latin-700-normal.woff2');
+}
+@font-face {
+  font-family: 'Willay Arial';
+  font-style: italic;
+  src:
+    local('Arial Italic'), local('Arial Cursiva'), local('Arial-ItalicMT'),
+    url('@fontsource/arimo/files/arimo-latin-400-italic.woff2');
+}
+@font-face {
+  font-family: 'Willay Arial';
+  font-weight: 700;
+  font-style: italic;
+  src:
+    local('Arial Bold Italic'), local('Arial Negrita Cursiva'), local('Arial-BoldItalicMT'),
+    url('@fontsource/arimo/files/arimo-latin-700-italic.woff2');
+}
+@font-face {
+  font-family: 'Willay Calibri';
+  src: local('Calibri'), local('Carlito'), url('../../assets/fuentes/Carlito-Regular.ttf');
+}
+@font-face {
+  font-family: 'Willay Calibri';
+  font-weight: 700;
+  src:
+    local('Calibri Bold'), local('Calibri Negrita'), local('Carlito Bold'),
+    url('../../assets/fuentes/Carlito-Bold.ttf');
+}
+@font-face {
+  font-family: 'Willay Calibri';
+  font-style: italic;
+  src:
+    local('Calibri Italic'), local('Calibri Cursiva'), local('Carlito Italic'),
+    url('../../assets/fuentes/Carlito-Italic.ttf');
+}
+@font-face {
+  font-family: 'Willay Calibri';
+  font-weight: 700;
+  font-style: italic;
+  src:
+    local('Calibri Bold Italic'), local('Calibri Negrita Cursiva'), local('Carlito Bold Italic'),
+    url('../../assets/fuentes/Carlito-BoldItalic.ttf');
+}
+@font-face {
+  font-family: 'Willay Courier';
+  src:
+    local('Courier New'), local('CourierNewPSMT'),
+    url('@fontsource/cousine/files/cousine-latin-400-normal.woff2');
+}
+@font-face {
+  font-family: 'Willay Courier';
+  font-weight: 700;
+  src:
+    local('Courier New Bold'), local('Courier New Negrita'), local('CourierNewPS-BoldMT'),
+    url('@fontsource/cousine/files/cousine-latin-700-normal.woff2');
+}
+@font-face {
+  font-family: 'Willay Courier';
+  font-style: italic;
+  src:
+    local('Courier New Italic'), local('Courier New Cursiva'), local('CourierNewPS-ItalicMT'),
+    url('@fontsource/cousine/files/cousine-latin-400-italic.woff2');
+}
+@font-face {
+  font-family: 'Willay Courier';
+  font-weight: 700;
+  font-style: italic;
+  src:
+    local('Courier New Bold Italic'), local('Courier New Negrita Cursiva'),
+    local('CourierNewPS-BoldItalicMT'), url('@fontsource/cousine/files/cousine-latin-700-italic.woff2');
+}

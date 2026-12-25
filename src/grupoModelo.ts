@@ -63,6 +63,18 @@ export function repartir(p: Sheet, objetos: Block[], eje: Eje) {
   return cambiarVarios(p, objetos, (b) => ({ [eje]: lugar.get(b.id)! }))
 }
 
+/** Una tabla con todo lo que lleva dentro: se mueve como una sola pieza. */
+export function piezasDe(p: Sheet, tabla: Block) {
+  const dentro = p.blocks.filter((b) => {
+    if (b.id === tabla.id || b.embedded) return false
+    const c = bounds(b),
+      x = c.x + c.w / 2,
+      y = c.y + c.h / 2
+    return x > tabla.x && x < tabla.x + tabla.w && y > tabla.y && y < tabla.y + tabla.h
+  })
+  return [tabla, ...dentro]
+}
+
 const anadido = (b: Block) => !!b.changed && !b.embedded
 /** Todo lo que el usuario puso o cambió en la hoja. */
 export const anadidos = (p: Sheet) => p.blocks.filter(anadido)

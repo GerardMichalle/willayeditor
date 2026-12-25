@@ -2,7 +2,8 @@ import * as pdf from 'mupdf'
 import type { Trazo } from '../figuras'
 import type { Block } from '../model'
 import { inspect, fonts, type Source } from './engineText'
-import { carlito } from './carlito'
+import { extra } from '../letras'
+import { archivoDe, cargadas } from './letras'
 export { inspect, fonts }
 
 type Resources = Record<string, Record<string, pdf.PDFObject>>
@@ -72,10 +73,11 @@ function remove(page: pdf.PDFPage, rects: pdf.Rect[], kind: 'text' | 'image') {
   page._annots = null
 }
 
-function fontName(item: Edit) {
-  if (item.font === 'Calibri' && carlito.size)
-    return 'Carlito-' + (item.bold ? (item.italic ? 'BoldItalic' : 'Bold') : item.italic ? 'Italic' : 'Regular')
-  if (item.font === 'Times New Roman')
+/** `propia`: la del motor que más se parece, para los signos que la letra elegida no trae. */
+function fontName(item: Edit, propia = false) {
+  const archivo = archivoDe(item)
+  if (!propia && archivo && cargadas.has(archivo)) return archivo
+  if (item.font === 'Times New Roman' || extra(item.font ?? '')?.reemplazo === 'serif')
     return 'Times-' + (item.bold ? (item.italic ? 'BoldItalic' : 'Bold') : item.italic ? 'Italic' : 'Roman')
   return (
     (item.font === 'Courier New' ? 'Courier' : 'Helvetica') +
@@ -120,7 +122,7 @@ function createLayer(page: pdf.PDFPage) {
   function typeface(name: string) {
     let face = typefaces.get(name)
     if (!face) {
-      const data = carlito.get(name)
+      const data = cargadas.get(name)
       const font = data ? new pdf.Font(name, data) : new pdf.Font(name)
       face = { font, key: register('Font', doc.addFont(font)) }
       typefaces.set(name, face)
@@ -140,7 +142,8 @@ function createLayer(page: pdf.PDFPage) {
   }
   function paintText(item: Edit, invisible = false) {
     if (!item.text?.trim()) return
-    const face = typeface(fontName(item))
+    const name = fontName(item)
+    const face = typeface(name)
     const size = item.size ?? 12,
       spacing = item.letterSpacing ?? 0,
       width = item.w ?? 0
@@ -158,6 +161,10 @@ function createLayer(page: pdf.PDFPage) {
         let selected = face
         const code = char.codePointAt(0)!
         let gid = face.font.encodeCharacter(code)
+        if (!gid && cargadas.has(name)) {
+          selected = typeface(fontName(item, true))
+          gid = selected.font.encodeCharacter(code)
+        }
         if (!gid && code >= 0x2e80 && code <= 0xffef) {
           selected = typeface('zh-Hans')
           gid = selected.font.encodeCharacter(code)

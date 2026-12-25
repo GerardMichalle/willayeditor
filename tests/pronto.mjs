@@ -66,7 +66,7 @@ try {
   for (const [nombre, [final, texto]] of Object.entries(ejemplos)) {
     await probar(quieta, nombre)
     assert.match(await dice(quieta), final)
-    assert.match((await quieta.locator('.maxHoja').textContent()).replace(/\s+/g, ' '), texto)
+    await quieta.locator('.maxHoja').filter({ hasText: texto }).waitFor({ timeout: 2000 })
     assert.equal(await quieta.locator('.maxCursor.esta').count(), 0)
   }
   assert.deepEqual(errores, [])

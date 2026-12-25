@@ -29,6 +29,7 @@ try {
 
     // Un documento sin cambios no crea borrador
     await page.getByRole('button', { name: 'Documento en blanco' }).click()
+    await page.getByRole('button', { name: 'Abrir lienzo libre' }).click()
     await page.getByRole('button', { name: 'Inicio' }).click()
     await page.getByRole('heading', { name: '¿Qué quieres hacer hoy?' }).waitFor()
     await page.waitForTimeout(500)
@@ -36,6 +37,7 @@ try {
 
     // Volver al inicio guarda lo que se estaba haciendo
     await page.getByRole('button', { name: 'Documento en blanco' }).click()
+    await page.getByRole('button', { name: 'Abrir lienzo libre' }).click()
     await escribir(page, 'Primer borrador')
     await page.getByRole('button', { name: 'Inicio' }).click()
     await page.locator('.inicioBorradores li').first().waitFor()

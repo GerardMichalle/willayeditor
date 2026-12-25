@@ -248,7 +248,7 @@ export function Toolbox({ doc, pages, current, close, discuss, go, action, commi
                 : '')
             : action === 'protect'
               ? 'Protección activada al exportar'
-              : item[1] + ' · Cambio aplicado'
+              : 'Cambio aplicado'
         commit(next, Math.min(next.pages.length - 1, position), status)
         return
       }

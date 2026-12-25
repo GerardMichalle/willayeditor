@@ -19,6 +19,7 @@ import {
   PaintBucket,
   Pencil,
   Square,
+  Table2,
   Trash2,
   X,
   type LucideIcon,
@@ -36,6 +37,7 @@ export const NOMBRES: Record<Figura, [string, LucideIcon]> = {
   circulo: ['Círculo', Circle],
   check: ['Check', Check],
   equis: ['Equis', X],
+  tabla: ['Tabla', Table2],
 }
 const RELLENOS = [
   [undefined, 'Vacío'],

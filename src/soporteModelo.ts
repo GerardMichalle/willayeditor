@@ -111,7 +111,7 @@ const palabras = (limpio: string) =>
 
 // Solas dicen poco: «abre la firma» trata de la firma, no de abrir
 const GENERICAS = new Set(
-  'abrir poner quitar borrar eliminar editar modificar guardar enviar mandar mover cambiar convertir insertar crear texto* pagina* hoja* imagen* app version pdf documento* archivo*'.split(
+  'abrir poner quitar borrar eliminar editar modificar guardar enviar mandar mover cambiar convertir insertar crear texto* pagina* hoja* imagen* app version pdf documento* archivo* informe* reporte* ensayo* tesi tesis monografia* portada* caratula* indice*'.split(
     ' ',
   ),
 )

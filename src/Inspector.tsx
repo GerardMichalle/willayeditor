@@ -1,5 +1,5 @@
 import { scanCandidate } from './model'
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
   AlignCenter,
   AlignJustify,
@@ -17,6 +17,7 @@ import {
   PanelRightClose,
   Plus,
   Strikethrough,
+  Table2,
   Trash2,
   Underline,
   WrapText,
@@ -37,6 +38,8 @@ import { esFoto, girar, type AccionImagen } from './imagenModelo'
 import { NOMBRES, PanelFigura, PanelVarios } from './BarraDibujo'
 import { esFigura } from './dibujoModelo'
 import { esLinea, esMarca } from './figuras'
+import { porCargar } from './letras'
+import { OpcionesLetra } from './OpcionesLetra'
 
 export function NumberBox({
   value,
@@ -160,6 +163,8 @@ type Props = {
   add: () => void
   ocr: () => void
   edit: () => void
+  /** Abre Estructura en la tabla elegida. */
+  editarTabla: () => void
   reset: () => void
   split: () => void
   fragment: boolean
@@ -181,6 +186,7 @@ export function Inspector({
   add,
   ocr,
   edit,
+  editarTabla,
   reset,
   split,
   fragment,
@@ -190,6 +196,20 @@ export function Inspector({
   varios,
 }: Props) {
   const [position, setPosition] = useState(false)
+  // Una letra que se descarga se pone al llegar, porque los renglones se miden con ella
+  const [porPoner, setPorPoner] = useState('')
+  const vivo = useRef({ id: b?.id, change, font: '' })
+  Object.assign(vivo.current, { id: b?.id, change })
+  async function ponerLetra(font: string) {
+    const { id } = vivo.current
+    vivo.current.font = font
+    setPorPoner(font)
+    await porCargar([font])
+    // Mientras llegaba se pudo elegir otra letra u otro texto
+    if (vivo.current.font !== font) return
+    setPorPoner('')
+    if (vivo.current.id === id) vivo.current.change({ font })
+  }
   const text = b?.kind === 'text',
     scan = scanCandidate(p) && !p.blocks.some((x) => x.kind === 'text')
   const ocrEdited = p.ocr && p.recognized?.some((item) => p.hidden.includes(item.id))
@@ -296,14 +316,10 @@ export function Inspector({
                 <select
                   aria-label="Fuente"
                   title={'Fuente original: ' + (original || b.font)}
-                  value={b.font}
-                  onChange={(e) => change({ font: e.target.value })}
+                  value={porPoner || b.font}
+                  onChange={(e) => ponerLetra(e.target.value)}
                 >
-                  {fonts.map((font) => (
-                    <option key={font} style={{ fontFamily: font }}>
-                      {font}
-                    </option>
-                  ))}
+                  <OpcionesLetra letras={fonts} />
                 </select>
                 <ChevronDown />
               </div>
@@ -386,7 +402,14 @@ export function Inspector({
               </h3>
               {esFigura(b) ? (
                 <PanelFigura b={b} change={change}>
-                  <Orden p={p} b={b} hacer={ajustarImagen} />
+                  {b.shape === 'tabla' ? (
+                    <button className="outline" onClick={editarTabla}>
+                      <Table2 />
+                      Editar celdas y bordes
+                    </button>
+                  ) : (
+                    <Orden p={p} b={b} hacer={ajustarImagen} />
+                  )}
                 </PanelFigura>
               ) : esFoto(b) ? (
                 <PanelImagen
@@ -498,6 +521,7 @@ export function Inspector({
               <div className="row metrics">
                 {(['x', 'y', 'w', 'h'] as const)
                   .filter((k) => k !== 'h' || !(text || esLinea(b)))
+                  .filter((k) => b.shape !== 'tabla' || k === 'x' || k === 'y')
                   .map((k) => (
                     <NumberBox
                       key={k}
@@ -517,7 +541,7 @@ export function Inspector({
                       onSet={(n) => change(k === 'w' ? { w: n, fixed: true } : { [k]: n })}
                     />
                   ))}
-                {((text && !b.note) || esFoto(b) || (esFigura(b) && !esMarca(b.shape))) && (
+                {((text && !b.note) || esFoto(b) || (esFigura(b) && !esMarca(b.shape) && b.shape !== 'tabla')) && (
                   <NumberBox
                     title={'Rotación ' + (text ? 'del texto' : esFigura(b) ? 'del dibujo' : 'de la imagen')}
                     min={-360}
@@ -544,7 +568,7 @@ export function Inspector({
               </span>
             </p>
           )}
-          {!esFoto(b) && serie && serie.paginas > 1 && (
+          {!esFoto(b) && b.shape !== 'tabla' && serie && serie.paginas > 1 && (
             <section className="opciones">
               <EnTodas serie={serie} hacer={ajustarImagen} />
             </section>

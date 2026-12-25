@@ -63,6 +63,7 @@ try {
     // Con documento: sabe cuál es, recuerda la conversación al volver y abre la herramienta
     await page.reload()
     await page.getByRole('button', { name: 'Documento en blanco' }).click()
+    await page.getByRole('button', { name: 'Abrir lienzo libre' }).click()
     await page.locator('.paper').waitFor()
     await page.waitForTimeout(600)
     if (await page.locator('[role=dialog]').count()) await page.keyboard.press('Escape')

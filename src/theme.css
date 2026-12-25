@@ -36,6 +36,10 @@
   --color-solid: #17181a; /* avisos y pistas oscuras (siempre con texto blanco) */
   --color-on-solid: #ffffff;
   --color-page: #ffffff; /* la hoja del PDF: blanca en ambos temas */
+  --color-escrito: #000000; /* lo que se escribe desde cero, sus pistas y sus tablas */
+  --color-pista: #a3a6ad;
+  --color-linea-tabla: #8a8d94;
+  --color-celda-cabecera: #edeff2;
 
   /* Estados (con su versión suave y una de texto con buen contraste) */
   --color-ok: #1f9d55;

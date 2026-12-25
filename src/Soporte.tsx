@@ -174,7 +174,7 @@ export function Soporte({ close, documento, hacer }: Props) {
   const escribiendo = porDecir.length > 0
   // Sin un documento abierto, lo primero es abrir uno
   const boton = (accion: [Accion, string]): [Accion, string] =>
-    documento || ['abrir', 'blanco', 'planes', 'equipo'].includes(accion[0])
+    documento || ['abrir', 'blanco', 'atajos', 'planes', 'equipo'].includes(accion[0])
       ? accion
       : ['abrir', 'Abrir un PDF']
 

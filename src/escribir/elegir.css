@@ -1,0 +1,113 @@
+.dialog.elegirBox {
+  width: min(660px, 94vw);
+  max-height: 92dvh;
+  overflow: auto;
+}
+.elegirFormatos {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.elegirFormatos button {
+  display: grid;
+  grid-template-columns: 58px minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  column-gap: 12px;
+  row-gap: 3px;
+  align-items: start;
+  justify-content: start;
+  height: auto;
+  min-height: 104px;
+  padding: 12px;
+  border: 1px solid var(--color-line);
+  border-radius: 14px;
+  text-align: left;
+  white-space: normal;
+}
+.elegirFormatos button:hover:not(:disabled) {
+  background: var(--color-canvas);
+  border-color: var(--color-brand-line);
+}
+.elegirFormatos svg {
+  grid-row: 1 / 3;
+  width: 58px;
+  height: 76px;
+  overflow: visible;
+  transition: transform 0.25s var(--ease);
+}
+.elegirFormatos button:is(:hover, :focus-visible) svg {
+  transform: translateY(-2px);
+}
+.elegirFormatos svg rect {
+  fill: var(--color-paper);
+  stroke: var(--color-line-2);
+  stroke-width: 1.4;
+}
+.elegirFormatos svg path {
+  fill: none;
+  stroke: var(--color-line-2);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.elegirFormatos svg .fuerte {
+  stroke: var(--color-ink-3);
+}
+.elegirFormatos svg .rojo {
+  stroke: var(--color-brand);
+  stroke-width: 2.6;
+}
+.elegirFormatos svg .cursor {
+  stroke: var(--color-brand);
+  stroke-width: 2;
+  animation: elegir-cursor 1.1s steps(1, end) 6;
+}
+@keyframes elegir-cursor {
+  50% {
+    opacity: 0;
+  }
+}
+.elegirFormatos strong {
+  font-size: 13.5px;
+  font-weight: 620;
+  line-height: 1.3;
+  padding-top: 3px;
+}
+.elegirFormatos small {
+  font-size: 12px;
+  font-weight: 420;
+  line-height: 1.4;
+  color: var(--color-muted);
+}
+.dialog .elegirLienzo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 6px;
+  margin: 14px 0 0;
+  font-size: 12.5px;
+}
+.elegirLienzo button {
+  height: 30px;
+  color: var(--color-brand-text);
+  font-weight: 600;
+}
+@media (max-width: 620px) {
+  .elegirLienzo button {
+    margin-left: -10px;
+  }
+  .elegirFormatos {
+    grid-template-columns: 1fr;
+  }
+  .elegirFormatos button {
+    min-height: 0;
+  }
+  .elegirFormatos svg {
+    width: 46px;
+    height: 60px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .elegirFormatos svg .cursor {
+    animation: none;
+  }
+}

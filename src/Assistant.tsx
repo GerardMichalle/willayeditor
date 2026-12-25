@@ -104,7 +104,7 @@ type Props = {
   insert: (text: string, title: string) => void
   replace: (target: Target, text: string, size?: number) => void
   diff?: { text: string }
-  notify: (s: string) => void
+  notify: (s: string, hecho?: boolean) => void
   /** Abre «Crear con Max»; sin definir mientras no esté activo. */
   crear?: () => void
   /** Max hace estos cambios en el documento, con su cursor */
@@ -1059,7 +1059,7 @@ export function Assistant({
                       onClick={async () => {
                         try {
                           await navigator.clipboard.writeText(result.text)
-                          notify('Respuesta copiada')
+                          notify('Copiado', true)
                         } catch {
                           setError('Selecciona la respuesta y usa Ctrl+C')
                         }

@@ -74,6 +74,8 @@ export class OfficeArchive extends Archive {
       <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
       <Default Extension="xml" ContentType="application/xml"/>
       <Default Extension="png" ContentType="image/png"/>
+      <Default Extension="jpeg" ContentType="image/jpeg"/>
+      <Default Extension="odttf" ContentType="application/vnd.openxmlformats-officedocument.obfuscatedFont"/>
       ${this.types.join('')}</Types>`,
     )
     return this.finish()

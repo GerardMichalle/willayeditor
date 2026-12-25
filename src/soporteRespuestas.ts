@@ -74,6 +74,14 @@ export const temas: Tema[] = [
       'Haz clic en el texto y usa el panel de propiedades de la derecha: fuente, tamaño, negrita, color, alineación y espacios. Se aplica a todo el cuadro. Para una sola palabra, selecciónala y pulsa “Separar selección en otro cuadro”',
   },
   {
+    id: 'letras',
+    titulo: 'Qué letras hay',
+    claves:
+      'que letras*, que fuentes*, mas letras, mas fuentes, otras letras, otras fuentes, letra* bonita*, fuente* bonita*, letra* elegante*, letra* aesthetic, letra* aestetic, fuente* aesthetic, fuente* aestetic, letra* moderna*, letra* manuscrita*, poner letra a mano, letra* tipo a mano, letra* para titulo*, cuantas letras*, cuantas fuentes*, lista letras*, tipos letra*, poppins, montserrat, roboto, open sans, garamond, pacifico, caveat, google fonts, instalar letra*, instalar fuente*, subir letra*, subir fuente*',
+    respuesta:
+      'Además de las de siempre hay 20 letras más, en cuatro grupos: Modernas, Elegantes, A mano y Para títulos. Cada una se descarga solo al usarla y viaja dentro del archivo, así tu PDF se ve igual en cualquier equipo',
+  },
+  {
     id: 'mover',
     titulo: 'Mover o cambiar el tamaño de algo',
     claves:
@@ -148,7 +156,7 @@ export const temas: Tema[] = [
     claves:
       'tabla*, editar tabla*, celda*, fila*, columna*, agregar fila*, modificar tabla*, cuadro excel, ordenar columna*',
     respuesta:
-      'En “Estructura” detecto las tablas del documento y puedes cambiar cada celda, o corregir el orden de las columnas',
+      'En “Estructura”, pestaña “Tablas”, aparecen las tablas del documento. Cambias cada celda y, si la creaste aquí, también sus bordes',
     accion: ['estructura', 'Abrir Estructura'],
   },
   {
@@ -157,8 +165,8 @@ export const temas: Tema[] = [
     claves:
       'crear tabla*, insertar tabla*, agregar tabla*, anadir tabla*, nueva tabla, hacer tabla*, poner tabla*, dibujar tabla*',
     respuesta:
-      'Todavía no se pueden crear tablas desde cero, solo editar las que ya trae tu PDF. Puedes hacerla en Excel o Word y añadirla como imagen',
-    accion: ['imagen', 'Insertar imagen'],
+      'En un documento que escribes aquí, sí: pulsa “Insertar tabla” y elige cuántas filas y columnas. En un PDF abierto, ve a “Estructura”, pestaña “Tablas”, y pulsa “Poner en la hoja”. Sale con bordes y la mueves donde quieras',
+    accion: ['blanco', 'Empezar un documento'],
   },
   {
     id: 'formas',
@@ -227,7 +235,7 @@ export const temas: Tema[] = [
     claves:
       'encabezado*, pie pagina*, poner encabezado*, poner pie pagina*, membrete*, cabecera*, texto en todas pagina*',
     respuesta:
-      'Escríbelo arriba o al pie con “Añadir texto”, tócalo y elige “Poner en todas las páginas”. Para el número de cada página hay una herramienta aparte: “Numerar páginas”',
+      'Escríbelo arriba o al pie con “Añadir texto”, tócalo y elige “Poner en todas las páginas”. Para el número de cada página hay una herramienta aparte: “Numerar páginas”. Si el documento lo escribes aquí, todo eso está en el panel “Hoja”',
     accion: ['texto', 'Añadir texto'],
   },
   {
@@ -340,7 +348,7 @@ export const temas: Tema[] = [
     claves:
       'formulario*, rellenar, llenar, rellenar formulario*, llenar formulario*, crear formulario*, campo*, casilla*, crear campo*, ficha*, completar datos',
     respuesta:
-      'En “Estructura”, pestaña “Formularios”, puedes rellenar los campos del PDF o crear nuevos dibujándolos en la hoja',
+      'En “Estructura”, pestaña “Formularios”, rellenas los campos del PDF o pones nuevos: un espacio para escribir o una casilla para marcar, con su texto al lado. Quien reciba el PDF podrá completarlos',
     accion: ['estructura', 'Abrir Estructura'],
   },
   {
@@ -464,7 +472,7 @@ export const temas: Tema[] = [
     claves:
       'cambiar tamano hoja*, cambiar tamano pagina*, tamano hoja*, tamano pagina*, tamano papel, a4, hoja oficio, tamano oficio, tamano carta, margen*, medida* hoja, recortar pagina*, recortar hoja*',
     respuesta:
-      'Por ahora no se puede cambiar el tamaño ni los márgenes de la hoja. Sí puedes ajustarlo al imprimir, desde las opciones de tu impresora',
+      'En un documento que escribes aquí, sí: el papel, la posición y los márgenes están en el panel “Hoja”. En un PDF que ya existe todavía no, pero puedes ajustarlo al imprimir, desde las opciones de tu impresora',
   },
   {
     id: 'girar',
@@ -571,11 +579,74 @@ export const temas: Tema[] = [
   },
   {
     id: 'blanco',
-    titulo: 'Crear un PDF en blanco',
+    titulo: 'Escribir un documento',
     claves:
-      'hacer contrato*, crear contrato*, tesis, hacer tesis, afiche*, hacer afiche*, blanco, pdf blanco, documento blanco, hoja blanco, pagina blanco, crear pdf*, crear documento*, nuevo pdf, nuevo documento, desde cero, hacer pdf*, hacer carta*, hacer documento*, carta, oficio, solicitud, curriculum, cv, redactar carta*',
-    respuesta: 'Empieza con una hoja vacía y agrégale texto, imágenes, notas o tu firma',
-    accion: ['blanco', 'Crear uno en blanco'],
+      'hacer contrato*, crear contrato*, afiche*, hacer afiche*, escribir documento*, escribir desde cero, escribir como word, escribir trabajo*, hacer trabajo*, blanco, pdf blanco, documento blanco, hoja blanco, pagina blanco, crear pdf*, crear documento*, nuevo pdf, nuevo documento, desde cero, hacer pdf*, hacer carta*, hacer documento*, carta, oficio, solicitud, curriculum, cv, redactar carta*',
+    respuesta:
+      'En “Documento en blanco” escribes directo en la hoja, como en Word, y al terminar lo descargas en PDF o en Word. Puedes empezar con un formato listo: APA 7, ensayo, texto argumentativo, informe o nota periodística',
+    accion: ['blanco', 'Empezar un documento'],
+    sugerido: true,
+  },
+  {
+    id: 'apa',
+    titulo: 'Trabajo en formato APA 7',
+    claves:
+      'apa, apa 7, formato apa, trabajo* apa, hacer trabajo* apa, hacer documento* apa, documento* apa, norma* apa, apa septima, septima edicion, trabajo universidad, trabajo universitario*, trabajo monografico, monografia*, hacer monografia*, tesis, hacer tesis, escribir tesis, caratula*, hacer caratula*, portada*, hacer portada*',
+    respuesta:
+      'Elige “APA 7” al crear el documento. Ya trae la portada, Times New Roman 12, doble espacio, sangrías y el número de página. Mientras escribes, la guía te dice qué falta',
+    accion: ['blanco', 'Empezar un documento'],
+  },
+  {
+    id: 'citas',
+    titulo: 'Citas y referencias',
+    claves:
+      'cita*, citar, como cito, hacer cita*, cita* apa, cita* textual*, referencia*, referencia* bibliografica*, bibliografia*, hacer bibliografia*, fuente* consultada*',
+    respuesta:
+      'Escribe la cita entre paréntesis, así: (Apellido, 2024), y su referencia al final. En el formato APA 7, la guía te avisa si a una cita le falta su referencia o al revés',
+    accion: ['blanco', 'Empezar un documento'],
+  },
+  {
+    id: 'ensayo',
+    titulo: 'Ensayo o texto argumentativo',
+    claves:
+      'ensayo*, hacer ensayo*, escribir ensayo*, argumentativo*, texto argumentativo*, texto* expositivo*, argumento*, conector*',
+    respuesta:
+      'Los dos tienen su formato listo. Cada parte trae una pista de qué escribir, que desaparece al empezar, y en la guía hay conectores para unir tus ideas',
+    accion: ['blanco', 'Empezar un documento'],
+  },
+  {
+    id: 'informe',
+    titulo: 'Hacer un informe',
+    claves: 'informe*, hacer informe*, escribir informe*, reporte*, hacer reporte*, formato informe*, memorando*, memorandum*',
+    respuesta:
+      'El formato “Informe” ya trae los datos de entrada (para, de, asunto y fecha), el resumen, los hallazgos y las recomendaciones, con los títulos numerados',
+    accion: ['blanco', 'Empezar un documento'],
+  },
+  {
+    id: 'periodismo',
+    titulo: 'Escribir una nota periodística',
+    claves:
+      'nota periodistica*, nota* prensa, escribir noticia*, hacer noticia*, redactar noticia*, periodismo, periodista*, periodistico*, titular*, bajada, reportaje*, cronica*',
+    respuesta:
+      'El formato “Nota periodística” trae titular, bajada, firma, entrada y cuerpo. La guía te avisa si falta una parte, si el titular quedó largo o si no citas a ninguna fuente',
+    accion: ['blanco', 'Empezar un documento'],
+  },
+  {
+    id: 'indice',
+    titulo: 'Hacer un índice',
+    claves: 'indice*, hacer indice*, crear indice*, insertar indice*, indice automatico, tabla* contenido*',
+    respuesta:
+      'En un documento que escribes aquí, pulsa “Insertar índice”. Se arma solo con tus títulos y se pone al día cuando cambian de página',
+    accion: ['blanco', 'Empezar un documento'],
+  },
+  {
+    id: 'palabras',
+    titulo: 'Contar palabras',
+    claves:
+      'contar palabra*, cuenta palabra*, cuanta* palabra*, contador palabra*, numero palabra*, cantidad palabra*, contar caracter*, cuanto* caracter*',
+    respuesta:
+      'Al escribir un documento aquí, abajo ves cuántas palabras llevas. Si seleccionas una parte, cuenta solo esa. En la guía también están los caracteres y el tiempo de lectura',
+    accion: ['blanco', 'Empezar un documento'],
   },
   {
     id: 'abrirword',
@@ -700,9 +771,10 @@ export const temas: Tema[] = [
   {
     id: 'estructura',
     titulo: 'Para qué sirve Estructura',
-    claves: 'estructura, que es estructura, boton estructura, orden lectura',
+    claves:
+      'estructura, que es estructura, boton estructura, orden lectura, mover parrafo*, subir parrafo*, bajar parrafo*, cambiar orden parrafo*, reordenar',
     respuesta:
-      'Con “Estructura” corriges el orden de las columnas, editas las tablas y rellenas o creas campos de formulario',
+      'Con “Estructura” subes o bajas los párrafos de la hoja, creas o editas tablas con bordes y pones campos para que otros rellenen',
     accion: ['estructura', 'Abrir Estructura'],
   },
   {
@@ -912,8 +984,8 @@ export const temas: Tema[] = [
     claves:
       'plantilla*, modelo*, modelo contrato, modelo carta, formato contrato, formato carta, necesito formato, tienen formato*',
     respuesta:
-      'Todavía no hay plantillas. Puedes abrir un PDF tuyo y usarlo de modelo, o empezar con una hoja en blanco',
-    accion: ['blanco', 'Crear uno en blanco'],
+      'Al crear un documento puedes empezar con APA 7, ensayo, texto argumentativo, informe o nota periodística. Para un contrato o una carta, usa la hoja en blanco o abre un PDF tuyo como modelo',
+    accion: ['blanco', 'Empezar un documento'],
   },
   {
     id: 'legal',

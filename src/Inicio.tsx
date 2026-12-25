@@ -36,7 +36,7 @@ type Props = {
   soporte: () => void
   /** Crear un documento o un Excel con Max; sin definir mientras no esté activo. */
   crear?: () => void
-  continuar: (id: string) => void
+  continuar: (id: string, escrito?: boolean) => void
 }
 
 const fecha = new Intl.DateTimeFormat('es-PE', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })
@@ -52,7 +52,7 @@ function Vista({ mini }: { mini?: Blob }) {
   return <span className="vista">{url ? <img src={url} alt="" /> : <FileText />}</span>
 }
 
-function MisBorradores({ continuar }: { continuar: (id: string) => void }) {
+function MisBorradores({ continuar }: Pick<Props, 'continuar'>) {
   const [lista, setLista] = useState<Borrador[]>([])
   const [borrar, setBorrar] = useState('')
   const [todos, setTodos] = useState(false)
@@ -83,7 +83,7 @@ function MisBorradores({ continuar }: { continuar: (id: string) => void }) {
       <ul className="inicioBorradores">
         {(todos ? lista : lista.slice(0, 8)).map((b) => (
           <li key={b.id}>
-            <button className="abrirBorrador" onClick={() => continuar(b.id)} title={'Continuar ' + b.nombre}>
+            <button className="abrirBorrador" onClick={() => continuar(b.id, b.escrito)} title={(b.escrito ? 'Seguir escribiendo ' : 'Continuar ') + b.nombre}>
               <Vista mini={b.mini} />
               <strong>{b.nombre}</strong>
               <small>{fecha.format(b.actualizado)}</small>

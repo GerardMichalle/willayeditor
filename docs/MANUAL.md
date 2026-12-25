@@ -41,7 +41,7 @@ Al iniciar el ejecutable se abre **Taller de arquitectura**, un ejemplo ficticio
 
 | Página | Prueba | Qué revisar |
 |---|---|---|
-| 1 | Abre **Estructura → Columnas**. Elige dos párrafos y pulsa **Editar en conjunto**. | La vista previa muestra cómo se distribuye un solo párrafo entre los dos espacios. |
+| 1 | Abre **Estructura → Orden → Orden de lectura**. Elige dos párrafos y pulsa **Editar en conjunto**. | La vista previa muestra cómo se distribuye un solo párrafo entre los dos espacios. |
 | 2 | En **Estructura → Tablas**, escribe **400.000** en la celda vacía de «Vistas interiores», fila 6, columna 3. | Verifica el margen derecho de la cifra, descarga un CSV si lo necesitas y aplica el cambio. |
 | 3 | En **Estructura → Formularios**, cambia el responsable y la modalidad de la reunión. | Tras exportar el PDF y abrirlo otra vez, los campos siguen siendo interactivos. |
 | 4 | Pulsa **OCR**, elige el fondo automático o fotográfico y cambia «Casa del Valle» por «Casa del Lago». | Amplía la vista previa para comprobar los bordes de las letras sobre el cielo. |
@@ -50,9 +50,11 @@ Al iniciar el ejecutable se abre **Taller de arquitectura**, un ejemplo ficticio
 
 ![Edición de la tabla en el ejemplo integrado](../capturas/Tabla.png)
 
-### Columnas y diagramación compleja
+### Orden, columnas y diagramación compleja
 
-**Estructura → Columnas** propone un recorrido a partir de los espacios entre cuadros. Las guías numeradas muestran cómo se leerá la página. Elige **Por columnas** o **Por filas**, ajusta las posiciones con las flechas y pulsa **Guardar orden**. El asistente y la extracción TXT emplean ese orden. Guárdalo como proyecto si deseas retomarlo. El PDF exportado conserva la maquetación visual y su estructura de etiquetas de accesibilidad no se reorganiza.
+**Estructura → Orden → Mover en la hoja** muestra cada párrafo con un número. Usa las flechas para subirlo o bajarlo, o arrástralo sobre la página, y pulsa **Aplicar cambios**. Los demás párrafos se acomodan. Las líneas y los fondos que ya traía el PDF se quedan en su sitio.
+
+**Orden de lectura** no cambia el aspecto de la página. Propone un recorrido a partir de los espacios entre cuadros. Las guías numeradas muestran cómo se leerá la página. Elige **Por columnas** o **Por filas**, ajusta las posiciones con las flechas y pulsa **Guardar orden**. El asistente y la extracción TXT emplean ese orden. Guárdalo como proyecto si deseas retomarlo. El PDF exportado conserva la maquetación visual y su estructura de etiquetas de accesibilidad no se reorganiza.
 
 Para editar un párrafo repartido entre columnas, selecciona los cuadros desde la página o desde la lista, en el orden deseado. Usa el selector de página de la vista de estructura para incluir cuadros de hojas distintas. Con **Editar en conjunto** puedes cambiar el texto y el tamaño relativo. Se respeta el ancho, la posición y el estilo de cada cuadro de destino. Al añadir otro cuadro también se incorpora su texto al final. Si queda contenido sin espacio, se indica cuántos caracteres faltan y se impide aplicar un cambio incompleto.
 
@@ -60,9 +62,9 @@ Los cuadros seleccionados se tratan como un único párrafo y se normalizan los 
 
 ### Tablas y formularios
 
-El editor de [tablas](TABLAS.md) reconoce bordes, columnas de texto alineadas y cuadrículas en escaneos tras el OCR. Permite modificar valores, completar celdas y descargar un CSV con separador de punto y coma. Puedes dibujar una cuadrícula manual de filas y columnas uniformes. Las celdas con texto compartido se bloquean para proteger las vecinas. Los importes son texto y los totales no se recalculan.
+El editor de [tablas](TABLAS.md) reconoce bordes, columnas de texto alineadas y cuadrículas en escaneos tras el OCR. Permite modificar valores, completar celdas y descargar un CSV con separador de punto y coma. Para crear una tabla elige las filas y columnas, pulsa **Poner en la hoja** y toca la página, o arrastra para darle el tamaño. Puedes elegir los bordes, resaltar la primera fila y volver a editarla después. Fuera de Estructura, la tabla se mueve completa al arrastrarla. Las celdas con texto compartido se bloquean para proteger las vecinas. Los importes son texto y los totales no se recalculan.
 
-El editor de [formularios](FORMULARIOS.md) permite rellenar controles AcroForm. Para añadir campos a un PDF plano, pulsa **Crear texto** o **Crear casilla** y arrastra sobre la página. Asigna nombres únicos. Para cada campo nuevo puedes indicar si es obligatorio y, en los de texto, habilitar varias líneas. Comprueba los valores obligatorios antes de distribuir el documento.
+El editor de [formularios](FORMULARIOS.md) permite rellenar controles AcroForm. Para añadir campos a un PDF plano, pulsa **Espacio para escribir** o **Casilla para marcar** y toca la página. El texto que escribas junto al campo se imprime en la hoja y le da su nombre. Para cada campo nuevo puedes indicar si es obligatorio y, en los de texto, habilitar varias líneas. Comprueba los valores obligatorios antes de distribuir el documento.
 
 ![Formulario interactivo](../capturas/Formulario.png)
 
@@ -70,7 +72,7 @@ El editor de [formularios](FORMULARIOS.md) permite rellenar controles AcroForm. 
 
 1. Prueba con el portafolio de ejemplo o elige **Abrir PDF**. También puedes arrastrar un PDF a la ventana. El menú junto al nombre del archivo permite crear un documento en blanco.
 2. Haz clic en un texto y escribe. Pulsa **Esc** para terminar la edición. Si quieres reemplazar toda la caja, pulsa **Ctrl+A** mientras escribes.
-3. Selecciona la fuente, tamaño, estilo, color, alineación, interlineado y espacio entre letras en **Propiedades**. El tamaño de letra y las posiciones están en puntos PDF.
+3. Selecciona la fuente, tamaño, estilo, color, alineación, interlineado y espacio entre letras en **Propiedades**. El tamaño de letra y las posiciones están en puntos PDF. Además de las letras habituales hay 20 incluidas, en cuatro grupos: Modernas, Elegantes, A mano y Para títulos. Cada una se descarga solo al usarla y queda dentro del PDF.
 4. Arrastra el cuadro o su borde para moverlo. Los controles laterales cambian el ancho y las esquinas ajustan también el tamaño de letra. En **Posición y tamaño** puedes introducir medidas y el ángulo de rotación del texto.
 5. Comprueba el resultado en **Vista previa**. **Exportar PDF** descarga una copia cuyo nombre termina en « - editado.pdf». El original se conserva.
 
@@ -180,7 +182,7 @@ Guarda antes de cerrar la pestaña. La sesión de edición se mantiene en memori
 
 ## Límites y revisión
 
-La edición admite texto horizontal, inclinado y girado, principalmente en alfabeto latino. El motor busca familias TrueType compatibles de Windows y propone una sustitución si falta la fuente. Un PDF puede contener letras dibujadas como curvas, tablas, columnas, espaciado manual o capas superpuestas. Revisa la vista previa, sobre todo cuando cambies una fuente. Los enlaces y los adornos vectoriales del documento conservan sus coordenadas originales al mover el texto. Los avisos de solapamiento son aproximados.
+La edición admite texto horizontal, inclinado y girado, principalmente en alfabeto latino. El motor usa las letras incluidas y las familias TrueType compatibles de Windows, y propone una sustitución si falta la fuente. Un PDF puede contener letras dibujadas como curvas, tablas, columnas, espaciado manual o capas superpuestas. Revisa la vista previa, sobre todo cuando cambies una fuente. Los enlaces y los adornos vectoriales del documento conservan sus coordenadas originales al mover el texto. Los avisos de solapamiento son aproximados.
 
 Un texto digital modificado se retira de la página y se vuelve a escribir como texto PDF. El programa rechaza algunos cambios si no puede separar los caracteres del texto contiguo. Los formularios XFA, los cálculos por JavaScript, los grupos compartidos entre páginas y las listas multiselección requieren un lector compatible. Las solicitudes individuales al motor admiten hasta 180 MB, incluidos los datos auxiliares.
 

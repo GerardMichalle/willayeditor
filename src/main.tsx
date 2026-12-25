@@ -58,6 +58,7 @@ import '@fontsource/ibm-plex-mono/latin-400.css'
 import '@fontsource/ibm-plex-mono/latin-500.css'
 import './theme.css'
 import './letras.css'
+import './letrasExtra.css'
 import './notas.css'
 import './style.css'
 import './imagen.css'
@@ -66,7 +67,7 @@ import './studio.css'
 import { Assistant } from './Assistant'
 import { Toolbox, ToolMenu, type Action } from './Toolbox'
 import { readingOrder } from './structureModel'
-import { Structure } from './Structure'
+import { Structure, type Tab } from './Structure'
 import { Firma } from './Firma'
 import { Censura } from './Censura'
 import { Lote } from './Lote'
@@ -79,6 +80,8 @@ import { Planes } from './Planes'
 import { InsigniaPro } from './InsigniaPro'
 import { Guia, guiaPendiente } from './Guia'
 import { Inicio, abrirEjemploDirecto, type Atajo } from './Inicio'
+import { Elegir } from './escribir/Elegir'
+import type { Pedido } from './escribir/Escribir'
 import { leerBorrador, useAutoguardado } from './borradores'
 import { iniciarLicencia, plusActivo, useLicencia } from './licencia'
 import { contarExportacion, marcaPendiente, usarDocumento, useRestantes } from './plan'
@@ -121,7 +124,7 @@ import { CodigoQR } from './CodigoQR'
 import { BarraDibujo, BarraFigura, BarraVarios } from './BarraDibujo'
 import { ajustarFigura, esFigura, PLUMA, seguida } from './dibujoModelo'
 import { esMarca, FIGURAS } from './figuras'
-import { alinearVarios, anadidos, avance, cambiarVarios, marcoDe, repartir } from './grupoModelo'
+import { alinearVarios, anadidos, avance, cambiarVarios, marcoDe, piezasDe, repartir } from './grupoModelo'
 import { ThemeToggle } from './ThemeToggle'
 import {
   api,
@@ -183,6 +186,8 @@ type CrearConMax = ComponentType<{ close: () => void; abrir: (pdf: File) => void
 const traerCrea = Object.values(import.meta.glob<{ MaxCrea: CrearConMax }>('./crea/MaxCrea.tsx'))[0]
 const HAY_CREA = CREAR && !!traerCrea
 const MaxCrea = lazy(() => traerCrea().then((m) => ({ default: m.MaxCrea })))
+// Escribir desde cero: se descarga solo al usarlo
+const Escribir = lazy(() => import('./escribir/Escribir').then((m) => ({ default: m.Escribir })))
 const MaxManos = lazy(() => import('./MaxManos').then((m) => ({ default: m.MaxManos })))
 function App() {
   const [format, setFormat] = useState<ExportKind>('png')
@@ -197,7 +202,8 @@ function App() {
   const [comparison, setComparison] = useState<{ text: string }>()
   const [wholeScan, setWholeScan] = useState(false)
   const [scanMode, setScanMode] = useState('auto')
-  const [structure, setStructure] = useState(false)
+  /** Con qué pestaña se abre Estructura; `true` deja que elija ella. */
+  const [structure, setStructure] = useState<boolean | Tab>(false)
   const [state, setState] = useState<Snapshot>({ pages: [], i: 0 })
   const { pages, i, selected } = state
   const p = pages[i],
@@ -242,7 +248,19 @@ function App() {
     [planes, setPlanes] = useState(false),
     [avisoPlan, setAvisoPlan] = useState<{ texto: string; bien: boolean }>(),
     [guia, setGuia] = useState(false),
-    [atajo, setAtajo] = useState<Atajo>()
+    [atajo, setAtajo] = useState<Atajo>(),
+    /** Eligiendo qué se va a escribir. */
+    [formatos, setFormatos] = useState(false),
+    /** Documento que se está escribiendo desde cero. */
+    [escrito, setEscrito] = useState<Pedido>()
+  /** Cada documento nuevo empieza con su propia hoja, aunque haya otro abierto. */
+  const turno = useRef(0)
+  const empezarAEscribir = (p: Pedido) => {
+    turno.current++
+    setEscrito(p)
+  }
+  /** Lo que se va a escribir al cerrar el PDF que está abierto. */
+  const alCerrar = useRef<Pedido>(undefined)
   /** Max trabajando en el documento: qué le pidieron y a quién avisar cuando acabe. */
   const [manos, setManos] = useState<{ acciones: Cambio[]; listo: (h: Hecho) => void }>()
   /** Ventana del código QR; con `id`, el que se está cambiando. */
@@ -251,12 +269,12 @@ function App() {
   useLicencia()
   const plus = plusActivo()
   const [busy, setBusy] = useState(import.meta.env.MODE !== 'android' && abrirEjemploDirecto() ? 'Abriendo documento…' : ''),
-    [toast, setToast] = useState('')
+    [toast, setToast] = useState<{ texto: string; hecho: boolean }>()
   const [incomingPdf, setIncomingPdf] = useState(import.meta.env.MODE === 'android')
   const [dirty, setDirty] = useState(false),
     [dragging, setDragging] = useState(false)
   const autoguardado = useAutoguardado(doc, pages, dirty, () =>
-    notify('No se pudo guardar el borrador. Guarda un proyecto para no perder tus cambios'),
+    notify('No se pudo guardar. Descárgalo para no perderlo'),
   )
   const [zoom, setZoom] = useState<number | 'auto' | 'page' | 'width'>('auto')
   const [size, setSize] = useState({
@@ -315,10 +333,11 @@ function App() {
           results.push({ idx, block, at })
       }),
     )
-  const notify = (msg: string) => {
-    setToast(msg)
+  /** Aviso breve al pie. `hecho`: algo salió bien, y se marca con un visto verde. */
+  const notify = (texto: string, hecho = false) => {
+    setToast({ texto, hecho })
     clearTimeout(notice.current)
-    notice.current = window.setTimeout(() => setToast(''), 3400)
+    notice.current = window.setTimeout(() => setToast(undefined), Math.max(2200, 900 + texto.length * 55))
   }
   function fail(err: unknown) {
     setError(message(err))
@@ -352,7 +371,17 @@ function App() {
   }
   function change(delta: Partial<Block>, key = '') {
     if (!b) return
-    if (b.kind === 'shape') {
+    // Una tabla va siempre con lo que lleva dentro
+    if (b.shape === 'tabla' && (delta.x ?? delta.y) !== undefined) {
+      const suyas = piezasDe(p, b)
+      const paso = avance(marcoDe(suyas), p, (delta.x ?? b.x) - b.x, (delta.y ?? b.y) - b.y)
+      return modify(
+        cambiarVarios(p, suyas, (o) => ({ x: o.x + paso.dx, y: o.y + paso.dy })),
+        b.id,
+        key,
+      )
+    }
+    if (b.kind === 'shape' && b.shape !== 'tabla') {
       // La siguiente figura sale con el último color y grosor que se eligió
       const { color, stroke } = delta
       if (color !== undefined && color !== b.color)
@@ -421,14 +450,14 @@ function App() {
     if (!repetible(b)) return
     if (accion === 'soloaqui') {
       apply({ pages: soloAqui(pages, i, b), i, selected: b.id })
-      return notify('Quitado de las demás páginas')
+      return notify('Quitado de las demás páginas', true)
     }
     if (b.kind === 'image') setBusy('Preparando la imagen…')
     try {
       const modelo = await aligerar(b)
       const base = modelo === b ? pages : pages.map((o) => (o === p ? update(p, b.id, { data: modelo.data }) : o))
       apply({ pages: (accion === 'todas' ? repetir : igualar)(base, i, modelo), i, selected: b.id })
-      notify(accion === 'todas' ? 'Puesto en las ' + pages.length + ' páginas' : 'Igual en todas las páginas')
+      notify(accion === 'todas' ? 'Puesto en las ' + pages.length + ' páginas' : 'Igual en todas las páginas', true)
     } catch (e) {
       fail(e)
     } finally {
@@ -444,7 +473,7 @@ function App() {
     try {
       const { data, crop } = foto
       change({ data: await quitarFondo(data!, crop), crop: undefined, conFondo: { data: data!, crop } })
-      notify('Fondo quitado')
+      notify('Fondo quitado', true)
     } catch (e) {
       notify(message(e))
     } finally {
@@ -454,7 +483,7 @@ function App() {
   function abrirQr(o?: Block) {
     setMenu('')
     setEditing(false)
-    setToast('')
+    setToast(undefined)
     setQr({ id: o?.id, texto: o?.qr ?? '' })
   }
   function colocarQr(texto: string, data: string, lado: number) {
@@ -508,7 +537,7 @@ function App() {
         ?.querySelector('.object.selected')
         ?.scrollIntoView({ block: 'center', inline: 'nearest' }),
     )
-    notify('Cambio aplicado. Puedes deshacerlo con Ctrl+Z')
+    notify('Cambio aplicado', true)
   }
   function insertResponse(text: string, title: string) {
     const extra = responsePages(text, title)
@@ -518,7 +547,7 @@ function App() {
     apply({ pages: list, i: i + 1, selected: extra[0].blocks[1].id })
     setEditing(false)
     openStudio(false)
-    notify('Respuesta insertada en ' + extra.length + ' pág')
+    notify('Respuesta insertada', true)
   }
   function reset() {
     if (!b || p.src === null) return
@@ -585,7 +614,7 @@ function App() {
     const next = update(p, b.id, null)
     modify({ ...next, blocks: [...next.blocks, ...parts] }, selectedPart || parts[0].id)
     setEditing(false)
-    notify('Texto separado en cuadros independientes')
+    notify('Texto separado', true)
   }
   function back(forward = false) {
     const from = forward ? redo : undo,
@@ -621,10 +650,10 @@ function App() {
     setEditing(false)
     setSign(true)
   }
-  function ordenar() {
+  function ordenar(tab?: Tab) {
     setEditing(false)
-    setStructure(true)
-    setToast('')
+    setStructure(tab ?? true)
+    setToast(undefined)
     setMenu('')
   }
   function addBlock(o: Block, edit = false) {
@@ -674,12 +703,13 @@ function App() {
   })
   function duplicate() {
     if (!b || b.embedded) return
+    if (b.shape === 'tabla') return pegarVarios(piezasDe(p, b), 0, b.h + 6)
     addBlock({ ...copia(b), x: b.x + 12, y: b.y + b.h + 6 })
   }
   function remove() {
     if (!b) return
     const list = [...pages]
-    list[i] = update(p, b.id, null)
+    list[i] = cambiarVarios(p, b.shape === 'tabla' ? piezasDe(p, b) : [b], () => null)
     apply({ pages: list, i })
     setEditing(false)
   }
@@ -696,7 +726,7 @@ function App() {
       const pesada = f.size > 2 * 1024 ** 2
       if (pesada) notify('Preparando la foto…')
       await place(await prepararFoto(f), 0.45, cambiar)
-      if (pesada) setToast('')
+      if (pesada) setToast(undefined)
     } catch (e) {
       fail(e)
     }
@@ -756,7 +786,7 @@ function App() {
       (action === 'copy' || action === 'remove') &&
       (at.fields?.length || (action === 'copy' && at.newFields?.length))
     ) {
-      notify('Esta página contiene campos de formulario. Puedes moverla sin perder sus datos')
+      notify('Tiene un formulario: solo se puede mover')
       return
     }
     if (action === 'add')
@@ -804,6 +834,7 @@ function App() {
       usarDocumento(origen)
       autoguardado.empezar(next, borrador?.id, origen)
       setDoc(next)
+      setEscrito(undefined)
       setStudio(false)
       setComparison(undefined)
       setTools(undefined)
@@ -866,8 +897,11 @@ function App() {
     undo.current = []
     redo.current = []
     document.title = NOMBRE
+    if (alCerrar.current) empezarAEscribir(alCerrar.current)
+    alCerrar.current = undefined
   }
-  async function irAlInicio() {
+  async function irAlInicio(escribir?: Pedido) {
+    alCerrar.current = escribir
     setMenu('')
     setEditing(false)
     const guardado = await autoguardado.guardarYa()
@@ -877,7 +911,8 @@ function App() {
     } else salir()
   }
   const continuar = () => (volver.current ? salir() : load(source.current))
-  async function abrirBorrador(id: string) {
+  async function abrirBorrador(id: string, deEscribir = false) {
+    if (deEscribir) return empezarAEscribir({ id })
     try {
       const { archivo, origen } = await leerBorrador(id)
       await load(archivo, '', { id, origen })
@@ -959,7 +994,7 @@ function App() {
       const name = basename(doc.name) + '.' + ext
       if (!(await save(blob, name))) return
       if (format !== 'txt') contarExportacion(marca)
-      notify('Exportado · ' + name + (marca ? ' · con marca de agua' : ''))
+      notify('Descargado' + (marca ? ' con marca de agua' : ''), true)
     } catch (err) {
       setError(message(err))
       setModal('convert')
@@ -1010,7 +1045,7 @@ function App() {
         await continuar()
         return
       }
-      notify('Descarga preparada · ' + name + (marca ? ' · con marca de agua' : ''))
+      notify('Descargado' + (marca ? ' con marca de agua' : ''), true)
     } catch (e) {
       fail(e)
     } finally {
@@ -1040,7 +1075,7 @@ function App() {
     setEditing(false)
     setMode('edit')
     setFind(false)
-    notify(info + ' · Ctrl+Z para deshacer')
+    notify(info, true)
   }
   const scans = pages.filter(scanCandidate).length
   const mixedScan = !!(
@@ -1057,10 +1092,11 @@ function App() {
     setAtajo(undefined)
     if (accion === 'planes') return setPlanes(true)
     if (accion === 'abrir') return file.current?.click()
-    if (accion === 'blanco') return requestOpen('blank')
+    if (accion === 'blanco') return setFormatos(true)
+    if (accion === 'atajos') return setModal('help')
     if (!doc) return
     setEditing(false)
-    setToast('')
+    setToast(undefined)
     const abrir: Partial<Record<Accion, () => void>> = {
       texto: () => tool('text'),
       imagen: () => elegirFoto(),
@@ -1100,7 +1136,7 @@ function App() {
     abrir[accion]?.()
   }
   function askOcr() {
-    setToast('')
+    setToast(undefined)
     setMenu('')
     setEditing(false)
     setStudio(false)
@@ -1108,9 +1144,9 @@ function App() {
       setWholeScan(!scanCandidate(p) && !mixedScan)
       setModal('ocr')
     } else if (p.ocr) {
-      notify('Esta página ya tiene OCR. Deshaz el reconocimiento para repetirlo')
+      notify('Esta página ya tiene OCR')
     } else if (p.blocks.some((o) => o.kind === 'text') || p.hidden.length) {
-      notify('El texto ya es editable. Haz clic en él para cambiarlo')
+      notify('Haz clic en el texto para cambiarlo')
     } else if (p.fields?.length || p.newFields?.length) {
       notify('Usa Estructura → Formularios para editar los campos')
     } else {
@@ -1215,7 +1251,7 @@ function App() {
       } else {
         apply(snapshot)
         setMode('edit')
-        notify(info + '. Revisa el texto antes de guardarlo')
+        notify(info, true)
       }
     } catch (e) {
       fail(e)
@@ -1254,7 +1290,7 @@ function App() {
     apply({ pages: list, i: hit.idx, selected: hit.block.id })
     setEditing(false)
     setCurrent(0)
-    notify(all ? 'Se reemplazaron ' + hits.length + ' coincidencias' : 'Texto reemplazado')
+    notify(all && hits.length > 1 ? hits.length + ' cambios hechos' : 'Texto reemplazado', true)
   }
   const toggle = (id: string) => setMenu(menu === id ? '' : id)
   function search() {
@@ -1438,7 +1474,7 @@ function App() {
     return () => window.removeEventListener('beforeunload', exit)
   }, [dirty, doc])
   const ventana = !!(
-    tools || structure || sign || redact || lote || flujos || crea || manos || qr || soporte || planes || guia || modal
+    tools || structure || sign || redact || lote || flujos || crea || manos || qr || soporte || planes || guia || formatos || modal
   )
   // Antes de mostrar cada cambio: así ninguna tecla llega a trabajar con el documento anterior
   useLayoutEffect(() => {
@@ -1455,9 +1491,12 @@ function App() {
       }
       if (busy) return
       if (!doc) {
-        if (ctrl && k === 'o') {
+        if (ctrl && k === 'o' && !escrito) {
           setAtajo(undefined)
           file.current?.click()
+        } else if (k === 'f1' && escrito) {
+          e.preventDefault()
+          setModal('help')
         }
         return
       }
@@ -1689,7 +1728,7 @@ function App() {
       !(e.target as HTMLElement).closest?.('input, textarea, select, .assistant')
     const copiar = (e: ClipboardEvent) => {
       // Si hay texto de la pantalla seleccionado, manda la copia normal del navegador
-      const objetos = b ? [b] : varios
+      const objetos = !b ? varios : b.shape === 'tabla' ? piezasDe(p, b) : [b]
       if (!objetos.length || !libre(e) || !e.clipboardData || getSelection()?.toString()) return
       e.preventDefault()
       const bloques = objetos.filter((o) => !o.embedded)
@@ -1704,7 +1743,7 @@ function App() {
           .join('\n'),
       )
       if (e.type === 'cut') b ? remove() : borrarVarios()
-      notify((e.type === 'cut' ? 'Cortado' : 'Copiado') + ' · Ctrl+V para pegar')
+      notify(e.type === 'cut' ? 'Cortado' : 'Copiado', true)
     }
     const pegar = (e: ClipboardEvent) => {
       const datos = e.clipboardData
@@ -1857,16 +1896,13 @@ function App() {
           e.target.value = ''
         }}
       />
-      {!doc && !busy && (
+      {!doc && !busy && !escrito && (
         <Inicio
           abrir={(a) => {
             setAtajo(a)
             file.current?.click()
           }}
-          nuevo={() => {
-            setAtajo(undefined)
-            load('blank')
-          }}
+          nuevo={() => setFormatos(true)}
           ejemplo={() => {
             setAtajo(undefined)
             load('demo')
@@ -1877,6 +1913,22 @@ function App() {
           continuar={abrirBorrador}
         />
       )}
+      {escrito && !doc && (
+        <Suspense fallback={null}>
+          <Escribir
+            key={turno.current}
+            pedido={escrito}
+            salir={() => setEscrito(undefined)}
+            abrirPdf={requestOpen}
+            soporte={() => setSoporte(true)}
+            planes={() => setPlanes(true)}
+            atajos={() => setModal('help')}
+            avisar={notify}
+            fallo={fail}
+            ocupado={ventana || !!busy}
+          />
+        </Suspense>
+      )}
       {doc && p && (
         <>
           <header>
@@ -1884,7 +1936,7 @@ function App() {
               <Marca ocupado={!!busy} />
               <span>{NOMBRE}</span>
             </div>
-            <button className="alInicio" onClick={irAlInicio} title="Volver al inicio" aria-label="Inicio">
+            <button className="alInicio" onClick={() => irAlInicio()} title="Volver al inicio" aria-label="Inicio">
               <House />
               <span>Inicio</span>
             </button>
@@ -1908,9 +1960,14 @@ function App() {
                     <PenLine />
                     Cambiar nombre
                   </button>
-                  <button onClick={() => requestOpen('blank')}>
+                  <button
+                    onClick={() => {
+                      setMenu('')
+                      setFormatos(true)
+                    }}
+                  >
                     <FilePlus2 />
-                    Nuevo PDF en blanco
+                    Documento en blanco
                   </button>
                   <button onClick={() => requestOpen('demo')}>
                     <BookOpen />
@@ -2152,7 +2209,7 @@ function App() {
                   <button
                     title="Estructura, tablas y formularios (E)"
                     className="structureLaunch"
-                    onClick={ordenar}
+                    onClick={() => ordenar()}
                   >
                     <PanelsTopLeft />
                     <span>Estructura</span>
@@ -2177,7 +2234,7 @@ function App() {
                         pick={(action) => {
                           setMenu('')
                           setEditing(false)
-                          setToast('')
+                          setToast(undefined)
                           if (action === 'redact') setRedact(true)
                           else if (action === 'batch') setLote(true)
                           else if (action === 'flow') setFlujos(true)
@@ -2480,7 +2537,7 @@ function App() {
                     },
                     id,
                   )
-                  notify('OCR desactivado en esta página. Puedes repetirlo después de mover la imagen')
+                  notify('OCR desactivado en esta página')
                 }}
                 close={() => setRight(false)}
                 change={change}
@@ -2491,6 +2548,7 @@ function App() {
                 add={() => tool('text')}
                 ocr={askOcr}
                 edit={() => select(b?.id, true)}
+                editarTabla={() => ordenar('tables')}
                 reset={reset}
               />
             )}
@@ -2548,7 +2606,7 @@ function App() {
               <button
                 className="privado"
                 title={'Procesamiento local seguro: ' + PRIVACIDAD.toLowerCase()}
-                onClick={() => notify('Procesamiento local seguro: ' + PRIVACIDAD.toLowerCase())}
+                onClick={() => notify(PRIVACIDAD, true)}
               >
                 <ShieldCheck />
                 <span>Procesamiento local seguro</span>
@@ -2630,7 +2688,7 @@ function App() {
               const ultima = hecho.hechas.at(-1)
               select(ultima?.hace === 'busca' ? ultima.id : undefined)
               setManos(undefined)
-              if (mobile) notify(hecho.texto)
+              if (mobile) notify(hecho.texto, true)
               manos.listo(hecho)
             }}
           />
@@ -2655,7 +2713,7 @@ function App() {
           <Firma
             colocar={async (png, share) => {
               await place(png, share)
-              notify('Colocado en la página · arrástralo hasta su lugar')
+              notify('Arrástralo hasta su lugar')
             }}
             close={() => setSign(false)}
           />
@@ -2667,6 +2725,7 @@ function App() {
       <Salida activo={!!(structure && doc)}>
         {structure && doc && (
           <Structure
+            inicio={structure === true ? undefined : structure}
             pages={pages}
             index={i}
             doc={doc}
@@ -2678,7 +2737,7 @@ function App() {
               setEditing(false)
               setMode('edit')
               setFind(false)
-              notify(info + ' · Ctrl+Z para deshacer')
+              notify(info, true)
             }}
             scan={(n) => {
               setStructure(false)
@@ -2701,6 +2760,23 @@ function App() {
           />
         )
       }</Salida>
+      <Salida activo={formatos}>
+        {formatos && (
+          <Elegir
+            close={() => setFormatos(false)}
+            escribir={(formato) => {
+              setFormatos(false)
+              if (doc) irAlInicio({ formato })
+              else empezarAEscribir({ formato })
+            }}
+            lienzo={() => {
+              setFormatos(false)
+              setAtajo(undefined)
+              requestOpen('blank')
+            }}
+          />
+        )}
+      </Salida>
       <Salida activo={soporte}>
         {soporte && <Soporte close={() => setSoporte(false)} documento={doc?.name} hacer={abrirDesdeSoporte} />}
       </Salida>
@@ -2725,8 +2801,8 @@ function App() {
       <Salida activo={!!toast}>
         {toast && (
           <div role="status" className="toast">
-            <Check />
-            {toast}
+            {toast.hecho && <Check />}
+            {toast.texto}
           </div>
         )}
       </Salida>
@@ -2734,7 +2810,17 @@ function App() {
         {modal &&
           dialog(
             <>
-              {modal === 'help' && (
+              {modal === 'help' && escrito && (
+                <>
+                  <ListaAtajos escribir />
+                  <div className="buttons">
+                    <button className="primary" onClick={() => setModal(undefined)}>
+                      Entendido
+                    </button>
+                  </div>
+                </>
+              )}
+              {modal === 'help' && !escrito && (
                 <>
                   <ListaAtajos />
                   <p>
@@ -2748,7 +2834,7 @@ function App() {
                     el párrafo al cambiar su ancho
                   </p>
                   <p>
-                    En <b>Estructura</b> puedes ordenar columnas, editar tablas y rellenar o crear campos.
+                    En <b>Estructura</b> subes o bajas párrafos, creas tablas con bordes y pones campos para rellenar.
                     Abre <b>Ejemplo de estructura</b> desde el menú del archivo. En la cuarta página, prueba{' '}
                     <b>OCR</b> para cambiar el título de la foto
                   </p>

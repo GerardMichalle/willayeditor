@@ -2,7 +2,7 @@
 
 Editor de PDF para navegador, Windows y Android, hecho a partir de [Pliego](https://github.com/jceronch1/editor-pdf) de jceronch1.
 
-**Licencias:** el código de Pliego es MIT (ver [LICENSE](LICENSE)). La versión web y la de Android incluyen [MuPDF](https://mupdf.com), que es AGPL-3.0, así que la aplicación compilada se distribuye bajo AGPL-3.0 y este repositorio es su código fuente.
+**Licencias:** el código de Pliego es MIT (ver [LICENSE](LICENSE)). La versión web y la de Android incluyen [MuPDF](https://mupdf.com), que es AGPL-3.0, así que la aplicación compilada se distribuye bajo AGPL-3.0 y este repositorio es su código fuente. Las letras incluidas son de uso libre con licencia SIL OFL 1.1 (ver [assets/fuentes/extra/OFL.txt](assets/fuentes/extra/OFL.txt)).
 
 # Editor de PDF · para Windows y Android
 

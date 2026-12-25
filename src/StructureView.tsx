@@ -9,6 +9,10 @@ export type Hotspot = Area & {
   badge?: number
   title: string
   choose: () => void
+  /** Se puede arrastrar con el ratón; recibe lo que avanzó en puntos de la hoja. */
+  mover?: (dx: number, dy: number) => void
+  /** Al arrastrar una se mueven todas, como las celdas de una tabla. */
+  juntas?: boolean
 }
 type Props = {
   p: Sheet
@@ -33,6 +37,9 @@ export function StructureView({ p, session, spots, draw, finish, index, count, j
     [visible, setVisible] = useState(true)
   const [box, setBox] = useState<Area>(),
     start = useRef<{ x: number; y: number } | null>(null)
+  const [lleva, setLleva] = useState<{ key: string; dx: number; dy: number }>()
+  /** Soltar no cuenta como un clic en esa parte. */
+  const arrastrado = useRef(false)
   const [raster, setRaster] = useState(p)
   const frame = useRef<HTMLDivElement>(null)
   const [width, setWidth] = useState(580)
@@ -69,6 +76,33 @@ export function StructureView({ p, session, spots, draw, finish, index, count, j
     const x = Math.min(a.x, b.x),
       y = Math.min(a.y, b.y)
     return { x, y, w: Math.min(Math.abs(a.x - b.x), p.w - x), h: Math.min(Math.abs(a.y - b.y), p.h - y) }
+  }
+  function agarrar(e: PointerEvent<HTMLButtonElement>, s: Hotspot) {
+    arrastrado.current = false
+    if (!s.mover || e.button || e.pointerType === 'touch') return
+    const boton = e.currentTarget
+    const [x, y] = [e.clientX, e.clientY]
+    let paso: { dx: number; dy: number } | undefined
+    const sigue = (m: globalThis.PointerEvent) => {
+      const dx = (m.clientX - x) / scale,
+        dy = (m.clientY - y) / scale
+      if (!paso && Math.hypot(dx, dy) * scale < 4) return
+      if (!paso) boton.setPointerCapture(m.pointerId)
+      paso = { dx, dy }
+      setLleva({ key: s.key, dx, dy })
+    }
+    const suelta = (m: globalThis.PointerEvent) => {
+      boton.removeEventListener('pointermove', sigue)
+      boton.removeEventListener('pointerup', suelta)
+      boton.removeEventListener('pointercancel', suelta)
+      setLleva(undefined)
+      if (!paso || m.type !== 'pointerup') return
+      arrastrado.current = true
+      s.mover!(paso.dx, paso.dy)
+    }
+    boton.addEventListener('pointermove', sigue)
+    boton.addEventListener('pointerup', suelta)
+    boton.addEventListener('pointercancel', suelta)
   }
   return (
     <div className="structView">
@@ -121,7 +155,7 @@ export function StructureView({ p, session, spots, draw, finish, index, count, j
             const r = area(e)
             start.current = null
             setBox(undefined)
-            if (r.w >= 8 && r.h >= 8) finish(r)
+            finish(r)
           }}
         >
           <Raster p={raster} session={session} scale={scale} preview />
@@ -130,11 +164,17 @@ export function StructureView({ p, session, spots, draw, finish, index, count, j
               <button
                 type="button"
                 key={s.key}
-                className={'hotspot' + (s.active ? ' active' : '')}
-                style={style(s, p)}
+                className={'hotspot' + (s.active ? ' active' : '') + (s.mover ? ' movil' : '')}
+                style={style(
+                  lleva && (lleva.key === s.key || s.juntas)
+                    ? { ...s, x: s.x + lleva.dx, y: s.y + lleva.dy }
+                    : s,
+                  p,
+                )}
                 title={s.title}
                 aria-label={s.title}
-                onClick={s.choose}
+                onPointerDown={(e) => agarrar(e, s)}
+                onClick={() => !arrastrado.current && s.choose()}
               >
                 {s.badge !== undefined && <b>{s.badge}</b>}
               </button>

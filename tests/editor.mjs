@@ -244,7 +244,8 @@ try {
   await press('Control+z')
   await block('Casa del Río').waitFor()
   await title('Archivo y proyecto').click()
-  await button('Nuevo PDF en blanco').click()
+  await button('Documento en blanco').click()
+  await button('Abrir lienzo libre').click()
   // Ya no se pregunta: el cambio queda guardado en «Mis borradores»
   await button('Inicio').click()
   await page.locator('.abrirBorrador').first().click()

@@ -4,7 +4,7 @@ import { WEB } from '../producto'
 import { PDFDocument, PDFPage, ColorSpace, Matrix, emptyStore } from 'mupdf'
 import { ApiError } from '../model'
 import { inspect, paint, fonts } from './engine'
-import { carlito, cargarCarlito } from './carlito'
+import { cargadas, cargarUsadas } from './letras'
 import { applyFields, fields } from './forms'
 import { convert, selection } from './convert'
 import { recognize, grids } from './recognition'
@@ -118,7 +118,6 @@ async function register(bytes: Data, name: string, password = '', scans = new Ma
       }
       if (src % 6 === 5) await yieldFrame()
     }
-    if (index.some((p) => p.blocks.some((b) => b.font === 'Calibri'))) await cargarCarlito()
     const key = crypto.randomUUID()
     const encrypted = !doc.getTrailer().get('Encrypt').isNull()
     sessions.set(key, {
@@ -222,6 +221,7 @@ function duplicate(doc: PDFDocument, src: number) {
 }
 async function exportPdf(session: Session, specs: any[]) {
   reunir(specs)
+  await cargarUsadas(specs.flatMap((s) => s.items ?? []))
   const doc = open(session.bytes, session.password)
   try {
     const used = new Set<number>()
@@ -242,7 +242,7 @@ async function exportPdf(session: Session, specs: any[]) {
       if (i % 4 === 3) await yieldFrame()
     }
     // Solo las letras usadas: sin esto cada variante añade más de medio mega a la copia
-    if (carlito.size) doc.subsetFonts()
+    if (cargadas.size) doc.subsetFonts()
     return write(doc)
   } finally {
     doc.destroy()
@@ -583,10 +583,11 @@ export async function request(path: string, req: any, signal?: AbortSignal): Pro
   const session = sessions.get(req instanceof FormData ? String(req.get('key')) : req.key)
   if (!session) throw Error('Vuelve a abrir el documento para continuar')
   if (path === 'original') return pdf(session.bytes)
-  // Quien elige Calibri en un documento que no la traía también necesita la letra
-  const sheets: any[] = req.pages ?? (req.page ? [req.page] : [])
-  if (sheets.some((s) => s?.items?.some((item: any) => item.font === 'Calibri'))) await cargarCarlito()
-  if (path === 'render') return render(session, req)
+  if (path === 'render') {
+    // Quien elige una letra que el documento no traía también la necesita aquí
+    await cargarUsadas(req.page.items ?? [])
+    return render(session, req)
+  }
   // Copia de salida, con la marca del plan gratis cuando corresponde.
   const output = async () => {
     const data = await exportPdf(session, req.pages)

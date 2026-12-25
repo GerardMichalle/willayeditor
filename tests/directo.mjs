@@ -117,7 +117,8 @@ try {
     ),
   )
   await t('Archivo y proyecto').click()
-  await b('Nuevo PDF en blanco').click()
+  await b('Documento en blanco').click()
+  await b('Abrir lienzo libre').click()
   await page.getByText('Sin título.pdf', { exact: true }).waitFor()
   await t('Reconocimiento de texto en escaneos (O)').click()
   await page.getByText(/Añade una imagen o abre/).waitFor()

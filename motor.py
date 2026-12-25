@@ -29,13 +29,17 @@ _SPANISH = {ord(c) for c in "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxy
                             "ñÑÁÉÍÓÚáéíóúÜü¿¡€"}
 
 
+_BUNDLED = Path(__file__).resolve().parent / "assets" / "fuentes" / "extra"
+
+
 def _name_key(name):
     return re.sub(r"[^a-z0-9]", "", name.split("+")[-1].lower())
 
 
 def _font_catalog():
     """Lee las cuatro variantes de cada familia sin aceptar rutas del documento."""
-    roots = [Path(os.environ.get("WINDIR", "C:/Windows")) / "Fonts"]
+    # Las que trae el editor van primero: así miden igual que en pantalla en cualquier equipo
+    roots = [_BUNDLED, Path(os.environ.get("WINDIR", "C:/Windows")) / "Fonts"]
     if os.environ.get("LOCALAPPDATA"):
         roots.append(Path(os.environ["LOCALAPPDATA"]) / "Microsoft/Windows/Fonts")
     candidates = {}
@@ -89,6 +93,11 @@ _FACES, _POSTSCRIPT = _font_catalog()
 FONT_FAMILIES = [f for f in _PREFERRED if f in _FACES or f in _BUILTINS]
 FONT_FAMILIES += sorted(_FACES.keys() - set(FONT_FAMILIES), key=str.casefold)
 _PREFIXES = sorted(((_name_key(f), f) for f in FONT_FAMILIES), key=lambda pair: -len(pair[0]))
+# "Interstate" no es Inter ni "Antonio" es Anton: tras el nombre de una letra incluida solo puede ir su
+# grosor o inclinación. Mismo criterio que extraDe en src/letras.ts.
+_OWN = {f for f, paths in _FACES.items() if paths[0].parent == _BUNDLED}
+_STYLE = re.compile(r"(regular|roman|book|normal|text|variable|vf|thin|ultra|extra|semi|demi|light|medium|bold|"
+                    r"black|heavy|italic|oblique|ital|it|mt|ps|\d+|pt|wght|opsz)*")
 _FLAGS = (fitz.TEXTFLAGS_DICT & ~fitz.TEXT_PRESERVE_IMAGES
           & ~fitz.TEXT_PRESERVE_LIGATURES & ~fitz.TEXT_CID_FOR_UNKNOWN_UNICODE)
 _ALIGNMENTS = {"left": 0, "center": .5, "right": 1}
@@ -153,7 +162,8 @@ def _style(span):
     key = _name_key(name)
     family, slot = _POSTSCRIPT.get(key, (None, 0))
     if not family:
-        family = next((f for prefix, f in _PREFIXES if prefix and key.startswith(prefix)), None)
+        family = next((f for prefix, f in _PREFIXES if prefix and key.startswith(prefix)
+                       and (f not in _OWN or _STYLE.fullmatch(key[len(prefix):]))), None)
     if not family:
         family = next((f for pattern, f in _SIMILAR if re.search(pattern, key)), None)
         if family and family not in FONT_FAMILIES:

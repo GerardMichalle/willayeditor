@@ -1,4 +1,5 @@
-import { esLinea, FIGURAS, trazosEnHoja, type Figura } from './figuras'
+import { esLinea, FIGURAS, trazosEnHoja, type Figura, type Rejilla } from './figuras'
+import { porCargar } from './letras'
 import { compartir, reunir } from './recursos'
 
 export type Block = {
@@ -55,6 +56,8 @@ export type Block = {
   fill?: number
   /** Trazo del lápiz: x, y de cada punto en fracciones de su caja. */
   points?: number[]
+  /** Líneas de una tabla creada en Estructura. */
+  rejilla?: Rejilla
 }
 export type Recorte = [number, number, number, number]
 export type Area = { x: number; y: number; w: number; h: number }
@@ -237,8 +240,24 @@ export function spec(p: Sheet, active?: string | string[], draw = true) {
 /** Todas las páginas en un solo texto para enviarlas al motor; una imagen repetida va una sola vez. */
 export const enviar = (pages: Sheet[]) => JSON.stringify(compartir(pages.map((p) => spec(p))))
 const measure = document.createElement('canvas').getContext('2d')!
+const letraDe = (b: Block) => (b.italic ? 'italic ' : '') + (b.bold ? 'bold ' : '') + '100px "' + b.font + '"'
+const centros = new Map<string, number>()
+/** Lo que se corre el texto en pantalla para apoyarse donde lo escribe el motor del PDF, igual en todas las letras. */
+export function apoyo(b: Block) {
+  const letra = letraDe(b)
+  let centro = centros.get(letra)
+  if (centro === undefined) {
+    measure.font = letra
+    const m = measure.measureText('H')
+    centro = 0.35 - (m.fontBoundingBoxAscent - m.fontBoundingBoxDescent) / 200
+    // Las habituales ya coinciden; un navegador antiguo no da esta medida
+    if (!(Math.abs(centro) > 0.02 && Math.abs(centro) < 0.4)) centro = 0
+    if (document.fonts.check(letra)) centros.set(letra, centro)
+  }
+  return centro * b.size
+}
 export function widthOf(s: string, b: Block) {
-  measure.font = (b.italic ? 'italic ' : '') + (b.bold ? 'bold ' : '') + '100px "' + b.font + '"'
+  measure.font = letraDe(b)
   measure.fontKerning = 'none'
   return (measure.measureText(s).width * b.size) / 100 + [...s].length * b.letterSpacing
 }
@@ -462,6 +481,12 @@ export const scanCandidate = (p: Sheet) =>
   (hasNewImage(p) || (p.src !== null && (!p.blank || !!p.hasImages)))
 
 const FOTO = /^data:image\/(jpeg|png);base64,/
+const rejillaValida = (r?: Rejilla) =>
+  !!r &&
+  [r.xs, r.ys].every(
+    (n) => Array.isArray(n) && n.length < 100 && n.every((v) => Number.isFinite(v) && v > 0 && v < 1),
+  ) &&
+  ['todas', 'horizontales', 'ninguna'].includes(r.lineas)
 const recorteValido = (r?: Recorte) =>
   !r || (r.length === 4 && r.every((n) => n >= 0 && n <= 1) && r[2] > 0 && r[3] > 0)
 export async function openFile(source: Source, password = ''): Promise<Doc> {
@@ -484,10 +509,7 @@ export async function openFile(source: Source, password = ''): Promise<Doc> {
   doc.demo = source === 'demo'
   prepareDoc(doc)
   // Las medidas de renglón deben hacerse con la letra ya cargada
-  if (doc.pages.some((p) => p.blocks.some((b) => b.font === 'Calibri')))
-    await Promise.all(
-      ['', 'bold ', 'italic ', 'italic bold '].map((s) => globalThis.document.fonts.load(s + '16px Calibri')),
-    ).catch(() => {})
+  await porCargar([...doc.pages, ...(restore?.pages ?? [])].flatMap((p) => p.blocks?.map((b) => b.font) ?? []))
   doc.pages.forEach(holgura)
   if (restore) {
     const scanned = new Map<string, Block[]>()
@@ -504,7 +526,7 @@ export async function openFile(source: Source, password = ''): Promise<Doc> {
           !['text', 'mark', 'image', 'shape'].includes(b.kind) ||
           (b.kind === 'shape' &&
             !(
-              FIGURAS.includes(b.shape!) &&
+              (b.shape === 'tabla' ? rejillaValida(b.rejilla) : FIGURAS.includes(b.shape!)) &&
               b.w > 0 &&
               b.h > 0 &&
               (b.stroke ?? 2) > 0 &&

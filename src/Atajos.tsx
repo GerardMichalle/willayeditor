@@ -109,9 +109,54 @@ const GRUPOS: [string, [string, string[]][]][] = [
   ],
 ]
 
-export const ListaAtajos = () => (
+/** Al escribir un documento desde cero. */
+const ESCRIBIR: typeof GRUPOS = [
+  [
+    'Letra',
+    [
+      ['Negrita, cursiva, subrayado', ['Ctrl+B', 'I', 'U']],
+      ['Tachado', ['Ctrl+Mayús+X']],
+      ['Achicar o agrandar', ['Ctrl+Mayús+,', '.']],
+      ['Superíndice o subíndice', ['Ctrl+.', 'Ctrl+,']],
+      ['Mayúsculas y minúsculas', ['Mayús+F3']],
+      ['Quitar el formato', ['Ctrl+Espacio']],
+    ],
+  ],
+  [
+    'Párrafo',
+    [
+      ['Título 1, 2 o 3', ['Ctrl+Alt+1', '2', '3']],
+      ['Párrafo normal', ['Ctrl+Alt+0']],
+      ['Izquierda, centro, derecha', ['Ctrl+Mayús+L', 'E', 'R']],
+      ['Justificar', ['Ctrl+Mayús+J']],
+      ['Lista con números o viñetas', ['Ctrl+Mayús+7', '8']],
+      ['Más o menos sangría', ['Tab', 'Mayús+Tab']],
+    ],
+  ],
+  [
+    'Mientras escribes',
+    [
+      ['Empezar una lista', ['-', 'Espacio']],
+      ['Empezar una lista numerada', ['1.', 'Espacio']],
+      ['Empezar un título', ['#', 'Espacio']],
+      ['Bajar de renglón en el mismo párrafo', ['Mayús+Enter']],
+      ['Pasar a otra hoja', ['Ctrl+Enter']],
+    ],
+  ],
+  [
+    'Documento',
+    [
+      ['Descargar PDF', ['Ctrl+S']],
+      ['Descargar Word', ['Ctrl+Mayús+S']],
+      ['Deshacer', ['Ctrl+Z']],
+      ['Rehacer', ['Ctrl+Y']],
+    ],
+  ],
+]
+
+export const ListaAtajos = ({ escribir }: { escribir?: boolean }) => (
   <div className="shortcuts">
-    {GRUPOS.map(([titulo, atajos]) => (
+    {(escribir ? ESCRIBIR : GRUPOS).map(([titulo, atajos]) => (
       <section key={titulo} aria-label={titulo}>
         <span className="label-mono">{titulo}</span>
         {atajos.map(([nombre, teclas]) => (

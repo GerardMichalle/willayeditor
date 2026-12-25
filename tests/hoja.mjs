@@ -21,6 +21,7 @@ export async function abrir(opciones, inicio = '?inicio') {
   page.on('filechooser', () => {})
   await page.goto(base + inicio)
   if (inicio === '?inicio') await page.getByRole('button', { name: 'Documento en blanco' }).click()
+  if (inicio === '?inicio') await page.getByRole('button', { name: 'Abrir lienzo libre' }).click()
   await page.locator('.paper').waitFor()
   await page.waitForTimeout(900)
   if (await page.locator('[role=dialog]').count()) await page.keyboard.press('Escape')

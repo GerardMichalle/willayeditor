@@ -1,0 +1,142 @@
+[
+ {
+  "nombre": "Inter",
+  "grupo": "Modernas",
+  "reemplazo": "sans-serif",
+  "alto": 1.21,
+  "medio": 0.3638
+ },
+ {
+  "nombre": "Montserrat",
+  "grupo": "Modernas",
+  "reemplazo": "sans-serif",
+  "alto": 1.219,
+  "medio": 0.3585
+ },
+ {
+  "nombre": "Nunito",
+  "grupo": "Modernas",
+  "reemplazo": "sans-serif",
+  "alto": 1.364,
+  "medio": 0.329
+ },
+ {
+  "nombre": "Open Sans",
+  "grupo": "Modernas",
+  "reemplazo": "sans-serif",
+  "alto": 1.3618,
+  "medio": 0.3879
+ },
+ {
+  "nombre": "Outfit",
+  "grupo": "Modernas",
+  "reemplazo": "sans-serif",
+  "alto": 1.26,
+  "medio": 0.37
+ },
+ {
+  "nombre": "Poppins",
+  "grupo": "Modernas",
+  "reemplazo": "sans-serif",
+  "alto": 1.5,
+  "medio": 0.35
+ },
+ {
+  "nombre": "Roboto",
+  "grupo": "Modernas",
+  "reemplazo": "sans-serif",
+  "alto": 1.1719,
+  "medio": 0.3418
+ },
+ {
+  "nombre": "Cormorant Garamond",
+  "grupo": "Elegantes",
+  "reemplazo": "serif",
+  "alto": 1.211,
+  "medio": 0.3185
+ },
+ {
+  "nombre": "Crimson Pro",
+  "grupo": "Elegantes",
+  "reemplazo": "serif",
+  "alto": 1.1113,
+  "medio": 0.3408
+ },
+ {
+  "nombre": "DM Serif Display",
+  "grupo": "Elegantes",
+  "reemplazo": "serif",
+  "alto": 1.371,
+  "medio": 0.3505
+ },
+ {
+  "nombre": "EB Garamond",
+  "grupo": "Elegantes",
+  "reemplazo": "serif",
+  "alto": 1.305,
+  "medio": 0.3545
+ },
+ {
+  "nombre": "Prata",
+  "grupo": "Elegantes",
+  "reemplazo": "serif",
+  "alto": 1.355,
+  "medio": 0.3155
+ },
+ {
+  "nombre": "Caveat",
+  "grupo": "A mano",
+  "reemplazo": "cursive",
+  "alto": 1.26,
+  "medio": 0.33
+ },
+ {
+  "nombre": "Great Vibes",
+  "grupo": "A mano",
+  "reemplazo": "cursive",
+  "alto": 1.252,
+  "medio": 0.225
+ },
+ {
+  "nombre": "Kalam",
+  "grupo": "A mano",
+  "reemplazo": "cursive",
+  "alto": 1.594,
+  "medio": 0.266
+ },
+ {
+  "nombre": "Pacifico",
+  "grupo": "A mano",
+  "reemplazo": "cursive",
+  "alto": 1.756,
+  "medio": 0.425
+ },
+ {
+  "nombre": "Anton",
+  "grupo": "Para títulos",
+  "reemplazo": "sans-serif",
+  "alto": 1.5054,
+  "medio": 0.4236
+ },
+ {
+  "nombre": "Bebas Neue",
+  "grupo": "Para títulos",
+  "reemplazo": "sans-serif",
+  "alto": 1.2,
+  "medio": 0.3
+ },
+ {
+  "nombre": "Cinzel",
+  "grupo": "Para títulos",
+  "reemplazo": "serif",
+  "alto": 1.348,
+  "medio": 0.302
+ },
+ {
+  "nombre": "Oswald",
+  "grupo": "Para títulos",
+  "reemplazo": "sans-serif",
+  "alto": 1.482,
+  "medio": 0.452
+ }
+]

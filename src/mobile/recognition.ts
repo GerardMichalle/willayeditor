@@ -288,16 +288,14 @@ export function grids(page: PDFPage, blocks: Line[]) {
     const first = group[0],
       ys = coordinates(group.map((h) => h.at))
     if (ys.length < 3) continue
-    const xs = coordinates([
-      first.from,
-      first.to,
-      ...vertical
-        .filter(
-          (v) =>
-            v.at >= first.from - 2 && v.at <= first.to + 2 && v.from < ys.at(-1)! - 2 && v.to > ys[0] + 2,
-        )
-        .map((v) => v.at),
-    ])
+    const columns = vertical.filter(
+      (v) => v.at >= first.from - 2 && v.at <= first.to + 2 && v.from < ys.at(-1)! - 2 && v.to > ys[0] + 2,
+    )
+    // Una raya del mismo ancho encima o debajo, como la de un título, no es una fila
+    const crossed = (a: number, b: number) => columns.some((v) => v.from < (a + b) / 2 && v.to > (a + b) / 2)
+    while (ys.length > 2 && !crossed(ys[0], ys[1])) ys.shift()
+    while (ys.length > 2 && !crossed(ys.at(-2)!, ys.at(-1)!)) ys.pop()
+    const xs = coordinates([first.from, first.to, ...columns.map((v) => v.at)])
     const grid = buildGrid(xs, ys, blocks, 'lines')
     if (grid) result.push(grid)
   }

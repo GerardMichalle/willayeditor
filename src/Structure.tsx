@@ -1,5 +1,5 @@
 import { scanCandidate } from './model'
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
   Columns2,
   Table2,
@@ -17,12 +17,25 @@ import {
   TextCursorInput,
   Trash2,
   RotateCcw,
-  StretchHorizontal,
+  SquareDashedMousePointer,
+  ArrowDownUp,
   TriangleAlert,
   GripVertical,
 } from 'lucide-react'
 import { StructureView, type Hotspot } from './StructureView'
-import { api, bounds, save, spec, uid, issue, type Area, type Field, type Doc, type Sheet } from './model'
+import {
+  api,
+  bounds,
+  clamp,
+  save,
+  spec,
+  uid,
+  issue,
+  type Area,
+  type Field,
+  type Doc,
+  type Sheet,
+} from './model'
 import {
   readingOrder,
   shift,
@@ -32,17 +45,37 @@ import {
   editCells,
   csv,
   cellKey,
+  moverPieza,
+  piezas,
+  ponerLineas,
+  ponerPiezas,
+  ponerRotulo,
+  puedeMover,
+  rotuloDe,
+  tablasPropias,
+  tapaTexto,
+  trazadoDe,
   type Grid,
   type BoxRef,
+  type Pieza,
+  type Trazado,
 } from './structureModel'
-type Tab = 'flow' | 'tables' | 'forms'
+import type { LineasTabla } from './figuras'
+export type Tab = 'flow' | 'tables' | 'forms'
 type Drawing = 'text' | 'checkbox' | 'manual'
 const tabs = [
-  ['flow', 'Columnas', Columns2],
+  ['flow', 'Orden', ArrowDownUp],
   ['tables', 'Tablas', Table2],
   ['forms', 'Formularios', ClipboardList],
 ] as const
+const LINEAS: [LineasTabla, string][] = [
+  ['todas', 'Completos'],
+  ['horizontales', 'Solo horizontales'],
+  ['ninguna', 'Sin bordes'],
+]
 type Props = {
+  /** Con qué pestaña se abre; si no, la que más sirve en esa hoja. */
+  inicio?: Tab
   pages: Sheet[]
   index: number
   doc: Doc
@@ -51,6 +84,7 @@ type Props = {
   scan: (n: number) => void
 }
 const label = (f: Field) => f.label || f.name
+const cabe = (n: number, tope: number) => Number.isInteger(n) && n >= 1 && n <= tope
 const fieldsOf = (p: Sheet) => [...(p.fields || []), ...(p.newFields || [])]
 const focus = (id: string) => {
   const el = document.getElementById(id)
@@ -63,8 +97,11 @@ function Entry({
   set,
   active,
   activate,
+  nuevo,
 }: {
   f: Field
+  /** Campo creado aquí: su nombre ya se escribe arriba. */
+  nuevo?: boolean
   value: string
   set: (s: string) => void
   active: boolean
@@ -77,14 +114,16 @@ function Entry({
     value,
     onFocus: activate,
   }
-  const name = label(f)
+  const name = nuevo ? 'Respuesta ya escrita, si quieres' : label(f)
   return (
     <div className={'formEntry' + (active ? ' current' : '')}>
-      <label htmlFor={attrs.id}>
-        {name}
-        {f.required && <em>Obligatorio</em>}
-        {f.readOnly && <em>Solo lectura</em>}
-      </label>
+      {!(nuevo && f.kind === 'checkbox') && (
+        <label htmlFor={attrs.id}>
+          {name}
+          {f.required && !nuevo && <em>Obligatorio</em>}
+          {f.readOnly && <em>Solo lectura</em>}
+        </label>
+      )}
       {f.kind === 'checkbox' ? (
         <label className="tick">
           <input
@@ -93,7 +132,7 @@ function Entry({
             checked={value !== '' && value !== 'Off'}
             onChange={(e) => set(e.target.checked ? f.options.find((v) => v !== 'Off') || 'Yes' : 'Off')}
           />
-          Marcar casilla
+          {nuevo ? 'Sale ya marcada' : 'Marcar casilla'}
         </label>
       ) : f.kind === 'radio' ? (
         <div className="radioList">
@@ -152,10 +191,12 @@ function Entry({
     </div>
   )
 }
-export function Structure({ pages, index, doc, close, onApply, scan }: Props) {
+export function Structure({ inicio, pages, index, doc, close, onApply, scan }: Props) {
   const [n, setN] = useState(index)
   const page = pages[n]
-  const [tab, setTab] = useState<Tab>(fieldsOf(page).length ? 'forms' : 'flow')
+  const [tab, setTab] = useState<Tab>(inicio ?? (fieldsOf(page).length ? 'forms' : 'flow'))
+  const [leer, setLeer] = useState(false)
+  const [lista, setLista] = useState<Pieza[]>()
   const [draw, setDraw] = useState<Drawing>()
   const [busy, setBusy] = useState(false),
     [error, setError] = useState(''),
@@ -175,22 +216,42 @@ export function Structure({ pages, index, doc, close, onApply, scan }: Props) {
   const [updates, setUpdates] = useState<Record<string, string>>({})
   const [added, setAdded] = useState<Field[]>([])
   const [editedNew, setEditedNew] = useState<Field[]>()
+  /** Lo que se lee en la hoja junto a cada campo creado. */
+  const [rotulos, setRotulos] = useState<Record<string, string>>({})
+  const [trazos, setTrazos] = useState<Record<string, Trazado>>({})
+  /** La casilla recién creada donde se empieza a escribir. */
+  const alCrear = useRef('')
+  useLayoutEffect(() => {
+    if (alCrear.current) focus(alCrear.current)
+    alCrear.current = ''
+  })
   const needOcr = scanCandidate(page)
   const ordered = useMemo(() => readingOrder(custom ? { ...page, order: custom } : page), [page, custom])
   const grid = useMemo(() => grids[which] && gridValues(grids[which], page), [grids, which, page])
-  const cellChanges = useMemo(() => grid && editCells(page, grid, values), [page, grid, values])
+  const trazoAntes = useMemo(() => grid && trazadoDe(page, grid), [page, grid])
+  const trazado = (grid && trazos[grid.id]) ?? trazoAntes
+  const otrasLineas =
+    !!trazado && (trazado.lineas !== trazoAntes!.lineas || trazado.cabecera !== trazoAntes!.cabecera)
+  const cellChanges = useMemo(() => {
+    if (!grid) return
+    const c = editCells(page, grid, values, trazado!.cabecera)
+    return otrasLineas && !c.error ? { ...c, result: ponerLineas(c.result, grid, trazado!) } : c
+  }, [page, grid, values, trazado, otrasLineas])
+  const base = useMemo(() => (tab === 'flow' ? piezas(page) : []), [page, tab])
+  const orden = lista ?? base
+  const movida = useMemo(() => (lista ? ponerPiezas(page, base, lista) : page), [page, base, lista])
   const modified = !!Object.keys(updates).length || !!added.length || !!editedNew
-  const formPage = useMemo(
-    () =>
-      modified
-        ? {
-            ...page,
-            fieldUpdates: { ...page.fieldUpdates, ...updates },
-            newFields: [...(editedNew || page.newFields || []), ...added],
-          }
-        : page,
-    [page, updates, added, editedNew, modified],
-  )
+  const formPage = useMemo(() => {
+    if (!modified) return page
+    const newFields = [...(editedNew || page.newFields || []), ...added]
+    let hoja: Sheet = { ...page, fieldUpdates: { ...page.fieldUpdates, ...updates }, newFields }
+    for (const f of page.newFields || [])
+      if (!newFields.some((o) => o.id === f.id)) hoja = ponerRotulo(hoja, f, '')
+    for (const f of newFields)
+      if (rotulos[f.id] !== undefined || !page.newFields?.includes(f))
+        hoja = ponerRotulo(hoja, f, rotulos[f.id] ?? rotuloDe(page, f)?.text ?? '')
+    return hoja
+  }, [page, updates, added, editedNew, modified, rotulos])
   const fields = fieldsOf(formPage)
   const invalidName = useMemo(() => {
     if (!modified) return ''
@@ -226,12 +287,12 @@ export function Structure({ pages, index, doc, close, onApply, scan }: Props) {
         : formPage
       : tab === 'tables' && cellChanges && !cellChanges.error
         ? cellChanges.result
-        : (flow?.next[n] ?? page)
+        : (flow?.next[n] ?? movida)
   const pending =
     tab === 'flow'
-      ? source !== undefined || !!custom
+      ? source !== undefined || !!custom || !!lista
       : tab === 'tables'
-        ? !!cellChanges?.changes || !!cellChanges?.error
+        ? !!cellChanges?.changes || !!cellChanges?.error || otrasLineas
         : modified
   const attention =
     tab === 'forms'
@@ -252,6 +313,13 @@ export function Structure({ pages, index, doc, close, onApply, scan }: Props) {
     setActive('')
     setValues({})
     setCustom(undefined)
+    setLista(undefined)
+    setRotulos({})
+    setTrazos({})
+    if (grids.some((g) => g.method === 'manual')) {
+      setGrids(grids.filter((g) => g.method !== 'manual'))
+      setWhich(0)
+    }
     setUpdates({})
     setAdded([])
     setEditedNew(undefined)
@@ -303,15 +371,26 @@ export function Structure({ pages, index, doc, close, onApply, scan }: Props) {
   useEffect(() => {
     if (tab !== 'tables') return
     const c = new AbortController()
+    const propias = tablasPropias(page)
     setWhich(0)
-    setGrids([])
+    setGrids(propias)
     setLoading(false)
     if (page.src === null) return
     setLoading(true)
     api('tables', { key: doc.key, src: page.src, ocr: page.ocr, ocrMode: page.ocrMode }, c.signal)
       .then((r) => r.json())
       .then((data) => {
-        if (!c.signal.aborted) setGrids(data.tables)
+        if (c.signal.aborted) return
+        // Si ya se le pusieron bordes, es la misma tabla
+        const repetida = (g: Grid) =>
+          propias.some(
+            (o) =>
+              Math.min(o.x + o.w, g.x + g.w) - Math.max(o.x, g.x) > g.w * 0.6 &&
+              Math.min(o.y + o.h, g.y + g.h) - Math.max(o.y, g.y) > g.h * 0.6,
+          )
+        const halladas = (data.tables as Grid[]).filter((g) => !repetida(g))
+        // Mientras se buscaba, se pudo dibujar una nueva
+        setGrids((ya) => [...ya, ...halladas])
       })
       .catch((e) => {
         if (!c.signal.aborted) setError(e.message)
@@ -331,10 +410,12 @@ export function Structure({ pages, index, doc, close, onApply, scan }: Props) {
         tab === 'forms'
           ? formPage
           : tab === 'tables'
-            ? cellChanges.result
+            ? cellChanges!.result
             : custom
               ? { ...page, order: custom }
-              : undefined
+              : lista
+                ? movida
+                : undefined
       if (changed) next[n] = changed
       for (const [idx, pg] of next.entries()) {
         if (pg === pages[idx] || custom) continue
@@ -342,12 +423,14 @@ export function Structure({ pages, index, doc, close, onApply, scan }: Props) {
       }
       const msg =
         tab === 'forms'
-          ? 'Formulario actualizado'
+          ? 'Formulario listo'
           : tab === 'tables'
-            ? 'Tabla actualizada'
+            ? 'Tabla lista'
             : custom
               ? 'Orden de lectura guardado'
-              : 'Texto redistribuido'
+              : lista
+                ? 'Contenido movido'
+                : 'Texto redistribuido'
       onApply(next, n, msg)
     } catch (e) {
       setError((e as Error).message)
@@ -355,21 +438,52 @@ export function Structure({ pages, index, doc, close, onApply, scan }: Props) {
       setBusy(false)
     }
   }
+  /** Nombre interno del campo: sale de lo que se lee junto a él y nunca se repite. */
+  function nombreLibre(texto: string, id = '') {
+    const usados = new Set(
+      [...pages.flatMap((h, i) => (i === n ? h.fields || [] : fieldsOf(h))), ...(formPage.newFields || [])]
+        .filter((f) => f.id !== id)
+        .map((f) => f.name.trim().toLowerCase()),
+    )
+    const raiz = texto
+      .replace(/[.\x00-\x1f]+/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, 110)
+    let k = 2
+    let nombre = raiz
+    while (usados.has(nombre.toLowerCase())) nombre = raiz + ' ' + k++
+    return nombre
+  }
   function create(r: Area) {
+    // Con un solo toque aparece del tamaño de siempre
+    const toque = r.w < 8 || r.h < 8
+    const medida = (w: number, h: number): Area => {
+      if (!toque) return r
+      const ancho = Math.min(w, page.w - 16)
+      const alto = Math.min(h, page.h - 16)
+      return { x: clamp(r.x, 8, page.w - ancho - 8), y: clamp(r.y, 8, page.h - alto - 8), w: ancho, h: alto }
+    }
     if (draw === 'manual') {
-      const g = manualGrid(r, nr, nc, uid())
-      setGrids([...grids, g])
-      setWhich(grids.length)
-      setValues({})
+      const area = medida(nc * 110, nr * 24)
+      const nueva = grids[which]?.method === 'manual' ? grids[which] : undefined
+      const g = manualGrid(area, nr, nc, nueva?.id ?? uid())
+      if (nueva) setGrids(grids.map((o) => (o === nueva ? g : o)))
+      else {
+        setGrids([...grids, g])
+        setWhich(grids.length)
+        setValues({})
+        setTrazos({ [g.id]: { lineas: 'todas', cabecera: true } })
+      }
+      alCrear.current = 'cell-0-0'
     } else if (draw) {
-      const used = new Set([...pages.flatMap(fieldsOf), ...added].map((f) => f.name))
-      let k = 1
       const prefix = draw === 'text' ? 'Texto ' : 'Casilla '
-      while (used.has(prefix + k)) k++
+      let k = 1
+      while (nombreLibre(prefix + k) !== prefix + k) k++
       const name = prefix + k,
         id = uid()
       const f: Field = {
-        ...r,
+        ...(draw === 'text' ? medida(170, 20) : medida(13, 13)),
         id,
         kind: draw,
         name,
@@ -383,15 +497,46 @@ export function Structure({ pages, index, doc, close, onApply, scan }: Props) {
       }
       setAdded([...added, f])
       setActive(id)
-      requestAnimationFrame(() => focus('name-' + id))
+      alCrear.current = 'name-' + id
     }
     setDraw(undefined)
+  }
+  /** Otro número de filas o columnas se ve enseguida en la tabla que se está creando. */
+  function medidas(filas: number, columnas: number) {
+    setNr(filas)
+    setNc(columnas)
+    const g = grids[which]
+    if (g?.method !== 'manual' || !cabe(filas, 80) || !cabe(columnas, 24)) return
+    setGrids(grids.map((o) => (o === g ? manualGrid(g, filas, columnas, g.id) : o)))
   }
   function editNew(id: string, delta: Partial<Field> | null) {
     const change = (fs: Field[]) =>
       delta ? fs.map((f) => (f.id === id ? { ...f, ...delta } : f)) : fs.filter((f) => f.id !== id)
     if (added.some((f) => f.id === id)) setAdded(change(added))
     else setEditedNew(change(editedNew || page.newFields || []))
+  }
+  function mover(k: number, hacia: number) {
+    const otra = moverPieza(orden, k, hacia)
+    setError('')
+    setActive(orden[k].ids[0])
+    // De vuelta en su sitio, no queda nada por aplicar
+    setLista(otra.every((x, i) => x.ids[0] === base[i].ids[0]) ? undefined : otra)
+  }
+  /** Al arrastrar una pieza, pasa por encima de cada vecina cuando supera su mitad. */
+  function soltar(k: number, dy: number) {
+    const hacia = dy < 0 ? -1 : 1
+    let otra = orden
+    let en = k
+    const y = orden[k].y + (hacia > 0 ? orden[k].h : 0) + dy
+    while (puedeMover(otra, en, hacia)) {
+      const vecina = otra[en + hacia]
+      const medio = vecina.y + vecina.h / 2
+      if (hacia < 0 ? y > medio : y < medio) break
+      otra = moverPieza(otra, en, hacia)
+      en += hacia
+    }
+    setActive(orden[k].ids[0])
+    if (otra !== orden) setLista(otra.every((x, i) => x.ids[0] === base[i].ids[0]) ? undefined : otra)
   }
   const spots: Hotspot[] = []
   let pane: ReactNode
@@ -408,6 +553,7 @@ export function Structure({ pages, index, doc, close, onApply, scan }: Props) {
   if (tab === 'forms') {
     for (const f of fields) {
       const boxes = f.boxes?.length ? f.boxes : [{ ...f, option: '' }]
+      const isNew = !page.fields?.some((o) => o.id === f.id)
       boxes.forEach((r, k) =>
         spots.push({
           ...r,
@@ -418,21 +564,28 @@ export function Structure({ pages, index, doc, close, onApply, scan }: Props) {
             setActive(f.id)
             focus('field-' + f.id + (k ? '-' + k : ''))
           },
+          mover: isNew
+            ? (dx, dy) => {
+                setActive(f.id)
+                editNew(f.id, { x: clamp(f.x + dx, 0, page.w - f.w), y: clamp(f.y + dy, 0, page.h - f.h) })
+              }
+            : undefined,
         }),
       )
     }
     const count = fields.filter(
       (f) => f.required && !f.readOnly && ['', 'Off'].includes(formPage.fieldUpdates?.[f.id] ?? f.value),
     ).length
+    const propios = !!formPage.newFields?.length
     pane = (
       <>
-        <h3>
-          Campos de la página <span>{fields.length}</span>
-        </h3>
+        <h3>Campos de la página {fields.length > 0 && <span>{fields.length}</span>}</h3>
         <p>
-          {fields.length
-            ? 'Haz clic en el campo de la hoja para localizarlo aquí. Los controles se conservan en el PDF'
-            : 'Crea campos interactivos en una página plana. Selecciona un tipo y dibuja el área sobre el PDF'}
+          {propios
+            ? 'Quien abra el PDF podrá escribir o marcar aquí. Arrástralos en la hoja para acomodarlos'
+            : fields.length
+              ? 'Rellena aquí los campos del PDF. También puedes tocarlos en la hoja'
+              : 'Deja espacios para que otra persona escriba o marque en el PDF. Elige uno y tócalo en la hoja'}
         </p>
         <div className="structRow">
           <button
@@ -441,7 +594,7 @@ export function Structure({ pages, index, doc, close, onApply, scan }: Props) {
             onClick={() => setDraw(draw === 'text' ? undefined : 'text')}
           >
             <TextCursorInput />
-            Crear texto
+            Espacio para escribir
           </button>
           <button
             className="outline"
@@ -449,11 +602,14 @@ export function Structure({ pages, index, doc, close, onApply, scan }: Props) {
             onClick={() => setDraw(draw === 'checkbox' ? undefined : 'checkbox')}
           >
             <SquareCheck />
-            Crear casilla
+            Casilla para marcar
           </button>
         </div>
-        {count > 0 && (
-          <p className="noteAmber">Pendientes obligatorios · {count}. Puedes guardar un borrador</p>
+        {count > 0 && !propios && (
+          <p className="noteAmber">
+            {count === 1 ? 'Falta 1 obligatorio' : `Faltan ${count} obligatorios`}. Puedes guardar y seguir
+            luego
+          </p>
         )}
         {fields.map((f) => {
           const isNew = !page.fields?.some((o) => o.id === f.id)
@@ -461,14 +617,25 @@ export function Structure({ pages, index, doc, close, onApply, scan }: Props) {
             <div className={isNew ? 'newField' : 'fieldGroup'} key={f.id}>
               {isNew && (
                 <>
+                  <label className="nombreCampo" htmlFor={'name-' + f.id}>
+                    {f.kind === 'checkbox' ? 'Texto al lado de la casilla' : 'Texto junto al espacio'}
+                  </label>
                   <div className="structRow">
                     <input
                       id={'name-' + f.id}
-                      aria-label="Nombre de campo"
-                      placeholder="Nombre único"
-                      maxLength={128}
-                      value={f.name}
-                      onChange={(e) => editNew(f.id, { name: e.target.value, label: e.target.value })}
+                      aria-label="Texto junto al campo"
+                      placeholder={
+                        f.kind === 'checkbox' ? 'Ej. Acepto las condiciones' : 'Ej. Nombre completo:'
+                      }
+                      maxLength={110}
+                      value={rotulos[f.id] ?? rotuloDe(page, f)?.text ?? ''}
+                      onFocus={() => setActive(f.id)}
+                      onChange={(e) => {
+                        const texto = e.target.value
+                        const name = nombreLibre(texto.replace(/[:\s]+$/, ''), f.id) || f.name
+                        setRotulos({ ...rotulos, [f.id]: texto })
+                        editNew(f.id, { name, label: name })
+                      }}
                     />
                     <button
                       className="danger"
@@ -502,6 +669,7 @@ export function Structure({ pages, index, doc, close, onApply, scan }: Props) {
               )}
               <Entry
                 f={f}
+                nuevo={isNew}
                 value={formPage.fieldUpdates?.[f.id] ?? f.value}
                 active={active === f.id}
                 activate={() => setActive(f.id)}
@@ -530,29 +698,56 @@ export function Structure({ pages, index, doc, close, onApply, scan }: Props) {
           active: active === id,
           title: 'Ir a celda ' + (c.row + 1) + ', ' + (c.col + 1),
           choose: () => activate(id),
+          juntas: true,
+          mover:
+            grid.method === 'manual'
+              ? (dx, dy) => {
+                  const g = grids[which]
+                  const x = clamp(g.x + dx, 0, page.w - g.w) - g.x
+                  const y = clamp(g.y + dy, 0, page.h - g.h) - g.y
+                  setGrids(
+                    grids.map((o) =>
+                      o === g ? manualGrid({ ...g, x: g.x + x, y: g.y + y }, g.rows, g.cols, g.id) : o,
+                    ),
+                  )
+                }
+              : undefined,
         })
       }
+    const enCreacion = grid?.method === 'manual'
+    // En una tabla con celdas unidas, o que ya trae sus líneas, los bordes son los del PDF
+    const conBordes =
+      !!grid && grid.method !== 'lines' && grid.cells.every((c) => c.colSpan === 1 && c.rowSpan === 1)
+    const ponerTrazado = (x: Partial<Trazado>) => setTrazos({ ...trazos, [grid!.id]: { ...trazado!, ...x } })
     const selectedCell = grid?.cells.find((c) => cellKey(c) === active)
     pane =
       needOcr && !loading && !grid ? (
         ocrLink
       ) : (
         <>
-          <h3>
-            Tablas de la página <span>{grids.length}</span>
-          </h3>
-          {loading ? (
+          {(loading || grid) && (
+            <h3>
+              {enCreacion ? 'Tabla nueva' : 'Tablas de la página'}{' '}
+              {!enCreacion && <span>{grids.length}</span>}
+            </h3>
+          )}
+          {loading && !grid ? (
             <p>
               <LoaderCircle className="spin" /> Buscando líneas y columnas de texto…
             </p>
           ) : grid ? (
             <>
               <p>
-                Modifica las celdas y revisa el ajuste en la hoja. Las celdas ambiguas se mantienen
-                bloqueadas
+                {enCreacion
+                  ? 'Llena las celdas. Arrástrala en la hoja para acomodarla'
+                  : 'Cambia las celdas y mira el resultado en la hoja'}
               </p>
+              {enCreacion && tapaTexto(grid, page) && (
+                <p className="noteAmber">Está encima de un texto. Arrástrala a un espacio libre</p>
+              )}
               <select
                 aria-label="Tabla activa"
+                hidden={grids.length < 2}
                 disabled={pending}
                 value={which}
                 onChange={(e) => {
@@ -565,10 +760,13 @@ export function Structure({ pages, index, doc, close, onApply, scan }: Props) {
                   <option key={g.id} value={j}>
                     Tabla {j + 1} · {g.rows} × {g.cols} ·{' '}
                     {(
-                      { lines: 'Bordes', text: 'Sin bordes', ocr: 'Escaneo', manual: 'Manual' } as Record<
-                        string,
-                        string
-                      >
+                      {
+                        lines: 'Bordes',
+                        text: 'Sin bordes',
+                        ocr: 'Escaneo',
+                        manual: 'Nueva',
+                        propia: 'Creada aquí',
+                      } as Record<string, string>
                     )[g.method] || 'Detectada'}
                   </option>
                 ))}
@@ -606,7 +804,12 @@ export function Structure({ pages, index, doc, close, onApply, scan }: Props) {
                                   }
                                   aria-label={'Fila ' + (row + 1) + ', columna ' + (c.col + 1)}
                                   onFocus={() => setActive(id)}
-                                  value={values[id] ?? c.text}
+                                  onKeyDown={(e) => {
+                                    if (e.key !== 'Enter') return
+                                    e.preventDefault()
+                                    focus('cell-' + (row + (e.shiftKey ? -1 : 1)) + '-' + c.col)
+                                  }}
+                                  value={values[id] ?? c.text.replace(/\n/g, ' ')}
                                   onChange={(e) => setValues({ ...values, [id]: e.target.value })}
                                 />
                               </td>
@@ -617,6 +820,32 @@ export function Structure({ pages, index, doc, close, onApply, scan }: Props) {
                   </tbody>
                 </table>
               </div>
+              {conBordes && (
+                <div className="structRow bordes">
+                  <label>
+                    Bordes
+                    <select
+                      aria-label="Bordes de la tabla"
+                      value={trazado!.lineas}
+                      onChange={(e) => ponerTrazado({ lineas: e.target.value as LineasTabla })}
+                    >
+                      {LINEAS.map(([id, nombre]) => (
+                        <option key={id} value={id}>
+                          {nombre}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="tick">
+                    <input
+                      type="checkbox"
+                      checked={trazado!.cabecera}
+                      onChange={(e) => ponerTrazado({ cabecera: e.target.checked })}
+                    />
+                    Resaltar la primera fila
+                  </label>
+                </div>
+              )}
               {selectedCell && (
                 <div className="selectedCell">
                   <label>
@@ -654,61 +883,54 @@ export function Structure({ pages, index, doc, close, onApply, scan }: Props) {
                   Descargar CSV
                 </button>
                 <small>
-                  {cellChanges.changes === 1 ? '1 celda editada' : `${cellChanges.changes} celdas editadas`}
+                  {cellChanges!.changes === 1 ? '1 celda editada' : `${cellChanges!.changes} celdas editadas`}
                 </small>
               </div>
             </>
-          ) : (
-            <p>
-              Sin tablas detectadas. Si hay filas y columnas de tamaño uniforme, delimita la tabla
-              manualmente
-            </p>
-          )}
-          {!loading && (
-            <div className="manualGrid">
-              <h4>Delimitar una cuadrícula</h4>
-              <div className="structRow">
-                <label>
-                  Filas
-                  <input
-                    type="number"
-                    min={1}
-                    max={80}
-                    value={nr || ''}
-                    onChange={(e) => setNr(+e.target.value)}
-                  />
-                </label>
-                <label>
-                  Columnas
-                  <input
-                    type="number"
-                    min={1}
-                    max={24}
-                    value={nc || ''}
-                    onChange={(e) => setNc(+e.target.value)}
-                  />
-                </label>
-                <button
-                  className="outline"
-                  aria-pressed={draw === 'manual'}
-                  disabled={
-                    pending ||
-                    !Number.isInteger(nr) ||
-                    !Number.isInteger(nc) ||
-                    nr < 1 ||
-                    nr > 80 ||
-                    nc < 1 ||
-                    nc > 24
-                  }
-                  onClick={() => setDraw(draw ? undefined : 'manual')}
-                >
-                  <StretchHorizontal />
-                  Dibujar área
-                </button>
-              </div>
-              <small>La cuadrícula divide un área en partes iguales. Sus guías no se imprimen</small>
+          ) : null}
+          <div className={'manualGrid' + (grid ? '' : ' primera')}>
+            {grid ? (
+              <h4>{enCreacion ? 'Tamaño' : 'Crear otra tabla'}</h4>
+            ) : (
+              <>
+                <h3>Crear una tabla</h3>
+                <p>Elige el tamaño, pulsa el botón y toca la hoja donde irá</p>
+              </>
+            )}
+            <div className="structRow">
+              <label>
+                Filas
+                <input
+                  type="number"
+                  min={1}
+                  max={80}
+                  value={nr || ''}
+                  disabled={pending && !enCreacion}
+                  onChange={(e) => medidas(+e.target.value, nc)}
+                />
+              </label>
+              <label>
+                Columnas
+                <input
+                  type="number"
+                  min={1}
+                  max={24}
+                  value={nc || ''}
+                  disabled={pending && !enCreacion}
+                  onChange={(e) => medidas(nr, +e.target.value)}
+                />
+              </label>
+              <button
+                className="outline"
+                aria-pressed={draw === 'manual'}
+                disabled={(pending && !enCreacion) || !cabe(nr, 80) || !cabe(nc, 24)}
+                onClick={() => setDraw(draw ? undefined : 'manual')}
+              >
+                <SquareDashedMousePointer />
+                {enCreacion ? 'Dibujar de nuevo' : 'Poner en la hoja'}
+              </button>
             </div>
-          )}
+          </div>
         </>
       )
   }
@@ -718,23 +940,40 @@ export function Structure({ pages, index, doc, close, onApply, scan }: Props) {
       setGroup(old >= 0 ? group.filter((_, i) => i !== old) : [...group, ref])
     }
     const marked = (id: string) => group.findIndex((ref) => ref.page === n && ref.block.id === id)
-    ordered.forEach((b, j) => {
-      const selected = marked(b.id)
-      spots.push({
-        ...bounds(b),
-        key: b.id,
-        title: 'Cuadro ' + (j + 1) + ' · ' + b.text.slice(0, 50),
-        active: selected >= 0,
-        badge: selected < 0 && !group.length ? j + 1 : selected >= 0 ? selected + 1 : undefined,
-        choose: () => {
-          if (source === undefined && !custom) pick({ block: b, page: n })
-          else if (source !== undefined && selected < 0) {
-            setGroup([...group, { block: b, page: n }])
-            setSource((source + ' ' + b.text).trim())
-          } else focus('flow-text')
-        },
+    const mudando = !leer && source === undefined
+    if (mudando)
+      orden.forEach((x, k) =>
+        spots.push({
+          ...x,
+          key: x.ids[0],
+          badge: k + 1,
+          active: active === x.ids[0],
+          title: 'Mover · ' + x.texto.slice(0, 50),
+          choose: () => {
+            setActive(x.ids[0])
+            focus('pieza-' + x.ids[0])
+          },
+          mover: (_, dy) => soltar(k, dy),
+        }),
+      )
+    else
+      ordered.forEach((b, j) => {
+        const selected = marked(b.id)
+        spots.push({
+          ...bounds(b),
+          key: b.id,
+          title: 'Cuadro ' + (j + 1) + ' · ' + b.text.slice(0, 50),
+          active: selected >= 0,
+          badge: selected < 0 && !group.length ? j + 1 : selected >= 0 ? selected + 1 : undefined,
+          choose: () => {
+            if (source === undefined && !custom) pick({ block: b, page: n })
+            else if (source !== undefined && selected < 0) {
+              setGroup([...group, { block: b, page: n }])
+              setSource((source + ' ' + b.text).trim())
+            } else focus('flow-text')
+          },
+        })
       })
-    })
     pane =
       needOcr && !flow ? (
         ocrLink
@@ -742,90 +981,151 @@ export function Structure({ pages, index, doc, close, onApply, scan }: Props) {
         <>
           {source === undefined ? (
             <>
-              <h3>
-                Orden de lectura{' '}
-                <span>{ordered.length === 1 ? '1 cuadro' : `${ordered.length} cuadros`}</span>
-              </h3>
-              <p>Elige el orden para el asistente y el archivo TXT. Usa las flechas para corregirlo</p>
-              <div className="structRow">
-                <button
-                  className="outline"
-                  disabled={!!group.length}
-                  onClick={() => setCustom(readingOrder(page, 'auto').map((b) => b.id))}
-                >
-                  <Columns2 />
-                  Por columnas
-                </button>
-                <button
-                  className="outline"
-                  disabled={!!group.length}
-                  onClick={() => setCustom(readingOrder(page, 'rows').map((b) => b.id))}
-                >
-                  Por filas
-                </button>
-              </div>
-              <div className="flowOrders">
-                {ordered.map((b, j) => {
-                  const k = marked(b.id)
-                  return (
-                    <div key={b.id} className={k >= 0 ? 'picked' : ''}>
-                      <button
-                        title={'Seleccionar cuadro ' + (j + 1)}
-                        className="pickRow"
-                        disabled={!!custom}
-                        onClick={() => pick({ block: b, page: n })}
-                      >
-                        <b>{k >= 0 ? <Check /> : j + 1}</b>
-                        <span>{b.text}</span>
-                      </button>
-                      {[-1, 1].map((d) => (
-                        <button
-                          key={d}
-                          title={(d < 0 ? 'Subir' : 'Bajar') + ' cuadro ' + (j + 1)}
-                          disabled={!!group.length || !ordered[j + d]}
-                          onClick={() => setCustom(shift(ordered, j, d).map((o) => o.id))}
-                        >
-                          {d < 0 ? <ArrowUp /> : <ArrowDown />}
-                        </button>
-                      ))}
-                    </div>
-                  )
-                })}
-              </div>
-              {!custom && (
-                <>
-                  <h4>Redistribuir texto</h4>
-                  <p>
-                    Selecciona cuadros en el orden de lectura, incluso en otras páginas. Cada uno conservará
-                    su tipografía y posición
-                  </p>
-                  {group.length > 0 && (
-                    <div className="chain">
-                      {group.map(({ page: i, block: b }, j) => (
-                        <button key={i + b.id} onClick={() => pick({ page: i, block: b })} title={b.text}>
-                          {j + 1} · pág. {i + 1}
-                          <X />
-                        </button>
-                      ))}
-                    </div>
-                  )}
+              <div className="structTabs modo" role="group" aria-label="Qué cambiar">
+                {[false, true].map((x) => (
                   <button
-                    className="outline"
-                    disabled={group.length < 2}
+                    key={String(x)}
+                    aria-pressed={leer === x}
                     onClick={() => {
-                      setSource(
-                        group
-                          .map((g) => g.block.text)
-                          .join(' ')
-                          .replace(/\s+/g, ' ')
-                          .trim(),
-                      )
-                      setError('')
+                      if (leer === x) return
+                      if (pending) return setError('Aplica los cambios o pulsa Restablecer antes de seguir')
+                      reset()
+                      setLeer(x)
                     }}
                   >
-                    <MoveRight />
-                    Editar en conjunto ({group.length})
+                    {x ? 'Orden de lectura' : 'Mover en la hoja'}
                   </button>
+                ))}
+              </div>
+              {mudando ? (
+                <>
+                  <p>Sube o baja cada parte con las flechas, o arrástrala en la hoja</p>
+                  <div className="flowOrders mover">
+                    {orden.map((x, k) => (
+                      <div key={x.ids[0]} className={active === x.ids[0] ? 'picked' : ''}>
+                        <button
+                          id={'pieza-' + x.ids[0]}
+                          title={x.texto.slice(0, 120)}
+                          className="pickRow"
+                          onClick={() => setActive(x.ids[0])}
+                          onKeyDown={(e) => {
+                            const hacia = { ArrowUp: -1, ArrowDown: 1 }[e.key]
+                            if (!hacia) return
+                            e.preventDefault()
+                            if (puedeMover(orden, k, hacia)) mover(k, hacia)
+                          }}
+                        >
+                          <b>{k + 1}</b>
+                          <span>{x.texto}</span>
+                        </button>
+                        {[-1, 1].map((d) => (
+                          <button
+                            key={d}
+                            title={(d < 0 ? 'Subir' : 'Bajar') + ' en la hoja, parte ' + (k + 1)}
+                            disabled={!puedeMover(orden, k, d)}
+                            onClick={() => mover(k, d)}
+                          >
+                            {d < 0 ? <ArrowUp /> : <ArrowDown />}
+                          </button>
+                        ))}
+                      </div>
+                    ))}
+                  </div>
+                  {!!lista && (
+                    <small>Las líneas y los fondos que ya traía el PDF se quedan en su sitio</small>
+                  )}
+                </>
+              ) : (
+                <>
+                  <h3>
+                    Orden de lectura{' '}
+                    <span>{ordered.length === 1 ? '1 cuadro' : `${ordered.length} cuadros`}</span>
+                  </h3>
+                  <p>
+                    No cambia la hoja. Es el orden en que se lee y se copia el texto, y en que sale el archivo
+                    TXT
+                  </p>
+                  <div className="structRow">
+                    <button
+                      className="outline"
+                      disabled={!!group.length}
+                      onClick={() => setCustom(readingOrder(page, 'auto').map((b) => b.id))}
+                    >
+                      <Columns2 />
+                      Por columnas
+                    </button>
+                    <button
+                      className="outline"
+                      disabled={!!group.length}
+                      onClick={() => setCustom(readingOrder(page, 'rows').map((b) => b.id))}
+                    >
+                      Por filas
+                    </button>
+                  </div>
+                  <div className="flowOrders">
+                    {ordered.map((b, j) => {
+                      const k = marked(b.id)
+                      return (
+                        <div key={b.id} className={k >= 0 ? 'picked' : ''}>
+                          <button
+                            title={'Seleccionar cuadro ' + (j + 1)}
+                            className="pickRow"
+                            disabled={!!custom}
+                            onClick={() => pick({ block: b, page: n })}
+                          >
+                            <b>{k >= 0 ? <Check /> : j + 1}</b>
+                            <span>{b.text}</span>
+                          </button>
+                          {[-1, 1].map((d) => (
+                            <button
+                              key={d}
+                              title={(d < 0 ? 'Subir' : 'Bajar') + ' cuadro ' + (j + 1)}
+                              disabled={!!group.length || !ordered[j + d]}
+                              onClick={() => setCustom(shift(ordered, j, d).map((o) => o.id))}
+                            >
+                              {d < 0 ? <ArrowUp /> : <ArrowDown />}
+                            </button>
+                          ))}
+                        </div>
+                      )
+                    })}
+                  </div>
+                  {!custom && (
+                    <>
+                      <h4>Redistribuir texto</h4>
+                      <p>
+                        Selecciona cuadros en el orden de lectura, incluso en otras páginas. Cada uno
+                        conservará su tipografía y posición
+                      </p>
+                      {group.length > 0 && (
+                        <div className="chain">
+                          {group.map(({ page: i, block: b }, j) => (
+                            <button key={i + b.id} onClick={() => pick({ page: i, block: b })} title={b.text}>
+                              {j + 1} · pág. {i + 1}
+                              <X />
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                      <button
+                        className="outline"
+                        disabled={group.length < 2}
+                        onClick={() => {
+                          setSource(
+                            group
+                              .map((g) => g.block.text)
+                              .join(' ')
+                              .replace(/\s+/g, ' ')
+                              .trim(),
+                          )
+                          setError('')
+                        }}
+                      >
+                        <MoveRight />
+                        Editar en conjunto ({group.length})
+                      </button>
+                    </>
+                  )}
                 </>
               )}
             </>
@@ -945,8 +1245,8 @@ export function Structure({ pages, index, doc, close, onApply, scan }: Props) {
             draw={
               draw
                 ? draw === 'manual'
-                  ? 'Arrastra sobre los límites de la tabla'
-                  : 'Dibuja el campo sobre la página'
+                  ? 'Toca donde irá la tabla, o arrastra para darle tamaño'
+                  : 'Toca donde irá, o arrastra para darle tamaño'
                 : undefined
             }
           />

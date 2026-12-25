@@ -10,6 +10,7 @@ import {
 import { LoaderCircle } from 'lucide-react'
 import {
   api,
+  apoyo,
   clamp,
   layout,
   noteColors,
@@ -37,7 +38,7 @@ import {
 } from './imagenModelo'
 import { enSvg, esLinea, esMarca, trazosDe, trazosEnHoja } from './figuras'
 import { esFigura, estirarFigura, figuraEn, figuraEntre, moverPunta, tinta, trazoLibre, type Pluma } from './dibujoModelo'
-import { avance, enLazo, marcoDe } from './grupoModelo'
+import { avance, enLazo, marcoDe, piezasDe } from './grupoModelo'
 
 /** Hay un trazo o un arrastre en curso sobre la hoja. */
 let enMano = false
@@ -198,7 +199,11 @@ const Dibujo = memo(function Dibujo({ b }: { b: Block }) {
         />
       ))}
       {/* Un trazo fino se toca igual de fácil; por dentro, un cuadro sin relleno deja pasar el clic al texto */}
-      <path className={'toque' + (b.fill === 1 ? ' lleno' : '')} d={trazos.map((t) => enSvg(t.pasos)).join('')} />
+      {/* Una tabla se agarra de cualquier parte, también de una celda vacía */}
+      <path
+        className={'toque' + (b.fill === 1 || b.shape === 'tabla' ? ' lleno' : '')}
+        d={b.shape === 'tabla' ? `M0 0H${b.w}V${b.h}H0Z` : trazos.map((t) => enSvg(t.pasos)).join('')}
+      />
     </svg>
   )
 })
@@ -422,6 +427,16 @@ export function Canvas({
         debajo = b
         b = suelta
       }
+    }
+    // Una tabla se mueve con lo que lleva dentro
+    const piezas =
+      b?.shape === 'tabla' && !handle && (e.pointerType !== 'touch' || b.id === selected) ? piezasDe(p, b) : []
+    if (piezas.length > 1) {
+      e.preventDefault()
+      ref.current?.setPointerCapture(e.pointerId)
+      drag.current = { ...point(e), b, handle, moved: false, marco: marcoDe(piezas) }
+      elegir(piezas.map((o) => o.id))
+      return
     }
     // Con el dedo, arrastrar sobre lo que no está seleccionado desplaza la hoja; solo un toque lo elige.
     if (e.pointerType === 'touch' && mode === 'edit' && !handle && (!b || b.id !== selected)) {
@@ -693,6 +708,8 @@ export function Canvas({
               textDecoration:
                 [b.underline ? 'underline' : '', b.strike ? 'line-through' : ''].join(' ').trim() || 'none',
             }
+            const corrido = b.kind === 'text' && (shown || writing) ? apoyo(b) : 0
+            if (corrido) format.transform = `translateY(${corrido}px)`
             return (
               <div
                 key={b.id}
@@ -716,7 +733,9 @@ export function Canvas({
                       : b.kind === 'image'
                         ? 'Imagen'
                         : b.kind === 'shape'
-                          ? 'Dibujo'
+                          ? b.shape === 'tabla'
+                            ? 'Tabla'
+                            : 'Dibujo'
                           : 'Resaltado'
                 }
                 style={{
@@ -833,13 +852,14 @@ export function Canvas({
             ) : (
               <>
                 {(figura || suelta.behind) && mode === 'edit' && <span className="agarre" />}
-                {['n', 's', 'w', 'e'].map((edge) => (
-                  <span key={edge} data-handle="move" className={'edge ' + edge} />
-                ))}
-                {(esMarca(suelta.shape) ? ['nw', 'ne', 'sw', 'se'] : ['nw', 'ne', 'w', 'e', 'sw', 'se']).map((key) => (
+                {suelta.shape !== 'tabla' &&
+                  ['n', 's', 'w', 'e'].map((edge) => (
+                    <span key={edge} data-handle="move" className={'edge ' + edge} />
+                  ))}
+                {(suelta.shape === 'tabla' ? [] : esMarca(suelta.shape) ? ['nw', 'ne', 'sw', 'se'] : ['nw', 'ne', 'w', 'e', 'sw', 'se']).map((key) => (
                   <span key={key} className={'handle ' + key} data-handle={key} />
                 ))}
-                {!esMarca(suelta.shape) && (
+                {!esMarca(suelta.shape) && suelta.shape !== 'tabla' && (
                   <span
                     // Mientras gira se queda en el lado por el que se tomó
                     className={'girar ' + ladoDeGiro((draft && drag.current?.b) || suelta, p, 34 / scale)}

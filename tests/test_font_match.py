@@ -36,6 +36,19 @@ class FontMatchTest(unittest.TestCase):
         real = motor._style(span("F1", True, chars=letters(text, "Times New Roman")))
         self.assertEqual(real["font"], "Times New Roman")
 
+    def test_bundled_families_match_by_whole_name(self):
+        for name, family in (("ABCDEF+Poppins-SemiBoldItalic", "Poppins"), ("InterVariable", "Inter"),
+                             ("EBGaramond12-Regular", "EB Garamond"), ("DMSerifDisplay-Regular", "DM Serif Display"),
+                             ("OpenSans-Light", "Open Sans"), ("BebasNeue", "Bebas Neue")):
+            self.assertEqual(motor._style(span(name, False))["font"], family, name)
+        for name, other in (("Interstate-Bold", "Inter"), ("Antonio-Regular", "Anton"),
+                            ("OpenSansCondensed-Light", "Open Sans"), ("CinzelDecorative-Bold", "Cinzel")):
+            self.assertNotEqual(motor._style(span(name, False))["font"], other, name)
+
+    def test_bundled_families_come_from_the_editor(self):
+        self.assertEqual(len(motor._OWN), 20)
+        self.assertTrue(all(path.parent == motor._BUNDLED for f in motor._OWN for path in motor._FACES[f]))
+
 
 if __name__ == "__main__":
     unittest.main()

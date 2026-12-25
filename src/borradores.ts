@@ -13,9 +13,11 @@ export type Borrador = {
   origen: string
   /** Vista previa de la primera página */
   mini?: Blob
+  /** Escrito desde cero: se sigue escribiendo, no se abre como PDF */
+  escrito?: boolean
 }
 /** `capas`: guardado cuando la pantalla ya mostraba los objetos en el mismo orden que el PDF */
-type Ficha = Borrador & { clave: string; pages: Sheet[]; capas?: boolean }
+type Ficha = Omit<Borrador, 'escrito'> & { clave: string; pages: Sheet[]; capas?: boolean; escrito?: object }
 
 const BASE = 'willay-borradores'
 let base: Promise<IDBDatabase> | undefined
@@ -65,7 +67,8 @@ export async function listarBorradores(): Promise<Borrador[]> {
     (await abrirBase()).transaction('fichas').objectStore('fichas').getAll(),
   )
   return fichas
-    .map(({ id, nombre, actualizado, paginas, origen, mini }) => ({
+    .map(({ id, nombre, actualizado, paginas, origen, mini, escrito }) => ({
+      escrito: !!escrito,
       id,
       nombre,
       actualizado,
@@ -88,6 +91,26 @@ export async function leerBorrador(id: string) {
     ficha.nombre + '.pliego',
   )
   return { archivo, origen: ficha.origen }
+}
+
+/** Guarda un documento escrito desde cero. Va en la misma lista que los demás borradores. */
+export async function guardarEscrito(d: { id: string; nombre: string; paginas: number; mini?: Blob; escrito: object }) {
+  const previa = await leerFicha(d.id)
+  const ficha: Ficha = {
+    ...d,
+    mini: d.mini ?? previa?.mini,
+    origen: 'escrito|' + d.id,
+    actualizado: Date.now(),
+    clave: '',
+    pages: [],
+  }
+  await escribir((fichas) => void fichas.put(ficha))
+  if (!previa) navigator.storage?.persist?.().catch(() => {})
+}
+export async function leerEscrito(id: string) {
+  const ficha = await leerFicha(id)
+  if (!ficha?.escrito) throw Error('No se encontró el borrador')
+  return { nombre: ficha.nombre, escrito: ficha.escrito }
 }
 
 /** Dibuja la vista previa de un borrador que todavía no la tiene. */

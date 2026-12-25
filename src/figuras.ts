@@ -3,7 +3,11 @@
 import type { Block } from './model'
 
 export const FIGURAS = ['lapiz', 'flecha', 'linea', 'cuadro', 'circulo', 'check', 'equis'] as const
-export type Figura = (typeof FIGURAS)[number]
+/** La cuadrícula de una tabla se crea en Estructura, no con el lápiz. */
+export type Figura = (typeof FIGURAS)[number] | 'tabla'
+export type LineasTabla = 'todas' | 'horizontales' | 'ninguna'
+/** Dónde va cada línea por dentro, en fracciones de la caja. */
+export type Rejilla = { xs: number[]; ys: number[]; lineas: LineasTabla; cabecera: boolean }
 /** Instrucciones de dibujo, como en SVG y PDF: mover, línea, curva y cerrar. */
 export type Paso = ['m' | 'l', number, number] | ['c', number, number, number, number, number, number] | ['z']
 export type Trazo = { pasos: Paso[]; color: string; grosor: number; relleno?: number }
@@ -88,6 +92,27 @@ export function trazosDe(b: Block): Trazo[] {
           ],
           b.fill,
         ),
+      ]
+    }
+    case 'tabla': {
+      const { xs = [], ys = [], lineas = 'todas', cabecera = false } = b.rejilla ?? {}
+      const bordes: Paso[] = []
+      if (lineas !== 'ninguna')
+        for (const y of [0, ...ys, 1]) bordes.push(...une([-borde, y * h], [w + borde, y * h]))
+      if (lineas === 'todas') for (const x of [0, ...xs, 1]) bordes.push(...une([x * w, 0], [x * w, h]))
+      const alto = (ys[0] ?? 1) * h
+      return [
+        ...(cabecera
+          ? [
+              {
+                pasos: [...une([0, 0], [w, 0], [w, alto], [0, alto]), ['z']] as Paso[],
+                color,
+                grosor: 0,
+                relleno: 0.12,
+              },
+            ]
+          : []),
+        ...(bordes.length ? [trazo(bordes)] : []),
       ]
     }
     case 'check':

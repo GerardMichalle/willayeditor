@@ -1,7 +1,8 @@
 import * as pdf from 'mupdf'
 import type { Block } from '../model'
+import { EXTRAS, extra, extraDe } from '../letras'
 
-export const fonts = ['Arial', 'Times New Roman', 'Courier New', 'Calibri']
+export const fonts = ['Arial', 'Times New Roman', 'Courier New', 'Calibri', ...EXTRAS.map((e) => e.nombre)]
 export type Source = Partial<Block> &
   Pick<Block, 'id' | 'text' | 'size' | 'x' | 'y' | 'w' | 'h'> & {
     _rects?: pdf.Rect[]
@@ -49,7 +50,7 @@ function sansByWidth(letters: Run['letters'], size: number) {
 function fontInfo(font: pdf.Font): Face {
   const name = font.getName()
   const sans = SANS.test(name) && !/dejavu ?serif/i.test(name)
-  const family = /calibri|carlito/i.test(name)
+  const parecida = /calibri|carlito/i.test(name)
     ? fonts[3]
     : font.isMono() || /courier|consolas/i.test(name)
       ? fonts[2]
@@ -58,7 +59,7 @@ function fontInfo(font: pdf.Font): Face {
         : fonts[0]
   return {
     originalFont: name,
-    font: family,
+    font: extraDe(name) ?? parecida,
     bold: font.isBold() || /bold|black/i.test(name),
     italic: font.isItalic() || /italic|oblique/i.test(name),
   }
@@ -127,8 +128,8 @@ function partOf(run: Run): Part | undefined {
 /** Si la letra de reemplazo es más ancha, junta un poco las letras para que no se parta ningún renglón. */
 function fit(parts: Part[]) {
   const { face, size, spacing } = parts[0]
-  // Calibri se pinta con Carlito, que mide igual que la original
-  if (spacing || face.font === fonts[3]) return spacing
+  // Calibri se pinta con Carlito, que mide igual que la original, y las letras incluidas son las mismas del PDF
+  if (spacing || face.font === fonts[3] || extra(face.font)) return spacing
   const style = face.bold ? (face.italic ? 'BoldOblique' : 'Bold') : face.italic ? 'Oblique' : ''
   const name =
     face.font === fonts[1]

@@ -17,6 +17,7 @@ try {
     page.on('pageerror', (e) => errores.push(e.message))
     await page.goto(base + '?inicio')
     await page.getByRole('button', { name: 'Documento en blanco' }).click()
+    await page.getByRole('button', { name: 'Abrir lienzo libre' }).click()
     await page.locator('.paper').waitFor()
     await page.waitForTimeout(600)
     if (await page.locator('[role=dialog]').count()) await page.keyboard.press('Escape')

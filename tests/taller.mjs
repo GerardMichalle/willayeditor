@@ -41,6 +41,12 @@ try {
   await b('Ejemplo de estructura').click()
   await t('Página 4').waitFor()
   await enter()
+  // Lo que se mueve en la hoja va columna por columna, cada una con su título, y el pie aparte
+  const piezas = await pane.locator('.pickRow span').allTextContents()
+  const lugar = (s) => piezas.findIndex((x) => x.startsWith(s))
+  assert.ok(lugar('La llegada') < lugar('La entrada') && lugar('El comedor') < lugar('La terraza'))
+  assert.ok(lugar('La terraza') < lugar('La cubierta') && lugar('Una escalera') < lugar('CASA DEL VALLE'))
+  await b('Orden de lectura').click()
   await shot('columnas')
   const ordered = await pane.locator('.pickRow span').allTextContents()
   assert.match(ordered.at(-2), /PROYECTO DE MUESTRA/)
