@@ -591,9 +591,27 @@ export const temas: Tema[] = [
     id: 'apa',
     titulo: 'Trabajo en formato APA 7',
     claves:
-      'apa, apa 7, formato apa, trabajo* apa, hacer trabajo* apa, hacer documento* apa, documento* apa, norma* apa, apa septima, septima edicion, trabajo universidad, trabajo universitario*, trabajo monografico, monografia*, hacer monografia*, tesis, hacer tesis, escribir tesis, caratula*, hacer caratula*, portada*, hacer portada*',
+      'apa, apa 7, formato apa, trabajo* apa, hacer trabajo* apa, hacer documento* apa, documento* apa, norma* apa, apa septima, septima edicion, trabajo universidad, trabajo universitario*, trabajo monografico, monografia*, hacer monografia*, caratula*, hacer caratula*, portada*, hacer portada*',
     respuesta:
       'Elige “APA 7” al crear el documento. Ya trae la portada, Times New Roman 12, doble espacio, sangrías y el número de página. Mientras escribes, la guía te dice qué falta',
+    accion: ['blanco', 'Empezar un documento'],
+  },
+  {
+    id: 'numericas',
+    titulo: 'Citar en IEEE o Vancouver',
+    claves:
+      'ieee, formato ieee, norma* ieee, cita* ieee, citar ieee, referencia* ieee, trabajo* ieee, vancouver, formato vancouver, norma* vancouver, cita* vancouver, citar vancouver, referencia* vancouver, trabajo* vancouver, cita* numero*, cita* numerica*, citar numero*, numero* corchete*, estilo* cita*, cambiar estilo* cita*, pasar apa ieee, pasar apa vancouver, cambiar apa',
+    respuesta:
+      'Los dos están al crear el documento: “IEEE” numera las citas así [1] y “Vancouver” así (1). Los números y la lista se ordenan solos. En la pestaña “Fuentes” puedes pasar el mismo trabajo a APA, IEEE o Vancouver',
+    accion: ['blanco', 'Empezar un documento'],
+  },
+  {
+    id: 'tesis',
+    titulo: 'Escribir una tesis',
+    claves:
+      'tesis, hacer tesis, escribir tesis, formato tesis, tesina*, proyecto* tesis, plan* tesis, bachiller, licenciatura, capitulo* tesis, marco teorico, planteamiento problema, dedicatoria, agradecimiento*, matriz consistencia, empastar, empastado',
+    respuesta:
+      'El formato “Tesis” ya trae portada, dedicatoria, resumen, índices, capítulos, referencias y anexos. Los capítulos se numeran solos y la guía te dice qué falta. Compara los márgenes y el orden con la guía de tu universidad, porque cada una pide lo suyo',
     accion: ['blanco', 'Empezar un documento'],
   },
   {
@@ -602,7 +620,7 @@ export const temas: Tema[] = [
     claves:
       'cita*, citar, como cito, hacer cita*, cita* apa, cita* textual*, referencia*, referencia* bibliografica*, bibliografia*, hacer bibliografia*, fuente* consultada*, citar libro*, citar pagina web, citar articulo*, citar video*, citar autor*, lista* referencia*, doi, isbn, bibtex, mendeley, zotero',
     respuesta:
-      'Con “Citar” eliges un libro, un artículo o una página web y la cita entra en tu texto. La lista de referencias se escribe y se ordena sola, en APA 7. Si pegas el DOI, el ISBN o el enlace, busco los datos por ti',
+      'Con “Citar” eliges un libro, un artículo o una página web y la cita entra en tu texto. La lista de referencias se escribe y se ordena sola en APA 7, IEEE o Vancouver. Si pegas el DOI, el ISBN o el enlace, busco los datos por ti',
     accion: ['blanco', 'Empezar un documento'],
   },
   {
@@ -626,17 +644,27 @@ export const temas: Tema[] = [
     id: 'periodismo',
     titulo: 'Escribir una nota periodística',
     claves:
-      'nota periodistica*, nota* prensa, escribir noticia*, hacer noticia*, redactar noticia*, periodismo, periodista*, periodistico*, titular*, bajada, reportaje*, cronica*',
+      'nota periodistica*, nota* prensa, escribir noticia*, hacer noticia*, redactar noticia*, periodismo, periodista*, periodistico*, titular*, bajada',
     respuesta:
       'El formato “Nota periodística” trae titular, bajada, firma, entrada y cuerpo. La guía te avisa si falta una parte, si el titular quedó largo o si no citas a ninguna fuente',
     accion: ['blanco', 'Empezar un documento'],
   },
   {
+    id: 'cronica',
+    titulo: 'Crónica, entrevista o reportaje',
+    claves:
+      'cronica*, hacer cronica*, escribir cronica*, entrevista*, hacer entrevista*, escribir entrevista*, transcribir entrevista*, pregunta* respuesta*, reportaje*, hacer reportaje*, escribir reportaje*',
+    respuesta:
+      'Cada uno tiene su formato, en el grupo “Periodismo”. En la entrevista, un párrafo que empieza con “¿” se vuelve pregunta solo. La guía revisa el titular, las voces que citas y los párrafos muy largos',
+    accion: ['blanco', 'Empezar un documento'],
+  },
+  {
     id: 'indice',
     titulo: 'Hacer un índice',
-    claves: 'indice*, hacer indice*, crear indice*, insertar indice*, indice automatico, tabla* contenido*',
+    claves:
+      'indice*, hacer indice*, crear indice*, insertar indice*, indice automatico, tabla* contenido*, indice* tabla*, indice* figura*, lista* figura*, lista* tabla*',
     respuesta:
-      'En un documento que escribes aquí, pulsa “Insertar índice”. Se arma solo con tus títulos y se pone al día cuando cambian de página',
+      'En un documento que escribes aquí, pulsa “Insertar índice”. Se arma solo con tus títulos y se pone al día cuando cambian de página. Al tocarlo eliges si lista los títulos, las tablas o las figuras. En el PDF y en Word se puede pulsar para ir a cada parte',
     accion: ['blanco', 'Empezar un documento'],
   },
   {

@@ -4,7 +4,7 @@ import { NodeSelection, Plugin } from 'prosemirror-state'
 import type { Decoration, EditorView, NodeView } from 'prosemirror-view'
 import { ajustarFigura, llevar } from './arrastre'
 import { AIRE, ajustesDe, izquierdaDe, type AtributosFigura } from './esquema'
-import { medidas } from './formatos'
+import { medidas, type IndiceDe } from './formatos'
 import { zoomDe, type Corte, type Entrada } from './paginas'
 
 const PT = 0.75
@@ -238,6 +238,11 @@ export class VistaFigura implements NodeView {
 }
 
 // ---------- Índice ----------
+const SIN_ENTRADAS: Record<IndiceDe, string> = {
+  titulos: 'Aquí aparecerán tus títulos con su número de página',
+  tablas: 'Aquí aparecerán tus tablas cuando les pongas título',
+  figuras: 'Aquí aparecerán tus figuras cuando les pongas título',
+}
 export class VistaIndice implements NodeView {
   dom = document.createElement('div')
   private hecho = ''
@@ -256,14 +261,15 @@ export class VistaIndice implements NodeView {
       .find((d) => d.entradas)
     const entradas = datos?.entradas ?? []
     const cortes = datos?.cortes ?? []
-    const clave = JSON.stringify([entradas, cortes])
+    const de = this.node.attrs.de as IndiceDe
+    const clave = JSON.stringify([de, entradas, cortes])
     if (clave === this.hecho) return
     this.hecho = clave
     const partes: HTMLElement[] = []
     if (!entradas.length) {
       const p = document.createElement('p')
       p.className = 'entrada vacia'
-      p.textContent = 'Aquí aparecerán tus títulos con su número de página'
+      p.textContent = SIN_ENTRADAS[de]
       partes.push(p)
     }
     entradas.forEach((e, i) => {

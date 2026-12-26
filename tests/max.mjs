@@ -122,8 +122,15 @@ Object.assign(casos, {
   navegar: 'como paso a la siguiente pagina|cuantas paginas tiene mi pdf|quiero ver dos paginas',
   herramientas: 'no veo el boton de herramientas',
   estructura: 'para que sirve estructura',
-  citas: 'como cito un libro|quiero citar una pagina web|hacer la bibliografia|poner las referencias|tengo el doi',
-  apa: 'mi tesis|hacer un trabajo en apa|normas apa|quiero hacer mi documento en apa 7',
+  citas:
+    'como cito un libro|quiero citar una pagina web|hacer la bibliografia|poner las referencias|tengo el doi',
+  apa: 'hacer un trabajo en apa|normas apa|quiero hacer mi documento en apa 7|como hago la caratula',
+  numericas:
+    'citar en ieee|normas vancouver|formato ieee|quiero pasar mi trabajo de apa a vancouver|citas con numeros|cambiar el estilo de las citas',
+  tesis: 'mi tesis|quiero hacer mi tesis|formato de tesis|como hago el marco teorico|plan de tesis',
+  cronica: 'escribir una cronica|hacer una entrevista|quiero hacer un reportaje|formato de entrevista',
+  periodismo: 'escribir una noticia|hacer una nota de prensa|soy periodista',
+  indice: 'hacer un indice|indice de tablas|indice de figuras',
   ensayo: 'quiero hacer un ensayo',
   letras: 'que letras hay|quiero mas fuentes|poner letra a mano|letra bonita',
   borroso: 'se ve borroso|la firma sale borrosa',

@@ -34,10 +34,12 @@ export type Fuente = {
   paginas: string
   /** Editorial, universidad o institución que la publica. */
   editorial: string
+  /** Ciudad donde se publicó. IEEE y Vancouver la piden; APA ya no. */
+  lugar: string
   /** En una tesis, el grado al que se postula. */
   grado: string
   url: string
-  /** Día en que se consultó, para una página sin fecha. */
+  /** Día en que se consultó. APA lo pide en una página sin fecha; IEEE y Vancouver, en todo lo de internet. */
   consulta: string
   /** Los autores no escribieron el libro: lo editaron o coordinaron. */
   coordina: boolean
@@ -55,6 +57,8 @@ export type Ficha = {
   /** Lleva día y mes, no solo el año. */
   dia?: boolean
   editores?: boolean
+  /** Lleva la ciudad en IEEE y Vancouver. */
+  lugar?: string
   campos: [campo: Campo, nombre: string, ejemplo: string, corto?: boolean][]
   /** Lo que ya viene puesto. */
   inicio?: Partial<Fuente>
@@ -70,6 +74,7 @@ export const FICHAS: Record<TipoFuente, Ficha> = {
     autor: 'Autor',
     titulo: 'Título del libro',
     ejemplo: 'Cien años de soledad',
+    lugar: 'Buenos Aires',
     campos: [
       ['editorial', 'Editorial', 'Sudamericana'],
       ['edicion', 'Edición', 'Desde la 2', true],
@@ -111,6 +116,7 @@ export const FICHAS: Record<TipoFuente, Ficha> = {
     autor: 'Autor',
     titulo: 'Título de la tesis',
     ejemplo: 'Hábitos de lectura en secundaria',
+    lugar: 'Lima',
     campos: [
       ['editorial', 'Universidad', 'Universidad Nacional Mayor de San Marcos'],
       ['en', 'Repositorio', 'Si está en internet'],
@@ -123,6 +129,7 @@ export const FICHAS: Record<TipoFuente, Ficha> = {
     autor: 'Autor',
     titulo: 'Título del informe',
     ejemplo: 'Perú: indicadores de educación',
+    lugar: 'Lima',
     campos: [
       ['editorial', 'Quién lo publica', 'Si no es el mismo autor'],
       ['numero', 'Número de informe', 'Si tiene', true],
@@ -135,6 +142,7 @@ export const FICHAS: Record<TipoFuente, Ficha> = {
     titulo: 'Título del capítulo',
     ejemplo: 'La lectura en la escuela',
     editores: true,
+    lugar: 'Barcelona',
     campos: [
       ['en', 'Título del libro', 'Educar en el siglo XXI'],
       ['paginas', 'Páginas', '15-32', true],
@@ -187,6 +195,7 @@ export const fuente = (x: Partial<Fuente> & { tipo: TipoFuente }): Fuente => ({
   numero: '',
   paginas: '',
   editorial: '',
+  lugar: '',
   grado: '',
   url: '',
   consulta: '',

@@ -87,7 +87,8 @@ function useAgua(visible: boolean, letrero: string, calma: boolean, animo?: numb
       roce: 0,
     }))
     // Si no van a moverse, en un sitio donde Max no tape a ninguno
-    hojas.forEach((h, i) => colocarFicha(h.el, [0.35, 2.6, 4.1][i]))
+    const aSuSitio = () => hojas.forEach((h, i) => colocarFicha(h.el, [0.35, 2.6, 4.1][i]))
+    aSuSitio()
     if (!visible || matchMedia(MENOS).matches) return
 
     if (!agua.current) {
@@ -240,10 +241,12 @@ function useAgua(visible: boolean, letrero: string, calma: boolean, animo?: numb
           // Que no se quede con los ojos cerrados ni un documento de canto
           return parpadeo >= 170 && !volando
         },
-        () => {
+        (hay) => {
+          setConAgua(hay)
+          if (hay) return
           max.removeAttribute('style')
           sitio.papel?.removeAttribute('style')
-          setConAgua(false)
+          aSuSitio()
         },
       )
       if (!agua.current) return

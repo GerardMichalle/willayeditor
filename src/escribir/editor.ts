@@ -12,7 +12,7 @@ import { conjuntos, finDelConjunto } from './arrastre'
 import { citas, VistaCita } from './citas'
 import { esquema, esRotulo, type AtributosParrafo } from './esquema'
 import { FORMATOS, type FormatoId } from './formatos'
-import { marcas } from './marcas'
+import { faltaTexto, marcas } from './marcas'
 import { paginas, type Avisar } from './paginas'
 import { leerFoto, limpiarPegado, partirTexto } from './pegar'
 import { anchoColumnas, VistaFigura, VistaIndice, VistaTabla } from './vistas'
@@ -22,8 +22,10 @@ export function plantilla(id: FormatoId): Node {
   const f = FORMATOS[id]
   return esquema.nodes.doc.create(
     f.ajustes,
-    f.plantilla.map(({ e, t, guia = '', salto = false, lista = null }) =>
-      esquema.nodes.parrafo.create({ estilo: e, guia, salto, lista }, t ? esquema.text(t) : null),
+    f.plantilla.map(({ e, t, indice, salto = false, ...x }) =>
+      indice
+        ? esquema.nodes.indice.create({ de: indice, salto })
+        : esquema.nodes.parrafo.create({ ...x, estilo: e, salto }, t ? esquema.text(t) : null),
     ),
   )
 }
@@ -32,13 +34,7 @@ export function plantilla(id: FormatoId): Node {
 export function primerHueco(doc: Node): Selection {
   let pos = -1
   doc.descendants((n, p) => {
-    if (
-      pos < 0 &&
-      n.type === esquema.nodes.parrafo &&
-      n.attrs.guia &&
-      (!n.content.size || n.textContent.endsWith('\t'))
-    )
-      pos = p + 1 + n.content.size
+    if (pos < 0 && n.type === esquema.nodes.parrafo && faltaTexto(n)) pos = p + 1 + n.content.size
     return pos < 0
   })
   return pos < 0 ? Selection.atEnd(doc) : Selection.near(doc.resolve(pos))

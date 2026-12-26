@@ -68,6 +68,28 @@ class TestEditorAPI(unittest.TestCase):
             self.assertEqual(res.mimetype, "application/pdf")
         return res.data
 
+    def test_links(self):
+        key = self.load()["key"]
+        pages = [_page(None), _page(None), _page(None)]
+        extras = dict(titulo="Mi tesis", enlaces=[
+            dict(hoja=0, caja=[30, 40, 200, 60], a=dict(hoja=2, y=100)),
+            dict(hoja=1, caja=[30, 40, 200, 60], url="https://doi.org/10.1000/a?b=1&c=2"),
+        ], marcadores=[dict(texto="Capítulo 1", nivel=2, hoja=0, y=20),
+                       dict(texto="Detalle", nivel=3, hoja=1, y=0), dict(texto="Fin", nivel=1, hoja=2, y=100)])
+        data = self.request_api("export", json=dict(key=key, pages=pages, extras=extras)).data
+        with fitz.open("pdf", data) as doc:
+            self.assertEqual(doc.metadata["title"], "Mi tesis")
+            self.assertEqual([row[:3] for row in doc.get_toc()],
+                             [[1, "Capítulo 1", 1], [2, "Detalle", 2], [1, "Fin", 3]])
+            jump, web = doc[0].get_links()[0], doc[1].get_links()[0]
+            self.assertEqual((jump["page"], round(jump["to"].y)), (2, 100))
+            self.assertEqual([round(v) for v in jump["from"]], [30, 40, 200, 60])
+            self.assertEqual(web["uri"], "https://doi.org/10.1000/a?b=1&c=2")
+        # Ni otras hojas ni otros programas
+        for bad in (dict(url="javascript:alert(1)"), dict(url="file:///c:/x"), dict(a=dict(hoja=3, y=0)), {}):
+            link = dict(hoja=0, caja=[0, 0, 9, 9], **bad)
+            self.request_api("export", 422, json=dict(key=key, pages=pages, extras=dict(enlaces=[link])))
+
     def render(self, key, page, preview=True):
         res = self.request_api("render", json=dict(key=key, page=page, scale=2, preview=preview))
         self.assertEqual(res.mimetype, "image/png")

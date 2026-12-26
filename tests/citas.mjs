@@ -65,11 +65,11 @@ try {
     for (const t of ts) await page.keyboard.press(t)
   }
   const quieto = () => page.waitForTimeout(120)
-  const abrir = async (n = 0) => {
+  const abrir = async (formato = 'Hoja en blanco') => {
     await page.goto(base + '?inicio')
     await page.getByRole('button', { name: 'Documento en blanco' }).click()
     const elegir = page.getByRole('dialog', { name: 'Documento en blanco' })
-    await elegir.locator('.elegirFormatos button').nth(n).click()
+    await elegir.getByText(formato, { exact: true }).click()
     await page.waitForFunction(() => window.escribir?.hasFocus())
   }
   const parrafos = () =>
@@ -364,7 +364,7 @@ try {
     await teclas(k)
   }
   await quieto()
-  await abrir(1)
+  await abrir('APA 7')
   await page.evaluate(() => {
     const v = window.escribir
     let p = -1
@@ -394,7 +394,7 @@ try {
 
   // ---------- Guía: lo escrito a mano se completa ----------
   paso('guía')
-  await abrir(1)
+  await abrir('APA 7')
   await page.evaluate(() => {
     const v = window.escribir
     let p = -1

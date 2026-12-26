@@ -21,8 +21,18 @@ import {
   X,
 } from 'lucide-react'
 import type { Node } from 'prosemirror-model'
-import { aTexto, contextoDe, referencia, resumenDe, textoCita, type Item, type Modo, type Trozo } from './apa'
-import { entradasAMano, fuentesDe, resumir, unionDe, vecesCitada, type AtributosCita } from './citas'
+import { aTexto, contextoDe, resumenDe, type Item, type Modo, type Trozo } from './apa'
+import {
+  entradasAMano,
+  fuentesDe,
+  normaDe,
+  numerosCon,
+  resumir,
+  unionDe,
+  vecesCitada,
+  type AtributosCita,
+} from './citas'
+import { conNumeros, type Norma } from './formatos'
 import {
   cambiarTipo,
   coincideCon,
@@ -53,6 +63,7 @@ import {
   reconocer,
   type Clase,
 } from './importar'
+import { citaDe, NORMAS, referenciaEn, vaEnLista } from './normas'
 import './citar.css'
 
 export const ICONOS: Record<TipoFuente, typeof BookOpen> = {
@@ -110,7 +121,7 @@ const persona = (): Autor => ({ apellidos: '', nombres: '' })
 const grupo = (): Autor => ({ grupo: '', sigla: '' })
 const enBlanco = (a: Autor) => !(esGrupo(a) ? a.grupo + a.sigla : a.apellidos + a.nombres).trim()
 function nueva(tipo: TipoFuente, x: Partial<Fuente> = {}) {
-  const f = fuente({ tipo, consulta: hoy(), ...x })
+  const f = fuente({ tipo, ...x, consulta: x.consulta || hoy() })
   if (!f.autores.length && tipo !== 'ley')
     f.autores = [/^(web|informe|video)$/.test(tipo) ? grupo() : persona()]
   return f
@@ -143,6 +154,8 @@ export type PedidoCita = {
   escrita?: Escrita
   /** Solo la ficha: una fuente para corregir, o una nueva sin citarla todavía. */
   ficha?: Fuente | 'nueva'
+  /** Dónde va a ir: con números, de ahí sale cuál le toca. */
+  donde?: number
 }
 type Props = {
   doc: Node
@@ -155,12 +168,14 @@ type Props = {
 export function Citar({ doc, pedido, citar, guardar, close }: Props) {
   const { cita, escrita } = pedido
   const union = unionDe(doc)
+  const norma = normaDe(doc)
+  const enLista = (f: Fuente) => vaEnLista(f, norma)
   const delTrabajo = useMemo(() => {
     const propias = fuentesDe(doc)
     // Las que se escribieron a mano en la lista también se pueden citar, si se leen sin perder nada
     const aMano = entradasAMano(doc).flatMap((t) => {
       const f = leerReferencia(t)
-      const igual = f && plano(aTexto(referencia(f, contextoDe([f], union)))) === plano(t)
+      const igual = f && plano(aTexto(referenciaEn(norma, f, contextoDe([f], union)))) === plano(t)
       return igual && !propias.some((p) => misma(p, f)) ? [f] : []
     })
     return [...propias, ...aMano]
@@ -363,14 +378,28 @@ export function Citar({ doc, pedido, citar, guardar, close }: Props) {
         .flatMap((c) => (c.node.attrs.items as Item[]).flatMap((i) => mapa.get(i.id)?.autores ?? []))
         .flatMap((a) => (esGrupo(a) ? [plano(a.grupo)] : [])),
     )
-    return textoCita(items, como, (id) => mapa.get(id), contextoDe([...mapa.values()], union), vistas)
+    const buscar = (id: string) => mapa.get(id) ?? de(id)
+    const lugar = cita?.pos ?? escrita?.en?.desde ?? pedido.donde ?? Infinity
+    const hasta = cita ? cita.pos + 1 : (escrita?.en?.hasta ?? lugar)
+    const numeros = conNumeros(norma)
+      ? numerosCon(doc, items, { desde: lugar, hasta }, buscar)
+      : new Map<string, number>()
+    return citaDe(
+      norma,
+      items,
+      como,
+      buscar,
+      contextoDe([...mapa.values()], union),
+      (id) => numeros.get(id),
+      vistas,
+    )
   }
   const modos = (items: Item[], extra?: Fuente) => (
     <div className="citarModos" role="radiogroup" aria-label="Cómo se cita">
       {(
         [
-          ['parentesis', 'Entre paréntesis'],
-          ['narrativa', 'Dentro de la oración'],
+          ['parentesis', conNumeros(norma) ? 'Solo el número' : 'Entre paréntesis'],
+          ['narrativa', conNumeros(norma) ? 'Con el autor' : 'Dentro de la oración'],
         ] as const
       ).map(([id, n]) => (
         <button key={id} type="button" role="radio" aria-checked={modo === id} onClick={() => setModo(id)}>
@@ -426,19 +455,26 @@ export function Citar({ doc, pedido, citar, guardar, close }: Props) {
                 setError('')
                 setFicha(x)
               }}
+              norma={norma}
               cargando={cargando}
               traer={(q) => traer(q, true)}
             />
             {!faltaEn(ficha) && (
               <div className="citarVista" aria-live="polite">
-                {FICHAS[ficha.tipo].soloTexto ? (
+                {!enLista(ficha) ? (
                   <small>Va solo en el texto, no en la lista de referencias</small>
                 ) : (
                   <>
-                    <small>Así irá en tu lista de referencias</small>
+                    <small>
+                      Así irá en tu lista de referencias{norma !== 'apa' && ', en ' + NORMAS[norma].nombre}
+                    </small>
                     <p>
                       <Texto
-                        x={referencia(limpiarFuente(ficha), contextoDe([limpiarFuente(ficha)], union))}
+                        x={referenciaEn(
+                          norma,
+                          limpiarFuente(ficha),
+                          contextoDe([limpiarFuente(ficha)], union),
+                        )}
                       />
                     </p>
                   </>
@@ -714,11 +750,13 @@ function DeOtro({ i, poner }: { i: Item; poner: (v: string) => void }) {
 // ---------- Datos de una fuente ----------
 function Ficha({
   f,
+  norma,
   poner,
   cargando,
   traer,
 }: {
   f: Fuente
+  norma: Norma
   poner: (f: Fuente) => void
   cargando: boolean
   traer: (q: string) => void
@@ -850,7 +888,18 @@ function Ficha({
             </select>
           </label>
         )}
-        {f.tipo === 'web' && !y && (
+        {d.lugar && conNumeros(norma) && (
+          <label>
+            Ciudad
+            <input
+              className="field"
+              value={f.lugar ?? ''}
+              placeholder={d.lugar}
+              onChange={(e) => poner({ ...f, lugar: e.target.value })}
+            />
+          </label>
+        )}
+        {(conNumeros(norma) ? !!f.url : f.tipo === 'web' && !y) && (
           <label>
             Día que la viste
             <input

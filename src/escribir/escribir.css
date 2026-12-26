@@ -134,12 +134,16 @@
   content: attr(data-marca);
   text-indent: 0;
 }
+.escTexto [data-clase='referencia']::before,
 .escTexto [data-clase='lista']::before {
   display: inline-block;
   min-width: 18pt;
   padding-right: 4pt;
   box-sizing: border-box;
   font-weight: inherit;
+}
+.escTexto [data-clase='referencia']::before {
+  min-width: 28.35pt;
 }
 .escTexto [data-clase='titulo']::before {
   content: attr(data-marca) ' ';

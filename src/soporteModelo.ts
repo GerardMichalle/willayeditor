@@ -99,7 +99,7 @@ export const normal = (texto: string) =>
     .toLowerCase()
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
-    .replace(/(.)\1{2,}/g, '$1')
+    .replace(/(?<!\bi)(.)\1{2,}/g, '$1') // “holaaa” es “hola”, pero IEEE lleva sus tres letras
     .replace(/[^a-z0-9]+/g, ' ')
     .trim()
 const palabras = (limpio: string) =>

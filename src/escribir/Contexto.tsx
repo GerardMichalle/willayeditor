@@ -31,6 +31,7 @@ import {
   alinear,
   borrarPieza,
   borrarTabla,
+  cambiarIndice,
   conAnchos,
   ponerEnTabla,
   type Lectura,
@@ -38,14 +39,21 @@ import {
 import { pasarFigura } from './arrastre'
 import type { Item } from './apa'
 import { Boton } from './Barra'
-import { borrarCita, cambiarCita, citaEn, fuentesDe } from './citas'
+import { borrarCita, cambiarCita, citaEn, fuentesDe, normaDe } from './citas'
 import type { Lineas } from './esquema'
+import { conNumeros, type IndiceDe } from './formatos'
 import { FICHAS } from './fuentes'
+import { NORMAS } from './normas'
 
 const LINEAS: [Lineas, string][] = [
   ['todas', 'Con líneas'],
   ['apa', 'Estilo APA'],
   ['ninguna', 'Sin líneas'],
+]
+const INDICES: [IndiceDe, string][] = [
+  ['titulos', 'De títulos'],
+  ['tablas', 'De tablas'],
+  ['figuras', 'De figuras'],
 ]
 const FONDOS = [null, '#edeff2', '#fdebeb', '#fff1a3', '#d2efc4', '#cbe5fb']
 
@@ -67,7 +75,8 @@ export function Contexto({ view, state, l, superficie, vista, hacer, citar }: Pr
   const rect = enTabla ? selectedRect(state) : undefined
   // Una cita dentro de una tabla muestra lo suyo
   const { cita } = l
-  const pos = cita?.pos ?? (rect ? rect.tableStart - 1 : l.figura?.pos)
+  const pos = cita?.pos ?? (rect ? rect.tableStart - 1 : (l.figura ?? l.indice)?.pos)
+  const norma = normaDe(state.doc)
   // Se coloca sobre la pieza; si no cabe arriba, se queda pegada al borde de la vista
   useLayoutEffect(() => {
     const zona = superficie.current
@@ -112,7 +121,7 @@ export function Contexto({ view, state, l, superficie, vista, hacer, citar }: Pr
       ref={caja}
       className="escContexto"
       role="toolbar"
-      aria-label={cita ? 'Cita' : enTabla ? 'Tabla' : 'Imagen'}
+      aria-label={cita ? 'Cita' : enTabla ? 'Tabla' : l.indice ? 'Índice' : 'Imagen'}
       style={donde ? { left: donde.x, top: donde.y } : { visibility: 'hidden' }}
       onMouseDown={(e) => {
         if (!/^(SELECT|INPUT)$/.test((e.target as HTMLElement).tagName)) e.preventDefault()
@@ -120,11 +129,15 @@ export function Contexto({ view, state, l, superficie, vista, hacer, citar }: Pr
     >
       {cita ? (
         <>
-          {(
-            [
-              ['parentesis', '(Autor, año)', 'Entre paréntesis'],
-              ['narrativa', 'Autor (año)', 'Dentro de la oración'],
-            ] as const
+          {(conNumeros(norma)
+            ? ([
+                ['parentesis', NORMAS[norma].ejemplo, 'Solo el número'],
+                ['narrativa', 'Autor ' + NORMAS[norma].ejemplo, 'Con el autor'],
+              ] as const)
+            : ([
+                ['parentesis', '(Autor, año)', 'Entre paréntesis'],
+                ['narrativa', 'Autor (año)', 'Dentro de la oración'],
+              ] as const)
           ).map(([id, n, titulo]) => (
             <Boton
               key={id}
@@ -199,11 +212,28 @@ export function Contexto({ view, state, l, superficie, vista, hacer, citar }: Pr
           >
             {LINEAS.map(([id, n]) => (
               <option key={id} value={id}>
-                {n}
+                {id === 'apa' && conNumeros(norma) ? 'Solo horizontales' : n}
               </option>
             ))}
           </select>
           <Boton titulo="Borrar la tabla" hacer={() => hacer(borrarTabla)}>
+            <Trash2 />
+          </Boton>
+        </>
+      ) : l.indice ? (
+        <>
+          <select
+            aria-label="Qué lista este índice"
+            value={l.indice.de}
+            onChange={(e) => hacer(cambiarIndice(l.indice!.pos, e.target.value as IndiceDe))}
+          >
+            {INDICES.map(([id, n]) => (
+              <option key={id} value={id}>
+                {n}
+              </option>
+            ))}
+          </select>
+          <Boton titulo="Borrar el índice" hacer={() => hacer(borrarPieza)}>
             <Trash2 />
           </Boton>
         </>

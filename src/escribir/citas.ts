@@ -16,22 +16,23 @@ import {
   comparar,
   contextoDe,
   fechaDe,
-  referencia,
-  textoCita,
   type Contexto,
   type Item,
   type Modo,
   type Trozo,
   type Union,
 } from './apa'
-import { esquema } from './esquema'
-import { FICHAS, misFuentes, plano, type Fuente } from './fuentes'
+import { ajustesDe, esquema, esReferencia } from './esquema'
+import { conNumeros, listaAparte, type Norma } from './formatos'
+import { misFuentes, plano, type Fuente } from './fuentes'
+import { citaDe, referenciaEn, rotuloDe, vaEnLista } from './normas'
 import type { Corte } from './paginas'
 
 const N = esquema.nodes
 export type AtributosCita = { items: Item[]; modo: Modo; trozos: Trozo[] }
 export const fuentesDe = (doc: Node) => doc.attrs.fuentes as Fuente[]
 export const unionDe = (doc: Node) => doc.attrs.union as Union
+export const normaDe = (doc: Node) => ajustesDe(doc).citas
 export const citaElegida = (state: EditorState) =>
   state.selection instanceof NodeSelection && state.selection.node.type === N.cita
     ? { ...(state.selection.node.attrs as AtributosCita), pos: state.selection.from }
@@ -39,16 +40,28 @@ export const citaElegida = (state: EditorState) =>
 
 // ---------- Leer el documento ----------
 type Hallada = { node: Node; pos: number }
-type Resumen = { citas: Hallada[]; refs: Hallada[] }
+type Resumen = {
+  citas: Hallada[]
+  refs: Hallada[]
+  /** Lo escrito en la lista, en orden: de qué fuente sale, o nada si se escribió a mano. */
+  lista: (string | null)[]
+  /** Qué número tiene cada fuente en la lista. */
+  numeros: Map<string, number>
+}
 const porBloque = new WeakMap<Node, Hallada[]>()
 const resumenes = new WeakMap<Node, Resumen>()
 /** Citas y referencias del documento. Cada párrafo se mira una sola vez mientras no cambie. */
 export function resumir(doc: Node): Resumen {
   const hecho = resumenes.get(doc)
   if (hecho) return hecho
-  const r: Resumen = { citas: [], refs: [] }
+  const r: Resumen = { citas: [], refs: [], lista: [], numeros: new Map() }
   doc.forEach((b, pos) => {
-    if (b.attrs.ref) r.refs.push({ node: b, pos })
+    const id = b.attrs.ref as string | null
+    if (id) r.refs.push({ node: b, pos })
+    if (esReferencia(b)) {
+      r.lista.push(id)
+      if (id && !r.numeros.has(id)) r.numeros.set(id, r.lista.length)
+    }
     if (b.isLeaf) return
     let suyas = porBloque.get(b)
     if (!suyas) {
@@ -62,27 +75,41 @@ export function resumir(doc: Node): Resumen {
   return r
 }
 const itemsDe = (c: Hallada) => c.node.attrs.items as Item[]
-/** Cuántas veces se cita cada fuente. */
+/** Cuántas veces se cita cada fuente. Salen en el orden en que aparecen en el texto. */
 export function vecesCitada(doc: Node) {
   const n = new Map<string, number>()
   for (const c of resumir(doc).citas) for (const { id } of itemsDe(c)) n.set(id, (n.get(id) ?? 0) + 1)
   return n
 }
 
-type Calculo = { fuentes: Map<string, Fuente>; contexto: Contexto; lista: Map<string, Trozo[]> }
+type Calculo = {
+  norma: Norma
+  fuentes: Map<string, Fuente>
+  contexto: Contexto
+  /** Con números, en el orden en que se citan; en APA, el orden lo pone el alfabeto. */
+  lista: Map<string, Trozo[]>
+}
 const calculos = new WeakMap<Node, Calculo>()
 /** Qué debe decir la lista de referencias de este documento. */
 export function calcular(doc: Node): Calculo {
   let c = calculos.get(doc)
   if (c) return c
+  const norma = normaDe(doc)
   const citadas = vecesCitada(doc)
-  const enUso = fuentesDe(doc).filter((f) => citadas.has(f.id) || f.siempre)
-  const contexto = contextoDe(enUso, unionDe(doc))
+  const fuentes = new Map(fuentesDe(doc).map((f) => [f.id, f]))
+  let enUso = fuentesDe(doc).filter((f) => citadas.has(f.id) || f.siempre)
+  if (conNumeros(norma))
+    enUso = [
+      ...[...citadas.keys()].flatMap((id) => fuentes.get(id) ?? []),
+      ...enUso.filter((f) => !citadas.has(f.id)),
+    ]
+  const contexto = contextoDe(conNumeros(norma) ? [] : enUso, unionDe(doc))
   c = {
-    fuentes: new Map(fuentesDe(doc).map((f) => [f.id, f])),
+    norma,
+    fuentes,
     contexto,
     lista: new Map(
-      enUso.filter((f) => !FICHAS[f.tipo].soloTexto).map((f) => [f.id, referencia(f, contexto)]),
+      enUso.filter((f) => vaEnLista(f, norma)).map((f) => [f.id, referenciaEn(norma, f, contexto)]),
     ),
   }
   calculos.set(doc, c)
@@ -90,8 +117,10 @@ export function calcular(doc: Node): Calculo {
 }
 /** ¿Cambió algo de lo que dependen las citas o la lista? */
 function igual(a: Node, b: Node) {
-  if (fuentesDe(a) !== fuentesDe(b) || unionDe(a) !== unionDe(b)) return false
+  if (fuentesDe(a) !== fuentesDe(b) || unionDe(a) !== unionDe(b) || normaDe(a) !== normaDe(b)) return false
   const [x, y] = [resumir(a), resumir(b)]
+  // Una referencia escrita a mano también mueve los números de las que siguen
+  if (conNumeros(normaDe(a)) && x.lista.join() !== y.lista.join()) return false
   return (
     x.citas.length === y.citas.length &&
     x.refs.length === y.refs.length &&
@@ -116,9 +145,22 @@ const contenido = (x: Trozo[]) =>
 const entrada = (id: string, x: Trozo[]) => N.parrafo.create({ estilo: 'referencia', ref: id }, contenido(x))
 const con = (n: Node, attrs: object, dentro = n.content) => n.type.create({ ...n.attrs, ...attrs }, dentro)
 
+/** Con números, la lista sigue el orden de las citas. Las escritas a mano no se mueven: conservan su número. */
+function enTurno(puestas: Node[], nuevas: Node[], orden: string[]): Node[] {
+  const lista = [...puestas]
+  lista.splice(lista.findLastIndex((n) => n.content.size > 0) + 1, 0, ...nuevas)
+  const suyas = (n: Node) => orden.indexOf(n.attrs.ref)
+  const turno = lista.filter((n) => n.attrs.ref).sort((a, b) => suyas(a) - suyas(b))
+  return lista.map((n, i) => {
+    const x = n.attrs.ref ? turno.shift()! : n
+    return x.attrs.salto && i ? con(x, { salto: false }) : x
+  })
+}
+
 type Cambio = { de: number; a: number; nodos: Node[] }
 function ponerLista(tr: Transaction, antes: Calculo) {
-  const { lista, fuentes, contexto } = calcular(tr.doc)
+  const { norma, lista, fuentes, contexto } = calcular(tr.doc)
+  const numerada = conNumeros(norma)
   const bloques: Hallada[] = []
   tr.doc.forEach((node, pos) => void bloques.push({ node, pos }))
 
@@ -149,8 +191,10 @@ function ponerLista(tr: Transaction, antes: Calculo) {
     // Ya no se cita: se va, salvo que la hayan corregido a mano
     if (!nuevo) return viejo && texto === aTexto(viejo) ? null : con(node, { ref: null })
     vistos.add(id)
-    if (viejo && aTexto(viejo) === aTexto(nuevo)) return node
-    const aMano = viejo && texto !== aTexto(viejo) && antes.fuentes.get(id) === fuentes.get(id)
+    // Al pasar de APA a IEEE se escribe de nuevo, también lo corregido: era para el otro estilo
+    const otra = antes.norma !== norma
+    if (!otra && viejo && aTexto(viejo) === aTexto(nuevo)) return node
+    const aMano = !otra && viejo && texto !== aTexto(viejo) && antes.fuentes.get(id) === fuentes.get(id)
     let dentro = contenido(nuevo)
     if (aMano) {
       // Solo cambió la letra del año (2020 a 2020a): se cambia eso y se respeta lo corregido
@@ -165,7 +209,8 @@ function ponerLista(tr: Transaction, antes: Calculo) {
         .append(node.content.cut(i + f.length))
     }
     const x = con(node, {}, dentro)
-    if (!enLista) return x
+    // Con números no cambia de sitio por cambiar su texto: el orden lo ponen las citas
+    if (!enLista || numerada) return x
     porColocar.push(x)
     return null
   }
@@ -193,11 +238,13 @@ function ponerLista(tr: Transaction, antes: Calculo) {
     else porColocar.push(entrada(id, x))
   }
   if (porColocar.length) nuevos = nuevos.filter((n) => !(esPista(n) && n.attrs.guia))
-  for (const n of porColocar.sort((a, b) => comparar(textoDe(a), textoDe(b)))) {
-    let k = nuevos.findIndex((o) => o.content.size && comparar(textoDe(o), textoDe(n)) > 0)
-    if (k < 0) k = nuevos.findLastIndex((o) => o.content.size > 0) + 1
-    nuevos.splice(k, 0, con(n, { salto: false }))
-  }
+  if (numerada) nuevos = enTurno(nuevos, porColocar, [...lista.keys()])
+  else
+    for (const n of porColocar.sort((a, b) => comparar(textoDe(a), textoDe(b)))) {
+      let k = nuevos.findIndex((o) => o.content.size && comparar(textoDe(o), textoDe(n)) > 0)
+      if (k < 0) k = nuevos.findLastIndex((o) => o.content.size > 0) + 1
+      nuevos.splice(k, 0, con(n, { salto: false }))
+    }
 
   if (zona) {
     if (viejos[0].attrs.salto && nuevos.length && !nuevos[0].attrs.salto)
@@ -239,8 +286,8 @@ function ponerLista(tr: Transaction, antes: Calculo) {
       const anexo = bloques.find(({ node }, i) => node.attrs.estilo === 't1' && ANEXOS.test(nombre(i)))
       const donde = anexo?.pos ?? tr.doc.content.size
       const titulo = N.parrafo.create(
-        { estilo: 't1', guia: 'Referencias', salto: tr.doc.attrs.formato === 'apa7' },
-        esquema.text('Referencias'),
+        { estilo: 't1', guia: 'Referencias', salto: listaAparte(ajustesDe(tr.doc).formato) },
+        esquema.text(norma === 'vancouver' ? 'Referencias bibliográficas' : 'Referencias'),
       )
       cambios.push({ de: donde, a: donde, nodos: [titulo, ...nuevos] })
     }
@@ -277,19 +324,64 @@ function sincronizar(viejo: EditorState, nuevo: EditorState, avisar: (texto: str
   }
   if (traidas.length) tr.setDocAttribute('fuentes', [...fuentesDe(tr.doc), ...traidas])
 
-  const { fuentes, contexto, lista } = calcular(tr.doc)
-  const presentadas = new Set<string>()
-  for (const { node, pos } of resumir(tr.doc).citas) {
-    const { items, modo, trozos } = node.attrs as AtributosCita
-    const x = textoCita(items, modo, (id) => fuentes.get(id), contexto, presentadas)
-    if (JSON.stringify(x) !== JSON.stringify(trozos)) tr.setNodeAttribute(pos, 'trozos', x)
-  }
+  const { norma, fuentes, contexto, lista } = calcular(tr.doc)
   const antes = calcular(viejo.doc)
   const quedan = new Set(refs.map((r) => r.node.attrs.ref))
   if (resumir(viejo.doc).refs.some(({ node: { attrs: a } }) => !quedan.has(a.ref) && lista.has(a.ref)))
     queueMicrotask(() => avisar('Sigue en la lista porque la citas en tu texto'))
+  // Primero la lista: el número de cada cita es el lugar que le tocó a su fuente
   ponerLista(tr, antes)
+  const { citas: puestas, numeros } = resumir(tr.doc)
+  const presentadas = new Set<string>()
+  for (const { node, pos } of puestas) {
+    const { items, modo, trozos } = node.attrs as AtributosCita
+    const x = citaDe(
+      norma,
+      items,
+      modo,
+      (id) => fuentes.get(id),
+      contexto,
+      (id) => numeros.get(id),
+      presentadas,
+    )
+    if (JSON.stringify(x) !== JSON.stringify(trozos)) tr.setNodeAttribute(pos, 'trozos', x)
+  }
   return tr.docChanged ? tr : null
+}
+
+/** Qué número tendría cada fuente si se citara así en ese lugar. Sirve para mostrarlo antes de ponerla. */
+export function numerosCon(
+  doc: Node,
+  items: Item[],
+  en: Rango,
+  buscar: (id: string) => Fuente | undefined,
+): Map<string, number> {
+  const { citas, lista } = resumir(doc)
+  const orden = new Set<string>()
+  const sumar = (ids: string[]) => {
+    for (const id of ids) {
+      const f = buscar(id)
+      if (f && vaEnLista(f, normaDe(doc))) orden.add(id)
+    }
+  }
+  const suyos = items.map((i) => i.id)
+  for (const c of citas) {
+    if (c.pos >= en.desde) sumar(suyos)
+    if (c.pos < en.desde || c.pos >= en.hasta) sumar(itemsDe(c).map((i) => i.id))
+  }
+  sumar(suyos)
+  sumar(fuentesDe(doc).flatMap((f) => (f.siempre ? [f.id] : [])))
+  const turno = [...orden]
+  const numeros = new Map<string, number>()
+  let n = 0
+  for (const id of lista) {
+    // Las escritas a mano no se mueven; una que ya no se cita deja su lugar
+    if (id && !orden.has(id)) continue
+    n++
+    if (id) numeros.set(turno.shift()!, n)
+  }
+  for (const id of turno) numeros.set(id, ++n)
+  return numeros
 }
 
 type Opciones = { avisar: (texto: string) => void; citar: () => void }
@@ -463,11 +555,14 @@ export class VistaCita implements NodeView {
   ) {
     this.dom.className = 'escCita'
     this.dom.addEventListener('mouseenter', () => {
-      const { fuentes, contexto } = calcular(view.state.doc)
+      const { norma, fuentes, contexto } = calcular(view.state.doc)
+      const { numeros } = resumir(view.state.doc)
       this.dom.title = (this.node.attrs.items as Item[])
         .flatMap((i) => {
           const f = fuentes.get(i.id)
-          return f && !FICHAS[f.tipo].soloTexto ? [aTexto(referencia(f, contexto))] : []
+          if (!f || !vaEnLista(f, norma)) return []
+          const n = conNumeros(norma) && numeros.get(f.id)
+          return [(n ? rotuloDe(norma, n) + ' ' : '') + aTexto(referenciaEn(norma, f, contexto))]
         })
         .join('\n')
     })

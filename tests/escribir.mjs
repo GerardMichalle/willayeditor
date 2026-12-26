@@ -103,13 +103,13 @@ try {
   await page.getByRole('button', { name: 'Documento en blanco' }).click()
   const elegir = page.getByRole('dialog', { name: 'Documento en blanco' })
   await elegir.waitFor()
-  assert.equal(await elegir.locator('.elegirFormatos button').count(), 6)
+  assert.equal(await elegir.locator('.elegirFormatos button').count(), 12)
   assert.equal(
     await page.evaluate(() => document.activeElement.textContent.startsWith('Hoja en blanco')),
     true,
   )
   await tecla('ArrowRight')
-  assert.equal(await page.evaluate(() => document.activeElement.textContent.startsWith('APA 7')), true)
+  assert.equal(await page.evaluate(() => document.activeElement.textContent.startsWith('Informe')), true)
   await tecla('Escape')
   await elegir.waitFor({ state: 'detached' })
   await page.getByRole('button', { name: 'Documento en blanco' }).click()

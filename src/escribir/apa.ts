@@ -22,7 +22,7 @@ const MESES =
 
 export const aTexto = (x: Trozo[]) => x.map((r) => r.t).join('')
 /** Une los trozos seguidos con la misma apariencia. */
-function juntar(x: Trozo[]): Trozo[] {
+export function juntar(x: Trozo[]): Trozo[] {
   const s: Trozo[] = []
   for (const { t, i } of x) {
     if (!t) continue
@@ -32,10 +32,10 @@ function juntar(x: Trozo[]): Trozo[] {
   }
   return s
 }
-const punto = (s: string) => (!s || /[.!?…]["”’]?$/.test(s) ? s : s + '.')
+export const punto = (s: string) => (!s || /[.!?…]["”’]?$/.test(s) ? s : s + '.')
 
 // ---------- Fechas ----------
-const partes = (fecha: string) => fecha.match(/^(\d{4})(?:-(\d{1,2}))?(?:-(\d{1,2}))?$/)
+export const partes = (fecha: string) => fecha.match(/^(\d{4})(?:-(\d{1,2}))?(?:-(\d{1,2}))?$/)
 export const anioDe = (f: Fuente) => partes(f.fecha)?.[1] ?? f.fecha
 /** El año con su letra: 2020a, s. f.-a */
 function anioCon(f: Fuente, letra = '') {
@@ -51,7 +51,7 @@ const diaMes = (f: string) => {
   const mes = MESES[Number(p?.[2]) - 1]
   return !mes ? '' : p?.[3] ? `${Number(p[3])}${F}de ${mes}` : mes
 }
-const fechaLarga = (f: string) => {
+export const fechaLarga = (f: string) => {
   const p = partes(f)
   const d = diaMes(f)
   return !p ? f : d ? `${d} de ${p[1]}` : p[1]
@@ -83,10 +83,10 @@ export const iniciales = (nombres: string) =>
     .join(F)
 const alReves = (a: Autor) =>
   esGrupo(a) ? a.grupo : a.apellidos + (a.nombres ? ',' + F + iniciales(a.nombres) : '')
-const alDerecho = (a: Autor) =>
+export const alDerecho = (a: Autor) =>
   esGrupo(a) ? a.grupo : (a.nombres ? iniciales(a.nombres) + F : '') + a.apellidos
 /** “y” pasa a “e” antes del sonido i: García e Ibáñez. */
-const y = (sigue: string) => (/^h?i(?![aeou])/i.test(plano(sigue)) ? 'e' : 'y')
+export const y = (sigue: string) => (/^h?i(?![aeou])/i.test(plano(sigue)) ? 'e' : 'y')
 
 function listaAutores(autores: Autor[], union: Union): string {
   let n = autores.map(alReves)
@@ -187,7 +187,12 @@ function porTitulo(f: Fuente): Trozo {
 }
 
 /** Nombres con los que se cita. `sigla`: la institución se presenta por primera vez con su nombre completo. */
-function nombres(f: Fuente, c: Contexto, modo: Modo, vistas: Set<string>): { n: Trozo[]; sigla: string } {
+export function nombres(
+  f: Fuente,
+  c: Contexto,
+  modo: Modo,
+  vistas: Set<string>,
+): { n: Trozo[]; sigla: string } {
   if (!f.autores.length) return { n: [porTitulo(f)], sigla: '' }
   const persona = !!FICHAS[f.tipo].soloTexto
   let sigla = ''
@@ -294,7 +299,7 @@ const nombreSolo = (p: Pieza) => aTexto(p.n).replace(/ \[.*?\]$/, '')
 
 // ---------- En la lista ----------
 const ORDINAL = /^(\d+)\s*(\.?\s*[ªa°º])?(\s*ed(ici[oó]n)?\.?)?$/i
-const edicion = (s: string) => {
+export const edicion = (s: string) => {
   const n = s.match(ORDINAL)?.[1]
   return !s || n === '1' ? '' : n ? `${n}.ª${F}ed.` : s
 }

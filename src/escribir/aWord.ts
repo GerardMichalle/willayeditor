@@ -4,6 +4,7 @@ import type { Mark, Node } from 'prosemirror-model'
 import { TableMap } from 'prosemirror-tables'
 import { extra } from '../letras'
 import type { Trozo } from './apa'
+import { direcciones } from './direcciones'
 import { archivoDe, cargadas, cargarArchivo } from '../mobile/letras'
 import { drawing, escapeText, office, OfficeArchive, relationships, word } from '../mobile/convertOffice'
 import {
@@ -13,6 +14,7 @@ import {
   izquierdaDe,
   letrasDe,
   PASO_LISTA,
+  PASO_REFERENCIA,
   vistaDe,
   type AtributosFigura,
   type AtributosParrafo,
@@ -20,16 +22,20 @@ import {
 } from './esquema'
 import {
   alBorde,
+  conNumeros,
   esTitulo,
   estiloDe,
   medidas,
   nivelDe,
+  numerosDe,
   pieEnUno,
+  rotulosDe,
   type Alinear,
   type EstiloId,
+  type IndiceDe,
 } from './formatos'
 import { numerar, type Marca } from './marcas'
-import type { Entrada } from './paginas'
+import { entradasDe, type Entrada, type Plan } from './paginas'
 import { anchosDe, anchoUtil } from './vistas'
 
 const tw = (pt: number) => Math.round(pt * 20)
@@ -52,7 +58,10 @@ const ID: Record<EstiloId, [id: string, nombre: string]> = {
   portadaTitulo: ['PortadaTitulo', 'Portada Título'],
   portada: ['Portada', 'Portada'],
   dato: ['Dato', 'Dato'],
+  pregunta: ['Pregunta', 'Pregunta'],
 }
+/** Nombre con el que Word cuenta las figuras y las tablas. */
+const SERIE = { tablas: 'Tabla', figuras: 'Figura' }
 const color = (c: string) => c.replace('#', '').toUpperCase()
 const letraXml = (l: string) => `<w:rFonts w:ascii="${l}" w:hAnsi="${l}" w:eastAsia="${l}" w:cs="${l}"/>`
 const si = (cual: string, valor: boolean) => `<w:${cual}${valor ? '' : ' w:val="0"'}/>`
@@ -108,6 +117,18 @@ const campo = (instruccion: string, valor: string, l: Letra = {}) =>
   corrida('<w:fldChar w:fldCharType="separate"/>', l) +
   corrida(texto(valor), l) +
   corrida('<w:fldChar w:fldCharType="end"/>', l)
+
+/** Un texto con sus direcciones listas para tocar. Se ven igual que el resto, como en las referencias APA. */
+function conEnlaces(s: string, l: Letra) {
+  let salida = ''
+  let van = 0
+  for (const { desde, hasta, url } of direcciones(s)) {
+    if (desde > van) salida += corrida(texto(s.slice(van, desde)), l)
+    salida += campo(`HYPERLINK "${escapeText(url)}"`, s.slice(desde, hasta), l)
+    van = hasta
+  }
+  return salida + (van < s.length ? corrida(texto(s.slice(van)), l) : '')
+}
 
 function marcasALetra(marcas: readonly Mark[]): Letra {
   const l: Letra = {}
@@ -185,8 +206,11 @@ async function incluirLetras(archivo: OfficeArchive, letras: string[]) {
   archivo.add('word/_rels/fontTable.xml.rels', relationships(enlaces))
 }
 
-export async function aWord(doc: Node, entradas: Entrada[], marcaDeAgua: string): Promise<Blob> {
+export async function aWord(doc: Node, plan: Plan, marcaDeAgua: string): Promise<Blob> {
   const ajustes = ajustesDe(doc)
+  const enCitas = conNumeros(ajustes.citas)
+  /** Todo a lo que puede llevar un índice. Cada uno tiene su propio marcador. */
+  const destinos: Entrada[] = [...plan.entradas, ...plan.rotulos]
   const archivo = new OfficeArchive()
   const relaciones: [string, string][] = [
     ['styles', 'styles.xml'],
@@ -203,17 +227,29 @@ export async function aWord(doc: Node, entradas: Entrada[], marcaDeAgua: string)
   let serial = 0
 
   // ---------- Listas ----------
-  /** 1: viñetas, 2: números, 3: letras, 4: títulos numerados. Cada lista nueva vuelve a empezar. */
+  /** 1: viñetas, 2: números, 3: letras, 4: títulos, 5: referencias. Cada lista nueva vuelve a empezar. */
   const TIPO = { vineta: 1, numero: 2, letra: 3 }
-  const instancias = [1, 2, 3, 4]
+  const instancias: { tipo: number; desde?: number }[] = [1, 2, 3, 4, 5].map((tipo) => ({ tipo }))
   let grupo: Partial<Record<keyof typeof TIPO, number>> = {}
-  const numDe = (tipo: keyof typeof TIPO) => (grupo[tipo] ??= instancias.push(TIPO[tipo]))
+  const numDe = (tipo: keyof typeof TIPO) => (grupo[tipo] ??= instancias.push({ tipo: TIPO[tipo], desde: 1 }))
+  /** La lista de referencias que sigue Word y el número que pondría ahora. */
+  const refs = { lista: 5, sigue: 1 }
+  /** Numeración propia de una referencia, cuando no le basta la de su estilo. */
+  function numReferencia(marca: Marca | undefined) {
+    const nada = '<w:numPr><w:ilvl w:val="0"/><w:numId w:val="0"/></w:numPr>'
+    if (marca?.clase !== 'referencia') return nada
+    const n = Number(marca.texto.replace(/\D/g, ''))
+    // Antes hubo una con el número escrito a mano: la cuenta sigue desde el que toca
+    if (n !== refs.sigue) refs.lista = instancias.push({ tipo: 5, desde: n })
+    refs.sigue = n + 1
+    return refs.lista === 5 ? '' : `<w:numPr><w:ilvl w:val="0"/><w:numId w:val="${refs.lista}"/></w:numPr>`
+  }
 
   function parrafo(
     node: Node,
     marca: Marca | undefined,
     enTabla: boolean,
-    extra: { antes?: number; despues?: number; cabecera?: boolean; junto?: boolean } = {},
+    extra: { antes?: number; despues?: number; cabecera?: boolean; junto?: boolean; ancla?: number } = {},
   ) {
     const a = node.attrs as AtributosParrafo
     const v = vistaDe(a, ajustes, enTabla)
@@ -238,7 +274,9 @@ export async function aWord(doc: Node, entradas: Entrada[], marcaDeAgua: string)
       ? `<w:numPr><w:ilvl w:val="${a.nivel}"/><w:numId w:val="${numDe(a.lista)}"/></w:numPr>`
       : esTitulo(a.estilo) && ajustes.numerar && !marca
         ? '<w:numPr><w:ilvl w:val="0"/><w:numId w:val="0"/></w:numPr>'
-        : ''
+        : a.estilo === 'referencia' && enCitas
+          ? numReferencia(marca)
+          : ''
     const mismo = (...k: (keyof Vista)[]) => k.every((x) => v[x] === e[x])
     const propiedades =
       (a.estilo === 'normal' ? '' : `<w:pStyle w:val="${ID[a.estilo][0]}"/>`) +
@@ -252,12 +290,15 @@ export async function aWord(doc: Node, entradas: Entrada[], marcaDeAgua: string)
     let dentro = ''
     if (marca?.clase === 'leyenda' && node.content.size) {
       const [que, n] = marca.texto.split(' ')
-      const fuerte = { negrita: true, cursiva: false }
-      const apa = ajustes.formato === 'apa7'
+      const fuerte = { negrita: rotulosDe(ajustes.formato) !== 'ieee', cursiva: false }
       dentro +=
         corrida(texto(que + ' '), fuerte) +
-        campo(`SEQ ${que} \\* ARABIC`, n, fuerte) +
-        corrida(apa ? '<w:br/>' : texto('. '), fuerte)
+        campo(
+          `SEQ ${SERIE[a.de === 'tabla' ? 'tablas' : 'figuras']} \\* ${/\d/.test(n) ? 'ARABIC' : 'ROMAN'}`,
+          n,
+          fuerte,
+        ) +
+        corrida(marca.aparte ? '<w:br/>' : texto('. '), fuerte)
     }
     node.forEach((hijo) => {
       const l = marcasALetra(hijo.marks)
@@ -266,8 +307,11 @@ export async function aWord(doc: Node, entradas: Entrada[], marcaDeAgua: string)
       if (hijo.type === esquema.nodes.cita)
         for (const r of hijo.attrs.trozos as Trozo[])
           dentro += corrida(texto(r.t), r.i ? { ...l, cursiva: true } : l)
-      else dentro += corrida(hijo.isText ? texto(hijo.text!) : '<w:br/>', l)
+      else dentro += hijo.isText ? conEnlaces(hijo.text!, l) : corrida('<w:br/>', l)
     })
+    // El índice lleva a este título
+    if (extra.ancla != null && extra.ancla >= 0)
+      dentro = `<w:bookmarkStart w:id="${extra.ancla}" w:name="_Toc${extra.ancla + 1}"/>${dentro}<w:bookmarkEnd w:id="${extra.ancla}"/>`
     return `<w:p>${propiedades && `<w:pPr>${propiedades}</w:pPr>`}${dentro}</w:p>`
   }
 
@@ -318,7 +362,7 @@ export async function aWord(doc: Node, entradas: Entrada[], marcaDeAgua: string)
         const esCabecera = celda.type === esquema.nodes.table_header
         cabeza &&= esCabecera
         const ancho = anchos.slice(c, c + span).reduce((s, x) => s + x, 0)
-        const propias = numerar(celda, false)
+        const propias = numerar(celda, ajustes, true)
         grupo = {}
         const partes: string[] = []
         if (caja.top === f)
@@ -344,26 +388,30 @@ export async function aWord(doc: Node, entradas: Entrada[], marcaDeAgua: string)
     return `<w:tbl><w:tblPr><w:tblW w:w="${total}" w:type="dxa"/><w:tblBorders>${bordes}</w:tblBorders><w:tblLayout w:type="fixed"/><w:tblCellMar><w:top w:w="40" w:type="dxa"/><w:left w:w="100" w:type="dxa"/><w:bottom w:w="40" w:type="dxa"/><w:right w:w="100" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>${anchos.map((x) => `<w:gridCol w:w="${x}"/>`).join('')}</w:tblGrid>${filas.join('')}</w:tbl>`
   }
 
-  function indice() {
-    const lista = entradas.length ? entradas : [{ texto: '', nivel: 1, hoja: 0, pos: 0 }]
+  function indice(de: IndiceDe) {
+    const suyas = entradasDe(plan, de)
+    const lista = suyas.length ? suyas : [{ texto: '', nivel: 1, hoja: 0, pos: 0 }]
+    const pide = de === 'titulos' ? '\\o "1-3" \\h \\z \\u' : `\\h \\z \\c "${SERIE[de]}"`
     return lista
       .map((e, i) => {
         const inicio =
           i > 0
             ? ''
             : corrida('<w:fldChar w:fldCharType="begin"/>') +
-              corrida('<w:instrText xml:space="preserve"> TOC \\o "1-3" \\h \\z \\u </w:instrText>') +
+              corrida(`<w:instrText xml:space="preserve"> TOC ${pide} </w:instrText>`) +
               corrida('<w:fldChar w:fldCharType="separate"/>')
         const fin = i === lista.length - 1 ? corrida('<w:fldChar w:fldCharType="end"/>') : ''
-        return `<w:p><w:pPr><w:pStyle w:val="TOC${e.nivel}"/></w:pPr>${inicio}${entradas.length ? corrida(texto(e.texto + '\t' + (e.hoja + 1))) : ''}${fin}</w:p>`
+        return `<w:p><w:pPr><w:pStyle w:val="${de === 'titulos' ? 'TOC' + e.nivel : 'TableofFigures'}"/></w:pPr>${inicio}${suyas.length ? `<w:hyperlink w:anchor="_Toc${destinos.indexOf(e) + 1}" w:history="1">${corrida(texto(e.texto + '\t' + (e.hoja + 1)))}</w:hyperlink>` : ''}${fin}</w:p>`
       })
       .join('')
   }
 
   // ---------- Cuerpo ----------
-  const marcas = numerar(doc, ajustes.numerar)
+  const marcas = numerar(doc, ajustes)
   const cuerpo: string[] = []
-  doc.forEach((node, _, i) => {
+  let hayIndice = false
+  doc.forEach((n) => void (hayIndice ||= n.type === esquema.nodes.indice))
+  doc.forEach((node, pos, i) => {
     const previo = i ? doc.child(i - 1) : undefined
     const siguiente = i + 1 < doc.childCount ? doc.child(i + 1) : undefined
     if (node.type === esquema.nodes.parrafo) {
@@ -374,6 +422,7 @@ export async function aWord(doc: Node, entradas: Entrada[], marcaDeAgua: string)
         junto:
           node.attrs.estilo === 'leyenda' &&
           (siguiente?.type === esquema.nodes.table || siguiente?.type === esquema.nodes.figura),
+        ancla: hayIndice ? destinos.findIndex((e) => e.pos === pos) : -1,
       }
       cuerpo.push(parrafo(node, marcas[i], false, extra))
       return
@@ -386,7 +435,7 @@ export async function aWord(doc: Node, entradas: Entrada[], marcaDeAgua: string)
           siguiente?.attrs.estilo === 'leyenda' || siguiente?.attrs.estilo === 'nota',
         ),
       )
-    else if (node.type === esquema.nodes.indice) cuerpo.push(indice())
+    else if (node.type === esquema.nodes.indice) cuerpo.push(indice(node.attrs.de))
     else if (node.type === esquema.nodes.table) {
       if (node.attrs.salto && i) cuerpo.push('<w:p><w:r><w:br w:type="page"/></w:r></w:p>')
       // Dos tablas pegadas se unirían en una sola
@@ -462,7 +511,9 @@ export async function aWord(doc: Node, entradas: Entrada[], marcaDeAgua: string)
       (v.junto ? '<w:keepNext/><w:keepLines/>' : '') +
       (nivel && ajustes.numerar
         ? `<w:numPr><w:ilvl w:val="${nivel - 1}"/><w:numId w:val="4"/></w:numPr>`
-        : '') +
+        : id === 'referencia' && enCitas
+          ? '<w:numPr><w:numId w:val="5"/></w:numPr>'
+          : '') +
       tabXml(v) +
       espacioXml(v) +
       sangriaXml(v) +
@@ -478,12 +529,12 @@ export async function aWord(doc: Node, entradas: Entrada[], marcaDeAgua: string)
   estilos.push(
     simple('Header', 'header', llano + '<w:ind w:left="0" w:right="0" w:firstLine="0"/><w:jc w:val="left"/>'),
   )
-  for (const n of [1, 2, 3])
+  for (const n of [1, 2, 3, 0])
     estilos.push(
       simple(
-        'TOC' + n,
-        'toc ' + n,
-        `<w:tabs><w:tab w:val="right" w:leader="dot" w:pos="${tw(ANCHO)}"/></w:tabs><w:spacing w:before="0" w:after="0" w:line="360" w:lineRule="auto"/><w:ind w:left="${tw((n - 1) * 14)}" w:right="0" w:firstLine="0"/><w:jc w:val="left"/>`,
+        n ? 'TOC' + n : 'TableofFigures',
+        n ? 'toc ' + n : 'table of figures',
+        `<w:tabs><w:tab w:val="right" w:leader="dot" w:pos="${tw(ANCHO)}"/></w:tabs><w:spacing w:before="0" w:after="0" w:line="360" w:lineRule="auto"/><w:ind w:left="${tw(Math.max(0, n - 1) * 14)}" w:right="0" w:firstLine="0"/><w:jc w:val="left"/>`,
       ),
     )
   archivo.xml(
@@ -501,25 +552,46 @@ export async function aWord(doc: Node, entradas: Entrada[], marcaDeAgua: string)
         nivelXml(n, formato, dibujo(n)) +
         `<w:pPr><w:ind w:left="${tw(PASO_LISTA * (n + 2))}" w:hanging="${tw(PASO_LISTA)}"/></w:pPr></w:lvl>`,
     ).join('')}</w:abstractNum>`
+  const estiloTitulos = numerosDe(ajustes.formato)
+  const [formas, dibujos] =
+    estiloTitulos === 'ieee'
+      ? [
+          ['upperRoman', 'upperLetter', 'decimal'],
+          ['%1.', '%2.', '%3)'],
+        ]
+      : [
+          [estiloTitulos === 'tesis' ? 'upperRoman' : 'decimal', 'decimal', 'decimal'],
+          [estiloTitulos === 'tesis' ? 'Capítulo %1.' : '%1.', '%1.%2', '%1.%2.%3'],
+        ]
   const titulos = `<w:abstractNum w:abstractNumId="4"><w:multiLevelType w:val="multilevel"/>${[1, 2, 3]
     .map(
       (n) =>
         nivelXml(
           n - 1,
-          'decimal',
-          n === 1 ? '%1.' : Array.from({ length: n }, (_, k) => '%' + (k + 1)).join('.'),
-          `<w:pStyle w:val="Heading${n}"/><w:suff w:val="space"/>`,
+          formas[n - 1],
+          dibujos[n - 1],
+          `<w:pStyle w:val="Heading${n}"/>${
+            // Capítulo II, pero 2.1
+            estiloTitulos === 'tesis' && n > 1 ? '<w:isLgl/>' : ''
+          }<w:suff w:val="space"/>`,
         ) + '<w:pPr><w:ind w:left="0" w:firstLine="0"/></w:pPr></w:lvl>',
     )
     .join('')}</w:abstractNum>`
+  const referencias5 = `<w:abstractNum w:abstractNumId="5"><w:multiLevelType w:val="singleLevel"/>${nivelXml(
+    0,
+    'decimal',
+    ajustes.citas === 'ieee' ? '[%1]' : '%1.',
+    enCitas ? '<w:pStyle w:val="Bibliography"/>' : '',
+  )}<w:pPr><w:ind w:left="${tw(PASO_REFERENCIA)}" w:hanging="${tw(PASO_REFERENCIA)}"/></w:pPr></w:lvl></w:abstractNum>`
   archivo.xml(
     'word/numbering.xml',
     'wordprocessingml.numbering',
-    `<w:numbering xmlns:w="${word}">${lista(1, 'bullet', (n) => ['•', '◦', '▪'][n % 3])}${lista(2, 'decimal', (n) => `%${n + 1}.`)}${lista(3, 'lowerLetter', (n) => `%${n + 1})`)}${titulos}${instancias
-      .map((abstracto, i) =>
-        i < 4
-          ? `<w:num w:numId="${i + 1}"><w:abstractNumId w:val="${abstracto}"/></w:num>`
-          : `<w:num w:numId="${i + 1}"><w:abstractNumId w:val="${abstracto}"/><w:lvlOverride w:ilvl="0"><w:startOverride w:val="1"/></w:lvlOverride></w:num>`,
+    `<w:numbering xmlns:w="${word}">${lista(1, 'bullet', (n) => ['•', '◦', '▪'][n % 3])}${lista(2, 'decimal', (n) => `%${n + 1}.`)}${lista(3, 'lowerLetter', (n) => `%${n + 1})`)}${titulos}${referencias5}${instancias
+      .map(
+        ({ tipo, desde }, i) =>
+          `<w:num w:numId="${i + 1}"><w:abstractNumId w:val="${tipo}"/>${
+            desde ? `<w:lvlOverride w:ilvl="0"><w:startOverride w:val="${desde}"/></w:lvlOverride>` : ''
+          }</w:num>`,
       )
       .join('')}</w:numbering>`,
   )

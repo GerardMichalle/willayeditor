@@ -52,6 +52,12 @@ const fecha = (y?: unknown, m?: unknown, d?: unknown) =>
         .filter(Boolean)
         .join('-')
 
+/** La ciudad solo se guarda en lo que tiene editorial: los artículos y las páginas no la llevan. */
+const ciudad = (tipo: TipoFuente, s = '') =>
+  /^(libro|capitulo|tesis|informe)$/.test(tipo)
+    ? s.replace(/^\[|\]$/g, '').replace(/^(s\.\s?l\.?|place of publication not identified)$/i, '')
+    : ''
+
 // ---------- Qué pegaron ----------
 export function isbnDe(s: string) {
   const n = s
@@ -143,6 +149,7 @@ export function deCsl(x: Csl): Fuente {
       titulo: sub && !plano(titulo).includes(plano(sub)) ? `${titulo}: ${sub}` : titulo,
       en: limpio(x['container-title']) || (tipo === 'web' ? limpio(x.publisher) : ''),
       editorial: /^(articulo|web)$/.test(tipo) ? '' : limpio(x.publisher),
+      lugar: ciudad(tipo, limpio(x['publisher-place'])),
       volumen: limpio(x.volume),
       numero: tipo === 'articulo' ? limpio(x.issue) : '',
       // Y otras, “n/a” cuando el artículo tiene número en vez de páginas
@@ -179,6 +186,7 @@ async function porIsbn(isbn: string): Promise<Fuente | undefined> {
       titulo: [x.title, x.subtitle].filter(Boolean).map(limpio).join(': '),
       autores: lista('authors').map((n) => (INSTITUCION.test(n) ? grupo(n) : leerNombre(n))),
       editorial: lista('publishers')[0] ?? '',
+      lugar: ciudad('libro', lista('publish_places')[0]),
       fecha: String(x.publish_date ?? '').match(new RegExp(ANIO))?.[0] ?? '',
     }),
   )
@@ -407,6 +415,7 @@ export function leerBibtex(s: string): Fuente[] {
           en:
             x('journaltitle') || x('journal') || x('booktitle') || (tipo === 'web' ? x('organization') : ''),
           editorial: x('publisher') || x('school') || x('institution') || '',
+          lugar: ciudad(tipo, x('address') || x('location')),
           ...(tipo === 'tesis' && {
             grado: /phd|doctor/i.test(que + x('type'))
               ? 'doctorado'
@@ -468,6 +477,7 @@ export function leerRis(s: string): Fuente[] {
           fecha: /^(web|noticia|video|ley)$/.test(tipo) ? fecha(y, m, dia) : (y ?? ''),
           en: x('JO', 'JF', 'T2', 'BT', 'JA'),
           editorial: x('PB'),
+          lugar: ciudad(tipo, x('CY', 'PP')),
           volumen: x('VL'),
           numero: x('IS'),
           paginas: paginas || x('SE'),

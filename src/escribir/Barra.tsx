@@ -39,6 +39,7 @@ import {
   alternarPeso,
   cambiarMayusculas,
   cambiarTamano,
+  INDICES,
   insertarIndice,
   insertarTabla,
   limpiar,
@@ -52,7 +53,7 @@ import {
   type Lectura,
 } from './acciones'
 import { esquema, familia } from './esquema'
-import { estiloDe, FORMATOS, type Alinear, type EstiloId, type FormatoId } from './formatos'
+import { estiloDe, FORMATOS, type Alinear, type EstiloId, type FormatoId, type IndiceDe } from './formatos'
 import { Menu } from './Menu'
 import { MenuLetras } from './MenuLetras'
 
@@ -117,7 +118,8 @@ export type PropsBarra = {
   hacer: (c: Command) => void
   foto: () => void
   citar: () => void
-  hayIndice: boolean
+  /** El índice que se puede agregar todavía. */
+  indice?: IndiceDe
   zoom: number
   ponerZoom: (z: number | 'ancho' | 'auto') => void
 }
@@ -155,7 +157,7 @@ export const Barra = memo(function Barra({
   hacer,
   foto,
   citar,
-  hayIndice,
+  indice,
   zoom,
   ponerZoom,
 }: PropsBarra) {
@@ -483,8 +485,8 @@ export const Barra = memo(function Barra({
             <ElegirTabla elegir={(f, c) => y(insertarTabla(f, c))()} />
           </Menu>
           <Boton
-            titulo={hayIndice ? 'Tu documento ya tiene índice' : 'Insertar índice'}
-            disabled={hayIndice || l.enTabla}
+            titulo={indice ? 'Insertar ' + INDICES[indice].toLowerCase() : 'Tu documento ya tiene índice'}
+            disabled={!indice || l.enTabla}
             hacer={() => hacer(insertarIndice)}
           >
             <TableOfContents />

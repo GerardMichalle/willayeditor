@@ -6,7 +6,7 @@ import { Plugin, PluginKey } from 'prosemirror-state'
 import { Decoration, DecorationSet, type EditorView } from 'prosemirror-view'
 import { extra } from '../letras'
 import { ajustesDe, espacios, esquema, subida, vistaDe, type AtributosParrafo } from './esquema'
-import { NATURAL, estiloDe, medidas, nivelDe, type Ajustes } from './formatos'
+import { NATURAL, estiloDe, medidas, nivelDe, type Ajustes, type IndiceDe } from './formatos'
 import { claveMarcas } from './marcas'
 
 /** Separación entre hojas en pantalla, en puntos. */
@@ -29,13 +29,21 @@ export type Corte = {
   dentro?: number
 }
 export type Entrada = { texto: string; nivel: number; pos: number; hoja: number }
-export type Plan = { cortes: Corte[]; entradas: Entrada[]; hojas: number }
+/** El título de una figura o de una tabla, para su propio índice. */
+export type Rotulo = Entrada & { de: 'figura' | 'tabla' }
+export type Plan = { cortes: Corte[]; entradas: Entrada[]; rotulos: Rotulo[]; hojas: number }
+export const SIN_PLAN: Plan = { cortes: [], entradas: [], rotulos: [], hojas: 1 }
+/** Lo que lista cada índice. */
+export const entradasDe = (plan: Plan, de: IndiceDe): Entrada[] =>
+  de === 'titulos'
+    ? plan.entradas
+    : plan.rotulos.filter((r) => r.de === (de === 'tablas' ? 'tabla' : 'figura'))
 /** `crudos`: los saltos antes del ajuste fino. Si el reparto vuelve a dar lo mismo, no hay nada que mover. */
 type Estado = Plan & { crudos: Corte[]; set: DecorationSet; puestos: number }
 
 export const clavePaginas = new PluginKey<Estado>('paginas')
 export const planDe = (state: Parameters<typeof clavePaginas.getState>[0]): Plan =>
-  clavePaginas.getState(state) ?? { cortes: [], entradas: [], hojas: 1 }
+  clavePaginas.getState(state) ?? SIN_PLAN
 /** Hoja (desde 0) en la que cae una posición del documento. */
 export const hojaDe = (plan: Plan, pos: number) => {
   let n = 0
@@ -46,6 +54,8 @@ export const hojaDe = (plan: Plan, pos: number) => {
 export const zoomDe = (view: EditorView) => Number(view.dom.style.getPropertyValue('--z')) || 1
 
 // ---------- Medidas ----------
+/** Lo que puede pasarse del margen por redondeo, en puntos. */
+const HOLGURA = 0.1
 type Renglon = { arriba: number; abajo: number }
 type Medida = {
   clave: string
@@ -81,14 +91,20 @@ export function cajaDe(view: EditorView, pos: number): DOMRect | undefined {
   if (hijo instanceof HTMLElement) return hijo.getClientRects()[0] ?? hijo.getBoundingClientRect()
 }
 
-/** Renglones de un párrafo, sin contar los huecos de salto de hoja que ya tenga puestos. */
-function renglonesDe(node: Node, el: HTMLElement, alto: number, ajustes: Ajustes, z: number): Renglon[] {
+/** Alto de cada renglón de un párrafo, y si todos miden lo mismo. */
+function pasoDe(node: Node, ajustes: Ajustes) {
   const v = vistaDe(node.attrs as AtributosParrafo, ajustes)
   const paso = v.inter * (NATURAL[v.letra] ?? 1.15) * v.tam
   let parejo = true
   node.forEach((hijo) => {
     if (hijo.marks.some((m) => m.type.name === 'tamano' || m.type.name === 'letra')) parejo = false
   })
+  return { v, paso, parejo }
+}
+
+/** Renglones de un párrafo, sin contar los huecos de salto de hoja que ya tenga puestos. */
+function renglonesDe(node: Node, el: HTMLElement, alto: number, ajustes: Ajustes, z: number): Renglon[] {
+  const { v, paso, parejo } = pasoDe(node, ajustes)
   if (parejo) {
     const n = Math.max(1, Math.round(alto / paso))
     return Array.from({ length: n }, (_, i) => ({ arriba: i * paso, abajo: (i + 1) * paso }))
@@ -182,7 +198,13 @@ function medir(view: EditorView, node: Node, pos: number, clave: string, z: numb
   if (!(el instanceof HTMLElement)) return { clave, alto: 0 }
   const caja = el.getBoundingClientRect()
   const huecos = huecosDe(el)
-  const alto = ((caja.height - huecos.reduce((s, h) => s + h.height, 0)) / z) * PT
+  let alto = ((caja.height - huecos.reduce((s, h) => s + h.height, 0)) / z) * PT
+  if (node.type === esquema.nodes.parrafo) {
+    // La pantalla redondea cada renglón: en una hoja entera serían unas décimas, que deciden si entra uno más
+    const { paso, parejo } = pasoDe(node, ajustesDe(view.state.doc))
+    const exacto = Math.max(1, Math.round(alto / paso)) * paso
+    if (parejo && Math.abs(exacto - alto) < 1) alto = exacto
+  }
   const m: Medida = { clave, alto }
   if (node.type === esquema.nodes.table || node.type === esquema.nodes.indice) {
     const filas = el.querySelectorAll<HTMLElement>(
@@ -217,6 +239,7 @@ function repartir(view: EditorView): Plan {
   const numeros = claveMarcas.getState(view.state)?.marcas ?? []
   const cortes: Corte[] = []
   const titulos: Omit<Entrada, 'hoja'>[] = []
+  const rotulos: Omit<Rotulo, 'hoja'>[] = []
 
   type Bloque = { node: Node; pos: number; m: Medida; antes: number; despues: number; junto: boolean }
   const bloques: Bloque[] = []
@@ -247,6 +270,13 @@ function repartir(view: EditorView): Plan {
         nivel: nivelDe(node.attrs.estilo),
         pos,
       })
+    if (marca?.clase === 'leyenda' && node.textContent.trim())
+      rotulos.push({
+        texto: marca.texto + '. ' + node.textContent.trim(),
+        nivel: 1,
+        pos,
+        de: node.attrs.de,
+      })
   })
 
   const renglones = (b: Bloque) => {
@@ -264,26 +294,34 @@ function repartir(view: EditorView): Plan {
     }
     return { ...x, pos: b.pos + x.pos }
   }
+  /** El aire del interlineado va debajo del texto: en el último renglón de la hoja puede pasar del margen. */
+  const cuelga = (b: Bloque) => {
+    const { letra, tam } = ajustes
+    if (b.node.type === esquema.nodes.indice) return 2 * subida({ inter: 1.5, letra, tam })
+    if (b.node.type !== esquema.nodes.parrafo) return 0
+    return Math.max(0, 2 * subida(vistaDe(b.node.attrs as AtributosParrafo, ajustes)))
+  }
   /** Lo menos que puede quedar de un bloque al final de una hoja. */
   const minimo = (b: Bloque) => {
     if (b.junto) return b.m.alto
     if (b.node.type === esquema.nodes.parrafo) {
       const r = renglones(b)
-      return r.length < 4 ? b.m.alto : r[1].abajo
+      return (r.length < 4 ? b.m.alto : r[1].abajo) - cuelga(b)
     }
     return b.m.trozos?.length ? b.m.trozos[Math.min(1, b.m.trozos.length - 1)].abajo : b.m.alto
   }
 
   let y = 0 // Lo ocupado en la hoja actual
   bloques.forEach((b, k) => {
+    const aire = cuelga(b)
     const previo = bloques[k - 1]
     const forzado = k > 0 && b.node.attrs.salto
     let arriba = previo ? Math.max(previo.despues, b.antes) : b.antes
-    /** Pasa a la hoja siguiente; `aire` es el espacio de antes que se conserva. */
-    const nueva = (aire = 0) => {
-      cortes.push({ pos: b.pos, alto: util - y + cruce + aire, tipo: 'bloque', aire })
+    /** Pasa a la hoja siguiente; `antes` es el espacio de antes que se conserva. */
+    const nueva = (antes = 0) => {
+      cortes.push({ pos: b.pos, alto: util - y + cruce + antes, tipo: 'bloque', aire: antes })
       y = 0
-      arriba = aire
+      arriba = antes
     }
     if (forzado) nueva(b.antes)
     else if (y > 0) {
@@ -292,12 +330,12 @@ function repartir(view: EditorView): Plan {
       for (let j = k; bloques[j].junto && j + 1 < bloques.length && !bloques[j + 1].node.attrs.salto; j++)
         falta += Math.max(bloques[j].despues, bloques[j + 1].antes) + minimo(bloques[j + 1])
       const propio = arriba + minimo(b)
-      if (y + falta > util + 0.5 && falta <= util) nueva()
+      if (y + falta > util + HOLGURA && falta <= util) nueva()
       // Con lo que le sigue no entra en ninguna hoja: al menos ella pasa entera
-      else if (y + propio > util + 0.5 && b.node.type === esquema.nodes.figura) nueva()
+      else if (y + propio > util + HOLGURA && b.node.type === esquema.nodes.figura) nueva()
     }
     const { alto, trozos } = b.m
-    if (y + arriba + alto <= util + 0.5 || (!trozos && b.node.type !== esquema.nodes.parrafo)) {
+    if (y + arriba + alto - aire <= util + HOLGURA || (!trozos && b.node.type !== esquema.nodes.parrafo)) {
       y += arriba + alto
       return
     }
@@ -309,7 +347,7 @@ function repartir(view: EditorView): Plan {
       const libre = util - y - arriba
       const inicio = partes[desde]?.arriba ?? 0
       let n = desde
-      while (n < partes.length && partes[n].abajo - inicio <= libre + 0.5) n++
+      while (n < partes.length && partes[n].abajo - inicio - aire <= libre + HOLGURA) n++
       if (n >= partes.length) {
         y += arriba + (alto - inicio)
         break
@@ -330,7 +368,7 @@ function repartir(view: EditorView): Plan {
         }
       }
       const usado = y + arriba + partes[n].arriba - inicio
-      const hueco = Math.max(0, util - usado) + cruce
+      const hueco = Math.max(-aire, util - usado) + cruce
       if (trozos && b.node.type === esquema.nodes.indice)
         cortes.push({ pos: b.pos, alto: hueco, tipo: 'entrada', n })
       else if (trozos) {
@@ -343,8 +381,9 @@ function repartir(view: EditorView): Plan {
       arriba = 0
     }
   })
-  const plan: Plan = { cortes, entradas: [], hojas: cortes.length + 1 }
+  const plan: Plan = { ...SIN_PLAN, cortes, hojas: cortes.length + 1 }
   plan.entradas = titulos.map((t) => ({ ...t, hoja: hojaDe(plan, t.pos) }))
+  plan.rotulos = rotulos.map((t) => ({ ...t, hoja: hojaDe(plan, t.pos) }))
   return plan
 }
 
@@ -436,7 +475,7 @@ function dibujar(doc: Node, plan: Plan) {
   doc.forEach((node, pos) => {
     if (node.type !== esquema.nodes.indice) return
     const cortes = plan.cortes.filter((c) => c.tipo === 'entrada' && c.pos === pos)
-    const datos = { entradas: plan.entradas, cortes }
+    const datos = { entradas: entradasDe(plan, node.attrs.de), cortes }
     lista.push(Decoration.node(pos, pos + node.nodeSize, { 'data-v': firma({ ...plan, cortes }) }, datos))
   })
   return DecorationSet.create(doc, lista)
@@ -445,7 +484,7 @@ function dibujar(doc: Node, plan: Plan) {
 const firma = (p: Plan) =>
   p.cortes.map((c) => [c.pos, c.tipo, c.alto.toFixed(1), c.n ?? c.dentro ?? ''].join()).join(';') +
   '#' +
-  p.entradas.map((e) => [e.pos, e.hoja, e.nivel, e.texto].join()).join(';')
+  [...p.entradas, ...p.rotulos].map((e) => [e.pos, e.hoja, e.nivel, e.texto].join()).join(';')
 
 export type Avisar = (plan: Plan) => void
 
@@ -457,7 +496,7 @@ export const paginas = (avisar: Avisar) =>
   new Plugin<Estado>({
     key: clavePaginas,
     state: {
-      init: () => ({ cortes: [], entradas: [], hojas: 1, crudos: [], set: DecorationSet.empty, puestos: 0 }),
+      init: () => ({ ...SIN_PLAN, crudos: [], set: DecorationSet.empty, puestos: 0 }),
       apply(tr, previo) {
         const nuevo = tr.getMeta(clavePaginas) as (Plan & { crudos: Corte[] }) | undefined
         if (nuevo) {
@@ -466,12 +505,13 @@ export const paginas = (avisar: Avisar) =>
         }
         if (!tr.docChanged) return previo
         // Hasta que se vuelva a medir, los saltos se mueven con el texto
-        const mover = (c: Corte) => ({ ...c, pos: tr.mapping.map(c.pos) })
+        const mover = <T extends { pos: number }>(c: T) => ({ ...c, pos: tr.mapping.map(c.pos) })
         return {
           hojas: previo.hojas,
           crudos: previo.crudos.map(mover),
           cortes: previo.cortes.map(mover),
-          entradas: previo.entradas.map((e) => ({ ...e, pos: tr.mapping.map(e.pos) })),
+          entradas: previo.entradas.map(mover),
+          rotulos: previo.rotulos.map(mover),
           set: previo.set.map(tr.mapping, tr.doc),
           puestos: previo.puestos,
         }

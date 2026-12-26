@@ -34,7 +34,7 @@ import {
 } from './esquema'
 import { ajustarFigura, finDelConjunto, grupoDe } from './arrastre'
 import { citaElegida, type AtributosCita } from './citas'
-import { estiloDe, type Ajustes, type Alinear, type EstiloId } from './formatos'
+import { estiloDe, rotulosDe, type Ajustes, type Alinear, type EstiloId, type IndiceDe } from './formatos'
 import { faltaTexto } from './marcas'
 import { altoUtil, anchosDe, anchoUtil } from './vistas'
 
@@ -348,13 +348,14 @@ export const insertarTabla =
   (filas: number, columnas: number): Command =>
   (state, dispatch) => {
     if (isInTable(state)) return false
-    const apa = ajustesDe(state.doc).formato === 'apa7'
+    const rotulos = rotulosDe(ajustesDe(state.doc).formato)
+    const apa = rotulos === 'apa'
     const fila = (tipo: typeof N.table_cell) =>
       N.table_row.create(
         null,
         Array.from({ length: columnas }, () => tipo.create(null, N.parrafo.create())),
       )
-    const tabla = N.table.create({ lineas: apa ? 'apa' : 'todas' }, [
+    const tabla = N.table.create({ lineas: rotulos === 'abajo' ? 'todas' : 'apa' }, [
       fila(N.table_header),
       ...Array.from({ length: filas - 1 }, () => fila(N.table_cell)),
     ])
@@ -365,7 +366,7 @@ export type FotoNueva = { src: string; w: number; h: number; alt: string }
 export const insertarFigura =
   (f: FotoNueva): Command =>
   (state, dispatch) => {
-    const apa = ajustesDe(state.doc).formato === 'apa7'
+    const apa = rotulosDe(ajustesDe(state.doc).formato) === 'apa'
     const escala = Math.min(1, anchoUtil(state.doc) / f.w, (altoUtil(state.doc) * 0.55) / f.h)
     const alinear = apa ? 'left' : 'center'
     const figura = N.figura.create({ ...f, w: f.w * escala, h: f.h * escala, alinear })
@@ -377,19 +378,52 @@ export const insertarFigura =
     return insertar(state, dispatch, nodos, apa ? 0 : 1)
   }
 
+export const INDICES: Record<IndiceDe, string> = {
+  titulos: 'Índice',
+  tablas: 'Índice de tablas',
+  figuras: 'Índice de figuras',
+}
+/** El índice que todavía le sirve a este documento: primero el de títulos y después los de sus tablas y figuras. */
+export function indiceQueFalta(doc: Node): IndiceDe | undefined {
+  const hay = new Set<string>()
+  const piezas = new Set<string>()
+  doc.forEach((n) => {
+    if (n.type === N.indice) hay.add(n.attrs.de)
+    else if (n.attrs.estilo === 'leyenda' && n.attrs.de && n.content.size) piezas.add(n.attrs.de + 's')
+  })
+  if (!hay.has('titulos')) return 'titulos'
+  return (['tablas', 'figuras'] as const).find((x) => piezas.has(x) && !hay.has(x))
+}
+/** Cambia lo que lista un índice, y con él su título si nadie lo escribió a su manera. */
+export const cambiarIndice =
+  (pos: number, de: IndiceDe): Command =>
+  (state, dispatch) => {
+    const n = state.doc.nodeAt(pos)
+    if (n?.type !== N.indice || n.attrs.de === de) return false
+    const tr = state.tr.setNodeAttribute(pos, 'de', de)
+    const previo = state.doc.resolve(pos).nodeBefore
+    if (previo?.type === N.parrafo && previo.textContent.trim() === INDICES[n.attrs.de as IndiceDe]) {
+      const antes = pos - previo.nodeSize
+      tr.setNodeAttribute(antes, 'guia', INDICES[de])
+      tr.replaceWith(antes + 1, pos - 1, esquema.text(INDICES[de]))
+      tr.setSelection(NodeSelection.create(tr.doc, tr.mapping.map(pos)))
+    }
+    dispatch?.(tr)
+    return true
+  }
+
 export const insertarIndice: Command = (state, dispatch) => {
-  let hay = false
-  state.doc.forEach((n) => void (hay ||= n.type === N.indice))
-  if (hay) return false
+  const de = indiceQueFalta(state.doc)
+  if (!de) return false
   const [desde] = lugar(state)
   const titulo = N.parrafo.create(
-    { estilo: 'titulo', alinear: 'center', salto: desde > 0, guia: 'Índice' },
-    esquema.text('Índice'),
+    { estilo: 'titulo', alinear: 'center', salto: desde > 0, guia: INDICES[de] },
+    esquema.text(INDICES[de]),
   )
   const siguiente = state.doc.resolve(lugar(state)[1]).nodeAfter
   const tr = state.tr
   const [a, b] = lugar(state)
-  const nodos = [titulo, N.indice.create()]
+  const nodos = [titulo, N.indice.create({ de })]
   tr.replaceWith(a, b, nodos)
   // Lo que sigue empieza en su propia hoja
   const despues = a + nodos.reduce((s, n) => s + n.nodeSize, 0)
@@ -498,6 +532,8 @@ const enter: Command = (state, dispatch) => {
     (e.sigue !== a.estilo || a.estilo === 'portada' || a.estilo === 'dato') &&
     proxima?.type === N.parrafo &&
     !proxima.attrs.salto &&
+    // Después de una pregunta va su respuesta, no la pregunta siguiente
+    !(a.estilo === 'pregunta' && proxima.attrs.estilo === 'pregunta') &&
     faltaTexto(proxima)
   ) {
     dispatch?.(
@@ -784,9 +820,28 @@ const alEmpezar = (re: RegExp, cambio: (m: RegExpMatchArray) => Partial<Atributo
     if ($d.parent.type !== N.parrafo || a.lista || a.estilo !== 'normal') return null
     return state.tr.delete(desde, hasta).setNodeMarkup($d.before(), undefined, { ...a, ...cambio(m) })
   })
+/** En una entrevista, el renglón que empieza con “¿” es una pregunta, salvo que esté respondiendo a otra. */
+const preguntar = new InputRule(/^¿$/, (state, _, desde, hasta) => {
+  const $d = state.doc.resolve(desde)
+  const a = $d.parent.attrs as AtributosParrafo
+  if (state.doc.attrs.formato !== 'entrevista' || $d.depth !== 1 || a.lista || a.estilo !== 'normal')
+    return null
+  if (state.doc.resolve($d.before()).nodeBefore?.attrs.estilo === 'pregunta') return null
+  const tr = state.tr
+  // Si la que sigue en la plantilla está vacía, se escribe en ella
+  const sigue = state.doc.resolve($d.after()).nodeAfter
+  if (sigue?.attrs.estilo === 'pregunta' && !sigue.content.size) {
+    tr.insertText('¿', $d.after() + 1).delete($d.before(), $d.after())
+    return tr.setSelection(TextSelection.create(tr.doc, $d.before() + 2))
+  }
+  return tr
+    .insertText('¿', desde, hasta)
+    .setNodeMarkup($d.before(), undefined, { ...a, estilo: 'pregunta', guia: '' })
+})
 export const reglas = () =>
   inputRules({
     rules: [
+      preguntar,
       alEmpezar(/^[-*•]\s$/, () => ({ lista: 'vineta' })),
       alEmpezar(/^1[.)]\s$/, () => ({ lista: 'numero' })),
       alEmpezar(/^a\)\s$/, () => ({ lista: 'letra' })),
@@ -885,6 +940,7 @@ export type Lectura = {
   enTabla: boolean
   figura?: AtributosFigura & { pos: number }
   cita?: AtributosCita & { pos: number }
+  indice?: { de: IndiceDe; pos: number }
   puedeDeshacer: boolean
   puedeRehacer: boolean
 }
@@ -924,6 +980,10 @@ export function leer(state: EditorState): Lectura {
         ? { ...(selection.node.attrs as AtributosFigura), pos: selection.from }
         : undefined,
     cita: citaElegida(state),
+    indice:
+      selection instanceof NodeSelection && selection.node.type === N.indice
+        ? { de: selection.node.attrs.de, pos: selection.from }
+        : undefined,
     puedeDeshacer: undo(state),
     puedeRehacer: redo(state),
   }

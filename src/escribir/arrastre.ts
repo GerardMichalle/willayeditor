@@ -17,7 +17,7 @@ import {
   type AtributosFigura,
   type AtributosParrafo,
 } from './esquema'
-import { medidas, type Ajustes } from './formatos'
+import { medidas, rotulosDe, type Ajustes } from './formatos'
 import { ENTRE_HOJAS, planDe, repartirYa, zoomDe } from './paginas'
 
 const { figura: FIGURA, parrafo: PARRAFO } = esquema.nodes
@@ -47,7 +47,7 @@ export function grupoDe(doc: Node, pos: number): Grupo {
   const hijo = (n: number) => (n >= 0 && n < doc.childCount ? doc.child(n) : undefined)
   const es = (n: Node | undefined, estilo: string) =>
     n?.type === PARRAFO && n.attrs.estilo === estilo && (estilo !== 'leyenda' || n.attrs.de === 'figura')
-  const apa = ajustesDe(doc).formato === 'apa7'
+  const apa = rotulosDe(ajustesDe(doc).formato) === 'apa'
   const arriba = es(hijo(k - 1), 'leyenda')
   const abajo = es(hijo(k + 1), 'leyenda')
   let i = k
@@ -71,7 +71,7 @@ export function grupoDe(doc: Node, pos: number): Grupo {
 /** Lo que no se separa: cada imagen y cada tabla con su título y su nota. */
 function conjuntosDe(doc: Node): { i: number; n: number }[] {
   const salida: { i: number; n: number }[] = []
-  const apa = ajustesDe(doc).formato === 'apa7'
+  const apa = rotulosDe(ajustesDe(doc).formato) === 'apa'
   const estilo = (k: number) => (k >= 0 && k < doc.childCount ? doc.child(k).attrs.estilo : undefined)
   doc.forEach((n, pos, k) => {
     if (n.type === FIGURA) salida.push(grupoDe(doc, pos))
@@ -126,7 +126,7 @@ function quitarSobrantes(antes: Node, tr: Transaction, mapa: Mapping) {
     const indice = antes.child(pieza).type === esquema.nodes.indice
     const solos = acompana.filter((k) => {
       const ahora = doc.nodeAt(mapa.map(inicio[k], 1))
-      return indice ? /^índice$/i.test(ahora?.textContent.trim() ?? '') : vacio(ahora)
+      return indice ? /^índice( de (tablas|figuras))?$/i.test(ahora?.textContent.trim() ?? '') : vacio(ahora)
     })
     solos.forEach((k) => sobran.add(mapa.map(inicio[k], 1)))
     // Si abría una hoja, ahora la abre lo que venía después. Solo cuando no se borró nada más
@@ -192,7 +192,7 @@ function acomodado(a: AtributosParrafo, f: AtributosFigura, ajustes: Ajustes, an
       der: der > 0.5 ? dos(der) : null,
     }
   }
-  if (ajustes.formato === 'apa7') return poner('left', Math.max(0, Math.min(x, ancho - LEYENDA)))
+  if (rotulosDe(ajustes.formato) === 'apa') return poner('left', Math.max(0, Math.min(x, ancho - LEYENDA)))
   if (f.x == null) return poner(f.alinear === 'justify' ? 'center' : f.alinear)
   const medio = Math.max(f.w, LEYENDA) / 2
   const izq = x + f.w / 2 - medio

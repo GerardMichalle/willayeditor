@@ -11,11 +11,11 @@ try {
   page.setDefaultTimeout(15000)
   const errores = []
   page.on('pageerror', (e) => errores.push(e.message))
-  const abrir = async (n) => {
+  const abrir = async (formato = 'Hoja en blanco') => {
     await page.goto(base + '?inicio')
     await page.getByRole('button', { name: 'Documento en blanco' }).click()
     const elegir = page.getByRole('dialog', { name: 'Documento en blanco' })
-    await elegir.locator('.elegirFormatos button').nth(n).click()
+    await elegir.getByText(formato, { exact: true }).click()
     await page.waitForFunction(() => window.escribir?.hasFocus())
   }
   const escribir = (t) => page.keyboard.type(t)
@@ -67,7 +67,7 @@ try {
   const tocar = (n = 0) => page.locator('.escFigura img').nth(n).click()
 
   // ---------- Al borrar una imagen, su título vacío se va con ella ----------
-  await abrir(0)
+  await abrir()
   await escribir('Uno')
   await teclas('Enter')
   await imagen()
@@ -104,20 +104,20 @@ try {
   await page.locator('[data-clase=leyenda]').click({ clickCount: 3 })
   await teclas('Delete')
   assert.equal(await hoja(), 'Uno F ·')
-  await abrir(0)
+  await abrir()
   await tabla()
   assert.equal(await hoja(), 'L T ·')
   await teclas('Control+Home', 'Backspace')
   assert.equal(await hoja(), 'T ·', 'También cuando es lo primero de la hoja')
 
   // ---------- Dos imágenes seguidas, copiar, cortar y pegar ----------
-  await abrir(0)
+  await abrir()
   await escribir('Uno')
   await teclas('Enter')
   await imagen()
   await imagen()
   assert.equal(await hoja(), 'Uno F L F L ·', 'La segunda no se mete entre la primera y su título')
-  await abrir(0)
+  await abrir()
   await escribir('Uno')
   await teclas('Enter')
   await imagen()
@@ -139,7 +139,7 @@ try {
   assert.equal((await hoja()).match(/L\(Mi foto\)/g).length, 2)
 
   // ---------- Tablas e índice ----------
-  await abrir(0)
+  await abrir()
   await escribir('Uno')
   await teclas('Enter')
   await tabla()
@@ -169,7 +169,7 @@ try {
   assert.doesNotMatch(await hoja(), /Índice|I /)
 
   // ---------- Enter y viñetas en el título ----------
-  await abrir(0)
+  await abrir()
   await tabla()
   await teclas('Control+Home')
   await escribir('Faltas')
@@ -178,7 +178,7 @@ try {
   assert.equal(await donde(), 1)
   await teclas('Control+Home', 'Control+Shift+8')
   assert.equal(await page.locator('[data-clase=leyenda]').getAttribute('data-marca'), 'Tabla 1')
-  await abrir(1)
+  await abrir('APA 7')
   await teclas('Control+End')
   await imagen()
   await escribir('Mapa')
@@ -189,28 +189,32 @@ try {
   assert.equal(await page.evaluate(() => window.escribir.state.selection.$from.parent.attrs.estilo), 'nota')
 
   // ---------- Siempre se puede escribir arriba y abajo ----------
-  await abrir(0)
+  await abrir()
   await imagen()
   await teclas('Control+Home')
   await escribir('Arriba')
   await teclas('Control+End')
   await escribir('Abajo')
   assert.equal(await hoja(), 'Arriba F L Abajo')
-  await abrir(0)
+  await abrir()
   await teclas('Control+Alt+1')
   await escribir('a')
   await teclas('Backspace', 'Backspace')
   assert.equal(await hoja(), '·', 'Un título vacío vuelve a ser un renglón normal')
 
   // ---------- Un tabulador suelto no rompe la descarga ----------
-  await abrir(0)
+  await abrir()
   await imagen()
   await teclas('Tab')
   const [pdf] = await Promise.all([page.waitForEvent('download'), teclas('Control+s')])
   assert.ok(pdf.suggestedFilename().endsWith('.pdf'))
 
   // ---------- Cualquier formato se vacía entero, por arriba y por abajo ----------
-  for (let f = 0; f < 6; f++)
+  await page.goto(base + '?inicio')
+  await page.getByRole('button', { name: 'Documento en blanco' }).click()
+  const formatos = await page.locator('.elegirFormatos strong').allTextContents()
+  assert.equal(formatos.length, 12)
+  for (const f of formatos)
     for (const [ir, tecla] of [
       ['Control+End', 'Backspace'],
       ['Control+Home', 'Delete'],
@@ -218,7 +222,7 @@ try {
       await abrir(f)
       await imagen()
       await teclas(ir)
-      for (let i = 0; i < 260 && (await hoja()) !== '·'; i++) await teclas(tecla)
+      for (let i = 0; i < 1500 && (await hoja()) !== '·'; i++) await teclas(tecla)
       assert.equal(await hoja(), '·', `Formato ${f}: ${tecla} lo borra todo`)
     }
 

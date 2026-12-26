@@ -7,6 +7,7 @@ import { aTexto, type Trozo } from './apa'
 import {
   FORMATOS,
   NATURAL,
+  conNumeros,
   estiloDe,
   type Ajustes,
   type Alinear,
@@ -58,11 +59,16 @@ export const PISTAS = {
   tabla: 'Título de la tabla',
   nota: 'Nota. De dónde salió, si no es tuya',
 }
+/** Una fuente escrita en la lista: cuenta para la numeración aunque se haya escrito a mano. */
+export const esReferencia = (n: Node) =>
+  n.attrs.estilo === 'referencia' && !n.attrs.lista && n.content.size > 0
 export const esRotulo = (n?: Node | null) =>
   n?.type.name === 'parrafo' && (n.attrs.estilo === 'leyenda' || n.attrs.estilo === 'nota')
 
 /** Sangría que gana cada nivel de una lista y ancho de su viñeta, en puntos. */
 export const PASO_LISTA = 18
+/** Sitio del número delante de cada referencia en IEEE y Vancouver: 1 cm. */
+export const PASO_REFERENCIA = 28.35
 const ETIQUETAS: Partial<Record<EstiloId, string>> = {
   titulo: 'h1',
   portadaTitulo: 'h1',
@@ -281,9 +287,11 @@ export const esquema = new Schema({
       group: 'bloque',
       atom: true,
       selectable: true,
-      attrs: { salto: { default: false } },
-      parseDOM: [{ tag: 'div[data-indice]' }],
-      toDOM: () => ['div', { 'data-indice': '' }],
+      attrs: { salto: { default: false }, de: { default: 'titulos' } },
+      parseDOM: [
+        { tag: 'div[data-indice]', getAttrs: (el) => ({ de: el.getAttribute('data-indice') || 'titulos' }) },
+      ],
+      toDOM: ({ attrs }) => ['div', { 'data-indice': attrs.de }],
     },
     table,
     table_row: tablas.table_row,
@@ -413,6 +421,9 @@ export function vistaDe(a: AtributosParrafo, ajustes: Ajustes, enTabla = false):
   if (a.lista) {
     v.izq = PASO_LISTA * (a.nivel + 2)
     v.primera = -PASO_LISTA
+  } else if (a.estilo === 'referencia' && conNumeros(ajustes.citas) && !enTabla) {
+    v.izq = PASO_REFERENCIA
+    v.primera = -PASO_REFERENCIA
   }
   return {
     ...v,

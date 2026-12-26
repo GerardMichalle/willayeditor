@@ -2,8 +2,18 @@
 import type { EditorView } from 'prosemirror-view'
 import { EXTRAS } from '../letras'
 import { fresh, uid, widthOf, type Block, type Sheet } from '../model'
-import { ajustesDe, esquema, familia, vistaDe, type AtributosFigura, type AtributosParrafo } from './esquema'
-import { LETRAS, medidas } from './formatos'
+import { INVISIBLES } from './direcciones'
+import {
+  ajustesDe,
+  esquema,
+  familia,
+  PASO_LISTA,
+  PASO_REFERENCIA,
+  vistaDe,
+  type AtributosFigura,
+  type AtributosParrafo,
+} from './esquema'
+import { LETRAS, medidas, rotulosDe } from './formatos'
 import { claveMarcas, numerar, type Marca } from './marcas'
 import { ENTRE_HOJAS, zoomDe, type Plan } from './paginas'
 
@@ -29,8 +39,6 @@ type Trozo = {
 /** Emojis, vistos y otros dibujos. Los de siempre (©, ®, ™, flechas) sí están en las letras. */
 const DIBUJOS =
   /(?![©®™‼⁉ℹ↔-↙↩↪▪▫])(?:\p{Extended_Pictographic}|[\u2300-\u23ff\u2600-\u27bf\u2b00-\u2bff\u{1f1e6}-\u{1f1ff}])(?:\ufe0f|\u200d\p{Extended_Pictographic}|[\u{1f3fb}-\u{1f3ff}\u{1f1e6}-\u{1f1ff}])*/u
-/** Caracteres sin ancho: no se ven y el motor no los conoce. */
-const INVISIBLES = /[\u00ad\u200b-\u200d\u2060\ufe0e\ufe0f\ufeff]/g
 const raros = new Set<string>()
 /** Si el motor avisa que no conoce un signo, la próxima vez va dibujado. Devuelve si vale la pena repetir. */
 export function dibujarSigno(e: unknown) {
@@ -147,6 +155,7 @@ export function aHojas(view: EditorView, plan: Plan, capa: HTMLElement, primera 
   const rango = document.createRange()
 
   function poner(texto: string, x: number, base: number, w: number, e: Estilo, estirar = false) {
+    // El motor no conoce los caracteres sin ancho
     texto = texto.replace(INVISIBLES, '')
     if (!texto.trim()) return
     const { hoja, y } = en(base)
@@ -323,8 +332,9 @@ export function aHojas(view: EditorView, plan: Plan, capa: HTMLElement, primera 
       // La marca va en el primer renglón, con la letra del estilo
       const linea = parseFloat(getComputedStyle(el).lineHeight) * PT
       const y = Y(c.top) + (linea - alto) / 2 + base
-      if (marca.clase === 'lista') {
-        const w = Math.max(18, anchoDe(marca.texto, estilo) + 4)
+      if (marca.clase === 'lista' || marca.clase === 'referencia') {
+        const paso = marca.clase === 'lista' ? PASO_LISTA : PASO_REFERENCIA
+        const w = Math.max(paso, anchoDe(marca.texto, estilo) + 4)
         const x = primero.x - w
         const lado = estilo.tam * 0.34
         const punto = { x: x + 1, y: y - estilo.tam * 0.45 }
@@ -340,8 +350,8 @@ export function aHojas(view: EditorView, plan: Plan, capa: HTMLElement, primera 
         const texto = marca.texto
         poner(texto, primero.x - anchoDe(texto + ' ', estilo), y, anchoDe(texto, estilo), estilo)
       } else {
-        const fuerte = { ...estilo, negrita: true, cursiva: false }
-        const apa = ajustes.formato === 'apa7'
+        const fuerte = { ...estilo, negrita: rotulosDe(ajustes.formato) !== 'ieee', cursiva: false }
+        const apa = marca.aparte
         const texto = apa ? marca.texto : marca.texto + '.'
         const w = anchoDe(texto, fuerte)
         const libre = px(c.width) - v.izq - v.der
@@ -436,7 +446,7 @@ export function aHojas(view: EditorView, plan: Plan, capa: HTMLElement, primera 
       tabla(el, node.attrs.lineas)
       node.descendants((celda, dentro) => {
         if (celda.type !== esquema.nodes.table_cell && celda.type !== esquema.nodes.table_header) return true
-        const propias = numerar(celda, false)
+        const propias = numerar(celda, ajustes, true)
         let k = 0
         celda.forEach((p, off) => {
           const e = view.nodeDOM(pos + 1 + dentro + 1 + off) as HTMLElement

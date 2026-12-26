@@ -506,10 +506,45 @@ def render():
 def export():
     req = request.json
     session = lookup(req["key"])
-    data = export_pdf(session, req["pages"])
+    data = export_pdf(session, req["pages"], req.get("extras"))
     if req.get("marca"):
         data = pdf_tools.stamp(data, req["marca"], session.password)
     return Response(data, mimetype="application/pdf")
+
+
+def add_links(doc, extras):
+    """Enlaces, marcadores y título de un documento escrito en el editor (src/escribir/enlaces.ts)."""
+    def spot(item):
+        page = num(item["hoja"], 0, len(doc) - 1)
+        return int(page), fitz.Point(0, num(item["y"], -1000, 100000))
+
+    links, marks = extras.get("enlaces") or [], extras.get("marcadores") or []
+    if len(links) > 20000 or len(marks) > 5000:
+        abort(422, "El documento tiene demasiados enlaces.")
+    title = extras.get("titulo")
+    if isinstance(title, str) and title:
+        doc.set_metadata({**doc.metadata, "title": title[:300]})
+    for link in links:
+        page, _ = spot({**link, "y": 0})
+        area = {"from": fitz.Rect([num(v, -100000, 100000) for v in link["caja"]])}
+        if link.get("a"):
+            target, point = spot(link["a"])
+            area.update(kind=fitz.LINK_GOTO, page=target, to=point, zoom=0)
+        elif re.match(r"https?://", str(link.get("url")), re.I):
+            area.update(kind=fitz.LINK_URI, uri=link["url"][:4000])
+        else:
+            abort(422, "Revisa los enlaces del documento.")
+        doc[page].insert_link(area)
+    toc, level = [], 0
+    for mark in marks:
+        # Un título de tercer nivel sin uno de segundo encima cuelga del que haya
+        level = max(1, min(int(num(mark["nivel"], 1, 9)), level + 1))
+        page, point = spot(mark)
+        toc.append([level, str(mark["texto"])[:1000], page + 1,
+                    {"kind": fitz.LINK_GOTO, "page": page, "to": point, "zoom": 0}])
+    if toc:
+        # Todos quedan desplegados, como en la versión web
+        doc.set_toc(toc, collapse=9)
 
 
 def shared_images(specs):
@@ -528,7 +563,7 @@ def shared_images(specs):
                 abort(422, "Falta una imagen del documento.")
 
 
-def export_pdf(session, specs):
+def export_pdf(session, specs, extras=None):
     shared_images(specs)
     with LOCK:
         if not specs:
@@ -579,6 +614,8 @@ def export_pdf(session, specs):
                 paint(page, session, spec, True)
                 if searchable:
                     motor.draw(page, searchable, invisible=True)
+            if extras:
+                add_links(doc, extras)
             if not doc.is_form_pdf and any(p.get("ocr") or any(b.get("kind", "text") == "text" for b in p["items"]) for p in specs):
                 doc.subset_fonts()
             data = doc.tobytes(garbage=pdf_tools.cleanup(doc), deflate=True, encryption=fitz.PDF_ENCRYPT_KEEP)

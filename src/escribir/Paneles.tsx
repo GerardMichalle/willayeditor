@@ -7,8 +7,9 @@ import { ponerAjustes } from './acciones'
 import {
   CM,
   FORMATOS,
+  GRUPOS,
   LETRAS,
-  ORDEN,
+  numerosDe,
   PAPELES,
   type Ajustes,
   type FormatoId,
@@ -18,7 +19,7 @@ import {
 } from './formatos'
 import type { Fuente } from './fuentes'
 import { Fuentes } from './PanelFuentes'
-import { ayudaDe, revisar, type Escrita, type Revision } from './guia'
+import { ayudasDe, revisar, type Escrita, type Revision } from './guia'
 import type { Entrada } from './paginas'
 import type { Command } from 'prosemirror-state'
 import { numero } from './Barra'
@@ -89,6 +90,7 @@ function Guia({
   hacer,
   poner,
   citar,
+  ficha,
 }: {
   doc: Node
   formato: FormatoId
@@ -96,6 +98,7 @@ function Guia({
   hacer: Hacer
   poner: (texto: string) => void
   citar: (e?: Escrita) => void
+  ficha: (f: Fuente) => void
 }) {
   const [r, setR] = useState<Revision>(() => revisar(doc))
   const primera = useRef(true)
@@ -111,7 +114,6 @@ function Guia({
   const { puntos, cuenta, partes } = r
   const orden = { falta: 1, mira: 0, bien: 2 }
   const lista = [...puntos].sort((a, b) => orden[a.estado] - orden[b.estado])
-  const ayuda = ayudaDe(formato)
   const total = partes.reduce((s, p) => s + p.palabras, 0)
   const minutos = Math.max(1, Math.round(cuenta.palabras / 200))
   return (
@@ -140,9 +142,12 @@ function Guia({
                 {p.arreglo && (
                   <button
                     className="arreglar"
-                    onClick={() =>
-                      'accion' in p.arreglo! ? hacer(p.arreglo.accion) : citar(p.arreglo!.citar)
-                    }
+                    onClick={() => {
+                      const a = p.arreglo!
+                      if ('accion' in a) hacer(a.accion)
+                      else if ('ficha' in a) ficha(a.ficha)
+                      else citar(a.citar)
+                    }}
                   >
                     {p.arreglo.texto}
                   </button>
@@ -193,8 +198,8 @@ function Guia({
           <dd>{cuenta.palabras ? minutos + ' min' : '0 min'}</dd>
         </dl>
       </section>
-      {ayuda && (
-        <details className="escAyuda">
+      {ayudasDe(formato).map((ayuda) => (
+        <details className="escAyuda" key={ayuda.titulo}>
           <summary>
             {ayuda.titulo}
             <ChevronDown />
@@ -217,7 +222,7 @@ function Guia({
             </div>
           ))}
         </details>
-      )}
+      ))}
     </>
   )
 }
@@ -225,8 +230,10 @@ function Guia({
 const MARGENES: [string, Margenes][] = [
   ['Normal', [72, 72, 72, 72]],
   ['Estrecho', [36, 36, 36, 36]],
-  ['Tesis', [72, 72, 72, 4 * CM]],
+  ['Tesis', [72, 72, 72, 3 * CM]],
+  ['Para empastar', [72, 72, 72, 4 * CM]],
 ]
+const EJEMPLO_NUMEROS = { decimal: '1, 1.1, 1.1.1', ieee: 'I, A, 1', tesis: 'Capítulo I, 1.1, 1.1.1' }
 const NUMEROS: [Numero, string][] = [
   ['no', 'Sin número'],
   ['arriba-derecha', 'Arriba a la derecha'],
@@ -280,10 +287,14 @@ function Hoja({
         <label>
           Formato
           <select value={a.formato} onChange={(e) => cambiarFormato(e.target.value as FormatoId)}>
-            {ORDEN.map((f) => (
-              <option key={f} value={f}>
-                {FORMATOS[f].nombre}
-              </option>
+            {GRUPOS.map(([nombre, formatos]) => (
+              <optgroup key={nombre} label={nombre}>
+                {formatos.map((f) => (
+                  <option key={f} value={f}>
+                    {FORMATOS[f].nombre}
+                  </option>
+                ))}
+              </optgroup>
             ))}
           </select>
         </label>
@@ -391,7 +402,7 @@ function Hoja({
         </label>
         <label className="si">
           <input type="checkbox" checked={a.numerar} onChange={(e) => poner({ numerar: e.target.checked })} />
-          Numerar los títulos (1, 1.1, 1.1.1)
+          Numerar los títulos ({EJEMPLO_NUMEROS[numerosDe(a.formato)]})
         </label>
       </section>
     </div>
@@ -450,6 +461,7 @@ export const Derecha = memo(function Derecha({
             hacer={resto.hacer}
             poner={resto.poner}
             citar={resto.citar}
+            ficha={resto.ficha}
           />
         ) : cual === 'fuentes' ? (
           <Fuentes

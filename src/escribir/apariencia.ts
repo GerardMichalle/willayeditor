@@ -1,6 +1,6 @@
 // Convierte las reglas del formato en estilos de pantalla. Al cambiar de formato, todo el texto cambia con él.
 import { AIRE, familia, vistaDe, type AtributosParrafo } from './esquema'
-import { FORMATOS, NATURAL, medidas, type Ajustes, type EstiloId } from './formatos'
+import { FORMATOS, NATURAL, medidas, rotulosDe, type Ajustes, type EstiloId } from './formatos'
 
 const TODOS: EstiloId[] = [
   'normal',
@@ -19,6 +19,7 @@ const TODOS: EstiloId[] = [
   'portadaTitulo',
   'portada',
   'dato',
+  'pregunta',
 ]
 const SOLO = {
   alinear: null,
@@ -67,13 +68,16 @@ export function vestir(ajustes: Ajustes) {
     ['.escIndice', 'indice'],
   ])
     reglas.push(`.escTexto>${clase}{margin-top:${AIRE[tipo][0]}pt;margin-bottom:${AIRE[tipo][1]}pt}`)
-  // APA escribe el número de la figura en su propio renglón
-  if (ajustes.formato === 'apa7')
+  // APA escribe el número en su propio renglón; IEEE, solo el de las tablas
+  const rotulos = rotulosDe(ajustes.formato)
+  const aparte = rotulos === 'apa' ? '' : `[data-de='tabla']`
+  if (rotulos !== 'abajo')
     reglas.push(
-      `.escTexto [data-clase='leyenda']::before{display:block;margin:0;content:attr(data-marca)}`,
-      `.escTexto [data-guia][data-clase='leyenda']{display:flow-root}`,
-      `.escTexto [data-guia][data-clase='leyenda']::after{position:absolute}`,
+      `.escTexto [data-clase='leyenda']${aparte}::before{display:block;margin:0;content:attr(data-marca)}`,
+      `.escTexto [data-guia][data-clase='leyenda']${aparte}{display:flow-root}`,
+      `.escTexto [data-guia][data-clase='leyenda']${aparte}::after{position:absolute}`,
     )
+  if (rotulos === 'ieee') reglas.push(`.escTexto [data-clase='leyenda']::before{font-weight:400}`)
   hoja ??= new CSSStyleSheet()
   hoja.replaceSync(reglas.join('\n'))
   if (!document.adoptedStyleSheets.includes(hoja))

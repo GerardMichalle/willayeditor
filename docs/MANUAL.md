@@ -82,6 +82,18 @@ El editor de [formularios](FORMULARIOS.md) permite rellenar controles AcroForm. 
 
 En **Documento en blanco** se elige un formato y se escribe directo en la hoja. Cada formato trae sus márgenes, su letra y las pistas grises de lo que va en cada parte. Las pistas no salen en el documento. Al terminar se descarga en PDF con **Ctrl+S** o en Word con **Ctrl+Mayús+S**.
 
+| Grupo | Formatos |
+|---|---|
+| Para todo | Hoja en blanco, Informe |
+| Periodismo | Nota periodística, Crónica, Entrevista, Reportaje |
+| Universidad | APA 7, IEEE, Vancouver, Tesis, Ensayo, Texto argumentativo |
+
+La **Tesis** trae portada, dedicatoria, resumen, índices de contenido, de tablas y de figuras, capítulos numerados, referencias y anexos. Las universidades no piden todas lo mismo, así que compara el orden y los márgenes con la guía de la tuya. En **Márgenes** hay una opción para empastar. El formato **IEEE** va en una sola columna, como se entrega un trabajo de curso. Las revistas dan su propia plantilla de dos columnas.
+
+En la **Entrevista**, un párrafo que empieza con “¿” se convierte en pregunta. Con **Retroceso** vuelve a ser un párrafo normal.
+
+El índice se arma con los títulos. Al tocarlo se elige si lista los títulos, las tablas o las figuras. En el PDF y en Word, el índice y los enlaces de las referencias se pueden pulsar.
+
 Una imagen o una tabla va siempre con su título y su nota. Al moverla, copiarla o cortarla van juntos. Al borrarla se van también el título y la nota que quedaron sin escribir. Si ya tenían texto, ese texto se conserva.
 
 ### Citas y referencias
@@ -90,9 +102,9 @@ Una imagen o una tabla va siempre con su título y su nota. Al moverla, copiarla
 2. Elige una fuente que ya tengas, o pega su DOI, su ISBN, su enlace o la referencia completa. También puedes escribir el título y buscarlo en internet, o llenar los datos a mano.
 3. Pon la página si hace falta y elige si va entre paréntesis o dentro de la oración.
 
-La lista de referencias se escribe y se ordena sola en APA 7, con sangría francesa y los títulos en cursiva. Al borrar la última cita de una fuente, su referencia también sale de la lista. Si corriges una referencia a mano, el editor la respeta mientras no cambies los datos de esa fuente.
+La lista de referencias se escribe y se ordena sola en APA 7, IEEE o Vancouver, según el formato. En la pestaña **Fuentes** se cambia el estilo de todo el trabajo sin volver a escribir nada. En APA la lista va por orden alfabético, y en IEEE y Vancouver va numerada en el orden en que se citan. Al borrar la última cita de una fuente, su referencia también sale de la lista. Si corriges una referencia a mano, el editor la respeta mientras no cambies los datos de esa fuente.
 
-Al tocar una cita aparecen junto a ella la página, la forma de citar y el botón para borrarla. Con **Enter** se abre para cambiarla o sumarle otra fuente. En la pestaña **Fuentes** están todas las del trabajo, y ahí se elige si entre dos autores va “&” o “y”.
+Al tocar una cita aparecen junto a ella la página, la forma de citar y el botón para borrarla. Con **Enter** se abre para cambiarla o sumarle otra fuente. En la pestaña **Fuentes** están todas las del trabajo, y en APA ahí se elige si entre dos autores va “&” o “y”.
 
 La guía reconoce las citas escritas a mano y ofrece completarlas. Las fuentes se guardan en este equipo para usarlas en otros trabajos.
 

@@ -92,7 +92,7 @@ export type Agua = ReturnType<typeof crearAgua> & object
  * @param luces Lo que tiñe el agua, de a cuatro números: x, y, fuerza y alcance. Se lee en cada cuadro
  * @param dibujar Pinta lo que va bajo el agua y devuelve entre qué alturas (px) está el reflejo, que siempre ondula
  * @param cadaCuadro Se llama tras mover el agua, para que lo que flota la siga. Devuelve si es buen momento para quedarse quieto
- * @param alRendirse El equipo no llega o perdió la tarjeta gráfica: el agua no vuelve a encenderse
+ * @param alCambiar El equipo perdió la tarjeta gráfica (false) o la recuperó (true): sin ella no hay agua que mostrar
  */
 export function crearAgua(
   lienzo: HTMLCanvasElement,
@@ -100,7 +100,7 @@ export function crearAgua(
   luces: Float32Array,
   dibujar: (c: CanvasRenderingContext2D, ancho: number, alto: number) => [number, number],
   cadaCuadro: (ms: number, dt: number) => boolean,
-  alRendirse: () => void,
+  alCambiar: (hay: boolean) => void,
 ) {
   const gl = lienzo.getContext('webgl2', {
     alpha: false,
@@ -115,57 +115,64 @@ export function crearAgua(
     (tarjeta && /swiftshader|llvmpipe|basic render/i.test(gl.getParameter(tarjeta.UNMASKED_RENDERER_WEBGL)))
   )
     return null
-  const programa = gl.createProgram()
-  for (const [tipo, texto] of [
-    [gl.VERTEX_SHADER, VERTICES],
-    [gl.FRAGMENT_SHADER, PIXELES],
-  ] as const) {
-    const s = gl.createShader(tipo)!
-    gl.shaderSource(s, texto)
-    gl.compileShader(s)
-    gl.attachShader(programa, s)
-  }
-  gl.linkProgram(programa)
-  if (!gl.getProgramParameter(programa, gl.LINK_STATUS)) return null
-  gl.useProgram(programa)
-  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer())
-  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 2, 0, 0, 2]), gl.STATIC_DRAW)
-  const p = gl.getAttribLocation(programa, 'p')
-  gl.enableVertexAttribArray(p)
-  gl.vertexAttribPointer(p, 2, gl.FLOAT, false, 0, 0)
-  const u = (nombre: string) => gl.getUniformLocation(programa, nombre)
-  const [uTam, uCentro, uFranja, uRaton, uT, uLuz, uNace, uLuces, uViva] = [
-    'tam',
-    'centro',
-    'franja',
-    'raton',
-    't',
-    'luz',
-    'nace',
-    'luces',
-    'viva',
-  ].map(u)
-  const textura = (unidad: number) => {
-    gl.activeTexture(gl.TEXTURE0 + unidad)
-    gl.bindTexture(gl.TEXTURE_2D, gl.createTexture())
-    for (const e of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T])
-      gl.texParameteri(gl.TEXTURE_2D, e, gl.CLAMP_TO_EDGE)
-    for (const e of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER])
-      gl.texParameteri(gl.TEXTURE_2D, e, gl.LINEAR)
-  }
-  textura(0)
-  textura(1)
-  gl.uniform1i(u('ondas'), 0)
-  gl.uniform1i(u('dibujo'), 1)
   const papel = document.createElement('canvas')
   const pincel = papel.getContext('2d', { willReadFrequently: true })!
-  papel.width = papel.height = 1
-  for (const [nombre, tono] of Object.entries(tonos)) {
-    pincel.fillStyle = tono
-    pincel.fillRect(0, 0, 1, 1)
-    const [r, g, b] = pincel.getImageData(0, 0, 1, 1).data
-    gl.uniform3f(u(nombre), r / 255, g / 255, b / 255)
+  let [uTam, uCentro, uFranja, uRaton, uT, uLuz, uNace, uLuces, uViva]: (WebGLUniformLocation | null)[] = []
+  /** Lo que vive en la tarjeta gráfica. Si se reinicia, hay que volver a crearlo. */
+  const preparar = () => {
+    const programa = gl.createProgram()
+    for (const [tipo, texto] of [
+      [gl.VERTEX_SHADER, VERTICES],
+      [gl.FRAGMENT_SHADER, PIXELES],
+    ] as const) {
+      const s = gl.createShader(tipo)!
+      gl.shaderSource(s, texto)
+      gl.compileShader(s)
+      gl.attachShader(programa, s)
+    }
+    gl.linkProgram(programa)
+    if (!gl.getProgramParameter(programa, gl.LINK_STATUS)) return false
+    gl.useProgram(programa)
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer())
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 2, 0, 0, 2]), gl.STATIC_DRAW)
+    const p = gl.getAttribLocation(programa, 'p')
+    gl.enableVertexAttribArray(p)
+    gl.vertexAttribPointer(p, 2, gl.FLOAT, false, 0, 0)
+    const u = (nombre: string) => gl.getUniformLocation(programa, nombre)
+    ;[uTam, uCentro, uFranja, uRaton, uT, uLuz, uNace, uLuces, uViva] = [
+      'tam',
+      'centro',
+      'franja',
+      'raton',
+      't',
+      'luz',
+      'nace',
+      'luces',
+      'viva',
+    ].map(u)
+    const textura = (unidad: number) => {
+      gl.activeTexture(gl.TEXTURE0 + unidad)
+      gl.bindTexture(gl.TEXTURE_2D, gl.createTexture())
+      for (const e of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T])
+        gl.texParameteri(gl.TEXTURE_2D, e, gl.CLAMP_TO_EDGE)
+      for (const e of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER])
+        gl.texParameteri(gl.TEXTURE_2D, e, gl.LINEAR)
+    }
+    textura(0)
+    textura(1)
+    gl.uniform1i(u('ondas'), 0)
+    gl.uniform1i(u('dibujo'), 1)
+    pincel.setTransform(1, 0, 0, 1, 0, 0)
+    papel.width = papel.height = 1
+    for (const [nombre, tono] of Object.entries(tonos)) {
+      pincel.fillStyle = tono
+      pincel.fillRect(0, 0, 1, 1)
+      const [r, g, b] = pincel.getImageData(0, 0, 1, 1).data
+      gl.uniform3f(u(nombre), r / 255, g / 255, b / 255)
+    }
+    return true
   }
+  if (!preparar()) return null
 
   let ancho = 0
   let alto = 0
@@ -174,7 +181,8 @@ export function crearAgua(
   let altura = new Float32Array()
   let ritmo = new Float32Array()
   let pendiente = new Float32Array()
-  let escala = Math.min(devicePixelRatio || 1, 2)
+  const plena = Math.min(devicePixelRatio || 1, 2)
+  let escala = plena
   let cuadro = 0
   let antes = 0
   let resto = 0
@@ -183,7 +191,14 @@ export function crearAgua(
   let ultimoToque = 0
   let proximaGota = 0
   let lentos = 0
-  let rendida = false
+  /** Desde cuándo va holgado y cuánto hay que esperar así para devolverle nitidez (ms) */
+  let holgado = 0
+  let espera = 6000
+  /** El equipo no llegaba: descansa con su última imagen hasta `vuelve`. Si vuelve a pasar enseguida, descansa el doble */
+  let cansada = false
+  let vuelve = 0
+  let descanso = 2000
+  let perdida = false
   let reposo = REPOSO
   /** Agua serena: sin gotas sueltas ni estela del mouse. `viva` va hacia `meta` poco a poco. */
   let serena = false
@@ -207,7 +222,7 @@ export function crearAgua(
   const medir = () => {
     const w = lienzo.clientWidth
     const h = lienzo.clientHeight
-    if (!w || !h) return
+    if (!w || !h || perdida) return
     if (w !== ancho || h !== alto) {
       ancho = w
       alto = h
@@ -223,7 +238,7 @@ export function crearAgua(
     gl.uniform2f(uTam, w, h)
     pintarDebajo()
     // Al medir se borra lo pintado: si estaba en reposo, hay que volver a pintarlo
-    despertar()
+    despertar(true)
   }
 
   /** Hunde el agua en un punto (px); `radio` en px. */
@@ -264,14 +279,28 @@ export function crearAgua(
     const lento = quieta > 2500 || (serena && meta < 0.5)
     if (ms - antes < (lento ? 30 : 11)) return
     const dt = Math.min(ms - antes, 60)
-    // Si el equipo no llega, se baja la nitidez dos veces; si aun así no llega, se apaga el agua
-    if (ms - antes > (lento ? 50 : 30)) lentos++
+    // Si el equipo no llega, se baja la nitidez dos veces; si aun así no llega, el agua descansa un rato.
+    // A 30 cuadros por segundo sí llega: es lo que da el navegador cuando ahorra batería
+    if (ms - antes > (lento ? 55 : 40)) lentos++
     else if (lentos > 0) lentos -= 0.25
     antes = ms
-    if (lentos > 14) {
+    if (lentos > 14 && !cansada) {
       lentos = 0
-      if (escala <= 0.6) return rendirse()
-      escala = Math.max(0.6, escala * 0.7)
+      if (escala <= 0.6) {
+        cansada = true
+        descanso = ms - vuelve > 30000 ? 4000 : Math.min(REPOSO, descanso * 2)
+        vuelve = ms + descanso
+      } else {
+        escala = Math.max(0.6, escala * 0.7)
+        medir()
+      }
+    }
+    // Fue algo pasajero: recupera la nitidez de a poco. Si no la aguanta, la próxima vez espera el doble
+    if (lentos > 0 || cansada || escala >= plena) holgado = ms
+    else if (ms - holgado > espera) {
+      holgado = ms
+      espera *= 2
+      escala = Math.min(plena, escala / 0.7)
       medir()
     }
     viva += (meta - viva) * (1 - Math.exp(-dt / 600))
@@ -306,30 +335,48 @@ export function crearAgua(
     gl.uniform3f(uRaton, raton.lx, raton.ly, raton.fuerza)
     gl.uniform4fv(uLuces, luces)
     gl.drawArrays(gl.TRIANGLES, 0, 3)
-    if (cadaCuadro(ms, dt) && quieta > reposo) dormir()
+    if (cadaCuadro(ms, dt) && (quieta > reposo || (cansada && vida > 1900))) dormir()
   }
-  const despertar = () => {
-    ultimoToque = performance.now()
-    if (cuadro || !lienzo.clientWidth || rendida) return
-    antes = ultimoToque
-    cuadro = requestAnimationFrame(pintar)
+  /** Vuelve a moverla y dice si pudo. Con `repinta` solo renueva la imagen: si estaba quieta, sigue quieta. */
+  const despertar = (repinta = false) => {
+    const ahora = performance.now()
+    if (!lienzo.clientWidth || perdida) return false
+    if (cansada && !cuadro) {
+      if (ahora >= vuelve) cansada = false
+      else if (!repinta) return false
+    }
+    if (!repinta) ultimoToque = ahora
+    if (!cuadro) {
+      antes = holgado = ahora
+      cuadro = requestAnimationFrame(pintar)
+    }
+    return true
   }
   const dormir = () => {
     cancelAnimationFrame(cuadro)
     cuadro = 0
   }
-  const rendirse = () => {
-    rendida = true
+  lienzo.addEventListener('webglcontextlost', (e) => {
+    // Así el navegador la devuelve cuando la tarjeta vuelve a estar lista
+    e.preventDefault()
+    perdida = true
     dormir()
-    alRendirse()
-  }
-  lienzo.addEventListener('webglcontextlost', rendirse)
+    alCambiar(false)
+  })
+  lienzo.addEventListener('webglcontextrestored', () => {
+    if (!preparar()) return
+    perdida = false
+    alCambiar(true)
+    medir()
+  })
 
   return {
     medir,
     dormir,
     /** Empieza de cero: cae una gota en ese punto y con ella se enciende la escena. */
     abrir(x: number, y: number) {
+      cansada = false
+      lentos = 0
       medir()
       altura.fill(0)
       ritmo.fill(0)
@@ -342,14 +389,13 @@ export function crearAgua(
       despertar()
     },
     gota(x: number, y: number, fuerza = 0.9, radio = 22) {
-      gota(x, y, fuerza, radio)
-      despertar()
+      if (despertar()) gota(x, y, fuerza, radio)
     },
     /** Una caricia al agua que no la despierta: la que deja un documento al pasar. */
     rozar: gota,
     /** El mouse roza el agua: una estela ancha y tenue, casi igual de suave aunque vaya rápido. */
     mover(x: number, y: number) {
-      if (serena) return despertar()
+      if (!despertar() || serena) return
       const nuevo = !raton.meta
       const dx = nuevo ? 0 : x - raton.x
       const dy = nuevo ? 0 : y - raton.y
@@ -361,7 +407,6 @@ export function crearAgua(
       raton.y = y
       if (nuevo && raton.fuerza < 0.05) [raton.lx, raton.ly] = [x, y]
       raton.meta = 0.5
-      despertar()
     },
     salir() {
       raton.meta = 0

@@ -25,8 +25,9 @@ import { Nube, type EstadoNube } from '../Nube'
 import { save, uid } from '../model'
 import { contarExportacion, marcaPendiente, usarDocumento } from '../plan'
 import { NOMBRE } from '../producto'
-import { insertarFigura, leer, ponerAjustes, ponerMedida } from './acciones'
+import { indiceQueFalta, insertarFigura, leer, ponerAjustes, ponerMedida } from './acciones'
 import { aHojas } from './aHojas'
+import { extrasDe } from './enlaces'
 import { aPdf } from './aPdf'
 import { cargarLetras, letrasDeFormato, vestir } from './apariencia'
 import { aWord } from './aWord'
@@ -41,7 +42,7 @@ import { alBorde, FORMATOS, medidas, pieEnUno, type FormatoId, type Margenes } f
 import type { Fuente } from './fuentes'
 import { cuentaDe, cuentaTotal, type Escrita } from './guia'
 import { miniatura } from './mini'
-import { ENTRE_HOJAS, hojaDe, planDe } from './paginas'
+import { ENTRE_HOJAS, hojaDe, planDe, SIN_PLAN } from './paginas'
 import { Derecha, Esquema, type Pestana } from './Paneles'
 import { leerFoto } from './pegar'
 import { ReglaHorizontal, ReglaVertical } from './Regla'
@@ -77,7 +78,7 @@ const nombreArchivo = (s: string) =>
 const tituloDe = (doc: Node) => {
   let t = ''
   doc.forEach((n) => {
-    if (!t && /^(titulo|portadaTitulo)$/.test(n.attrs.estilo) && n.textContent !== 'Índice')
+    if (!t && /^(titulo|portadaTitulo)$/.test(n.attrs.estilo) && !n.textContent.startsWith('Índice'))
       t = n.textContent.trim()
   })
   return corto(t)
@@ -262,7 +263,7 @@ export function Escribir({
   const inicial = 'formato' in pedido ? FORMATOS[pedido.formato].ajustes : FORMATOS.libre.ajustes
   const ajustes = doc ? ajustesDe(doc) : inicial
   const { w: W, h: H } = medidas(ajustes)
-  const plan = estado ? planDe(estado) : { cortes: [], entradas: [], hojas: 1 }
+  const plan = estado ? planDe(estado) : SIN_PLAN
   const movil = ancho < 620
   const aire = movil ? 16 : 96
   const alAncho = Math.max(0.3, ((ancho - aire) * PT) / W)
@@ -338,7 +339,9 @@ export function Escribir({
     const inicia = !antes.trim() || /[.!?:]\s*$/.test(antes)
     const conector = /^\p{Lu}/u.test(texto)
     const coma = /^(También|Debido a)$/.test(texto) ? ' ' : ', '
-    const s = conector ? (inicia ? texto + coma : texto[0].toLowerCase() + texto.slice(1) + ' ') : texto + ' '
+    // Un verbo no lleva coma; solo va con mayúscula si abre el párrafo o la oración
+    const verbo = !antes.trim() || /[.!?]\s*$/.test(antes) ? texto[0].toUpperCase() + texto.slice(1) : texto
+    const s = conector ? (inicia ? texto + coma : texto[0].toLowerCase() + texto.slice(1) + ' ') : verbo + ' '
     v.dispatch(v.state.tr.insertText((antes && !/\s$/.test(antes) ? ' ' : '') + s).scrollIntoView())
     v.focus()
   }, [])
@@ -354,7 +357,7 @@ export function Escribir({
     const v = vista.current
     if (!v) return
     const cita = escrita ? undefined : citaElegida(v.state)
-    if (escrita || cita || hayLugar(v)) setPedidoCita({ escrita, cita })
+    if (escrita || cita || hayLugar(v)) setPedidoCita({ escrita, cita, donde: v.state.selection.to })
   }, [])
   const abrirFicha = useCallback((ficha: Fuente | 'nueva') => setPedidoCita({ ficha }), [])
   const citarEsta = useCallback((id: string) => {
@@ -385,8 +388,20 @@ export function Escribir({
   const cambiarFormato = useCallback((f: FormatoId) => {
     const v = vista.current
     if (!v) return
-    const { papel, horizontal, encabezado, pie } = ajustesDe(v.state.doc)
-    ejecutar(v, ponerAjustes({ ...FORMATOS[f].ajustes, papel, horizontal, encabezado, pie }))
+    const { papel, horizontal, encabezado, pie, citas } = ajustesDe(v.state.doc)
+    const suyos = FORMATOS[f].ajustes
+    ejecutar(
+      v,
+      ponerAjustes({
+        ...suyos,
+        papel,
+        horizontal,
+        encabezado,
+        pie,
+        // APA, IEEE y Vancouver traen su manera de citar; los demás respetan la que ya se usaba
+        citas: /^(apa7|ieee|vancouver)$/.test(f) ? suyos.citas : citas,
+      }),
+    )
     cargarLetras(letrasDeFormato(FORMATOS[f].ajustes))
     avisar('Formato aplicado', true)
   }, [])
@@ -419,17 +434,16 @@ export function Escribir({
       await alDia()
       const plan = planDe(v.state)
       const archivo = nombreArchivo(nombre)
+      const pdfCon = (marca: string) =>
+        aPdf(() => aHojas(v, plan, capa.current!), extrasDe(v, plan, tituloDe(v.state.doc) || archivo), marca)
       if (como === 'editor') {
-        const pdf = await aPdf(() => aHojas(v, plan, capa.current!), '')
+        const pdf = await pdfCon('')
         await guardar()
         abrirPdf(new File([pdf], archivo + '.pdf', { type: 'application/pdf' }))
         return
       }
       const marca = marcaPendiente()
-      const blob =
-        como === 'pdf'
-          ? await aPdf(() => aHojas(v, plan, capa.current!), marca)
-          : await aWord(v.state.doc, plan.entradas, marca)
+      const blob = como === 'pdf' ? await pdfCon(marca) : await aWord(v.state.doc, plan, marca)
       const completo = `${archivo}.${como}`
       if (!(await save(blob, completo))) return
       contarExportacion(marca)
@@ -497,8 +511,7 @@ export function Escribir({
   )
   let aqui = -1
   plan.entradas.forEach((e, i) => e.pos <= cabeza && (aqui = i))
-  let hayIndice = false
-  doc?.forEach((n) => void (hayIndice ||= n.type === esquema.nodes.indice))
+  const indice = useMemo(() => (doc ? indiceQueFalta(doc) : undefined), [doc])
 
   return (
     <div
@@ -643,7 +656,7 @@ export function Escribir({
           hacer={hacer}
           foto={() => entrada.current?.click()}
           citar={() => abrirCitar()}
-          hayIndice={hayIndice}
+          indice={indice}
           zoom={factor}
           ponerZoom={setZoom}
         />

@@ -6,6 +6,8 @@ import { ApiError } from '../model'
 import { inspect, paint, fonts } from './engine'
 import { cargadas, cargarUsadas } from './letras'
 import { applyFields, fields } from './forms'
+import { enlazar } from './enlaces'
+import type { Extras } from '../escribir/enlaces'
 import { convert, selection } from './convert'
 import { recognize, grids } from './recognition'
 import { ai } from './ai'
@@ -219,7 +221,7 @@ function duplicate(doc: PDFDocument, src: number) {
   doc.graftPage(index, doc, src)
   return index
 }
-async function exportPdf(session: Session, specs: any[]) {
+async function exportPdf(session: Session, specs: any[], extras?: Extras) {
   reunir(specs)
   await cargarUsadas(specs.flatMap((s) => s.items ?? []))
   const doc = open(session.bytes, session.password)
@@ -241,6 +243,7 @@ async function exportPdf(session: Session, specs: any[]) {
       }
       if (i % 4 === 3) await yieldFrame()
     }
+    if (extras) enlazar(doc, extras)
     // Solo las letras usadas: sin esto cada variante añade más de medio mega a la copia
     if (cargadas.size) doc.subsetFonts()
     return write(doc)
@@ -590,7 +593,7 @@ export async function request(path: string, req: any, signal?: AbortSignal): Pro
   }
   // Copia de salida, con la marca del plan gratis cuando corresponde.
   const output = async () => {
-    const data = await exportPdf(session, req.pages)
+    const data = await exportPdf(session, req.pages, req.extras)
     return req.marca ? stamp(data, req.marca, session.password) : data
   }
   if (path === 'export') return pdf(await output())
