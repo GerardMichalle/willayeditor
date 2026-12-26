@@ -1543,6 +1543,10 @@ section.escAjustes > p {
   .escHojas {
     border-width: 14px 8px 40px;
   }
+  /* Más arriba que la barra: el menú de descargas se abre encima de ella */
+  .escribir > header {
+    z-index: 9;
+  }
   .escBarra {
     height: auto !important;
     padding: 6px 8px !important;

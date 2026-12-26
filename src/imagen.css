@@ -395,6 +395,10 @@ section.opciones .enTodas {
 .barraImagen .cerrar {
   min-width: 42px;
 }
+/* Los avisos salen encima de la barra, sin taparla */
+.app:has(.barraImagen) .toast {
+  bottom: 124px;
+}
 /* Espacio para llegar a lo que hay al pie de la hoja sin que la barra lo tape */
 @media (max-width: 860px) {
   .center:has(.barraImagen) .surface {
@@ -409,6 +413,9 @@ section.opciones .enTodas {
   }
   .center:has(.barraImagen.mas) .surface {
     padding-bottom: 146px;
+  }
+  .app:has(.barraImagen.mas) .toast {
+    bottom: 178px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

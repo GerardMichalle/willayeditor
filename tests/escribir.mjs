@@ -859,6 +859,23 @@ try {
   const menu = m.getByRole('menu', { name: 'Estilo del párrafo' })
   await menu.getByText('Cita textual').tap()
   assert.equal(await m.evaluate(() => window.escribir.state.selection.$from.parent.attrs.estilo), 'cita')
+  // El menú de descargas se abre encima de la barra: ninguna opción queda tapada
+  await m.getByTitle('Otras descargas').tap()
+  await m.locator('header .menu').waitFor()
+  await m.waitForTimeout(300)
+  const tapadas = await m.locator('header .menu button').evaluateAll((l) =>
+    l
+      .filter((x) => {
+        const r = x.getBoundingClientRect()
+        return ![0.2, 0.5, 0.8].every((k) =>
+          x.contains(document.elementFromPoint(r.x + 30, r.y + r.height * k)),
+        )
+      })
+      .map((x) => x.innerText),
+  )
+  assert.deepEqual(tapadas, [])
+  await m.locator('.escFuera').tap({ position: { x: 20, y: 500 } })
+  await m.locator('header .menu').waitFor({ state: 'detached' })
   await m.getByRole('button', { name: 'Ver toda la hoja' }).tap()
   await m.getByRole('button', { name: 'Acercar' }).waitFor()
   const hojaMovil = await m.locator('.escHoja').first().boundingBox()
