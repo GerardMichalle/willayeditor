@@ -83,6 +83,18 @@ import { Inicio, abrirEjemploDirecto, type Atajo } from './Inicio'
 import { Elegir } from './escribir/Elegir'
 import type { Pedido } from './escribir/Escribir'
 import { leerBorrador, useAutoguardado } from './borradores'
+import {
+  anotarLugar,
+  anotarUltimo,
+  hayQueVolver,
+  olvidar,
+  retomar,
+  seAbrio,
+  seEscribe,
+  seGuardo,
+  type Lugar,
+  type Vuelta,
+} from './sesion'
 import { iniciarLicencia, plusActivo, useLicencia } from './licencia'
 import { contarExportacion, marcaPendiente, usarDocumento, useRestantes } from './plan'
 import './structure.css'
@@ -143,6 +155,7 @@ import {
   imageEdits,
   hasDigitalText,
   project,
+  cambiosDe,
   widthOf,
   turn,
   keepOnPage,
@@ -150,6 +163,7 @@ import {
   spec,
   uid,
   update,
+  type Cambios,
   type Doc,
   type Block,
   type Sheet,
@@ -256,8 +270,13 @@ function App() {
     [escrito, setEscrito] = useState<Pedido>()
   /** Cada documento nuevo empieza con su propia hoja, aunque haya otro abierto. */
   const turno = useRef(0)
-  const empezarAEscribir = (p: Pedido) => {
+  /** Dónde estaba la persona en el PDF antes de recargar la página, y lo que estaba escribiendo. */
+  const donde = useRef<Lugar>(undefined),
+    escribia = useRef<Vuelta>(undefined)
+  const empezarAEscribir = (p: Pedido, vuelta?: Vuelta) => {
     turno.current++
+    escribia.current = vuelta
+    seEscribe(p)
     setEscrito(p)
   }
   /** Lo que se va a escribir al cerrar el PDF que está abierto. */
@@ -269,13 +288,19 @@ function App() {
   const restantes = useRestantes()
   useLicencia()
   const plus = plusActivo()
-  const [busy, setBusy] = useState(import.meta.env.MODE !== 'android' && abrirEjemploDirecto() ? 'Abriendo documento…' : ''),
+  const [busy, setBusy] = useState(
+      hayQueVolver || (import.meta.env.MODE !== 'android' && abrirEjemploDirecto()) ? 'Abriendo documento…' : '',
+    ),
     [toast, setToast] = useState<{ texto: string; hecho: boolean }>()
   const [incomingPdf, setIncomingPdf] = useState(import.meta.env.MODE === 'android')
   const [dirty, setDirty] = useState(false),
     [dragging, setDragging] = useState(false)
-  const autoguardado = useAutoguardado(doc, pages, dirty, () =>
-    notify('No se pudo guardar. Descárgalo para no perderlo'),
+  const autoguardado = useAutoguardado(
+    doc,
+    pages,
+    dirty,
+    () => notify('No se pudo guardar. Descárgalo para no perderlo'),
+    seGuardo,
   )
   const [zoom, setZoom] = useState<number | 'auto' | 'page' | 'width'>('auto')
   const [size, setSize] = useState({
@@ -817,7 +842,12 @@ function App() {
     setMode('edit')
     if (mobile) setLeft(false)
   }
-  async function load(src: Source, password = '', borrador?: { id: string; origen: string }) {
+  async function load(
+    src: Source,
+    password = '',
+    borrador?: { id: string; origen: string },
+    ultimos?: Cambios,
+  ) {
     // Si se pide abrir otro archivo antes de que este termine, manda el último
     const turno = ++apertura.current
     setBusy('Abriendo documento…')
@@ -826,7 +856,7 @@ function App() {
     setError('')
     source.current = src
     try {
-      const next = await openFile(src, password)
+      const next = await openFile(src, password, ultimos)
       if (turno !== apertura.current) return
       workspace.current = next.key
       const origen =
@@ -834,6 +864,8 @@ function App() {
         (src instanceof File ? [src.name, src.size, src.lastModified].join('|') : src + '|' + next.name)
       usarDocumento(origen)
       autoguardado.empezar(next, borrador?.id, origen)
+      seAbrio(src, origen, next.key, borrador?.id)
+      const lugar = donde.current
       setDoc(next)
       setEscrito(undefined)
       setStudio(false)
@@ -841,13 +873,14 @@ function App() {
       setTools(undefined)
       setStructure(false)
       setState({
-        pages: next.pages,
-        i: 0,
-        selected: next.demo ? next.pages[0].blocks.find((o) => o.text === 'Casa del Valle')?.id : undefined,
+        // Una lista nueva es un cambio por guardar
+        pages: ultimos ? [...next.pages] : next.pages,
+        i: clamp(lugar?.hoja ?? 0, 0, next.pages.length - 1),
+        selected: next.demo && !lugar ? next.pages[0].blocks.find((o) => o.text === 'Casa del Valle')?.id : undefined,
       })
       setInput('')
-      setDirty(false)
-      setZoom('auto')
+      setDirty(!!ultimos)
+      setZoom(lugar?.zoom && lugar.zoom !== 'ancho' ? lugar.zoom : 'auto')
       setFind(false)
       setMode('edit')
       setEditing(false)
@@ -869,6 +902,7 @@ function App() {
   async function requestOpen(src: Source) {
     setMenu('')
     volver.current = false
+    donde.current = undefined
     // Los cambios quedan en «Mis borradores»; solo se pregunta si no se pudieron guardar
     const guardado = await autoguardado.guardarYa()
     if (dirty && (doc?.protected || !guardado)) {
@@ -1316,9 +1350,20 @@ function App() {
     window.addEventListener('hashchange', entrar)
     return () => window.removeEventListener('hashchange', entrar)
   }, [])
+  // Al recargar la página se vuelve al documento que estaba abierto
+  async function volverAlDocumento() {
+    const v = await retomar().catch(() => undefined)
+    if (v?.src) {
+      donde.current = v.lugar
+      return load(v.src, '', v.borrador, v.ultimos)
+    }
+    setBusy('')
+    if (v?.escribir) empezarAEscribir(v.escribir, v)
+  }
   useEffect(() => {
     if (import.meta.env.MODE !== 'android') {
-      if (abrirEjemploDirecto())
+      if (hayQueVolver) volverAlDocumento()
+      else if (abrirEjemploDirecto())
         load(new URLSearchParams(location.search).get('ejemplo') === 'estructura' ? 'structure' : 'demo')
       return
     }
@@ -1458,9 +1503,38 @@ function App() {
     }
   }, [p?.uid, percent])
   useEffect(() => {
-    surface.current?.scrollTo(0, 0)
+    const lugar = p && donde.current
+    if (p) donde.current = undefined
+    surface.current?.scrollTo(lugar?.x ?? 0, lugar?.y ?? 0)
     document.querySelector('.pageItem.current')?.scrollIntoView({ block: 'nearest' })
+    // La hoja toma su medida definitiva un instante después
+    if (lugar) requestAnimationFrame(() => requestAnimationFrame(() => surface.current?.scrollTo(lugar.x, lugar.y)))
   }, [p?.uid])
+  // Para volver aquí si se recarga la página
+  useEffect(() => {
+    if (!doc) return
+    const anotar = () => {
+      const s = surface.current
+      if (s) anotarLugar({ hoja: i, zoom, x: s.scrollLeft, y: s.scrollTop })
+    }
+    const alSalir = () => {
+      anotar()
+      // Lo que se cambió hace un instante y todavía va camino a los borradores
+      const falta = !doc.protected && /guardando|fallo/.test(autoguardado.leer())
+      anotarUltimo(falta ? { pdf: { clave: doc.key, cambios: cambiosDe(doc.name, pages) } } : undefined)
+    }
+    window.addEventListener('pagehide', alSalir)
+    document.addEventListener('visibilitychange', anotar)
+    return () => {
+      window.removeEventListener('pagehide', alSalir)
+      document.removeEventListener('visibilitychange', anotar)
+    }
+  }, [doc, pages, i, zoom])
+  useEffect(() => {
+    if (doc || escrito || busy || modal) return
+    olvidar()
+    donde.current = undefined
+  }, [!!doc, escrito, busy, modal])
   useEffect(() => {
     const exit = (e: BeforeUnloadEvent) => {
       // Solo avisa si algo todavía no llegó a los borradores
@@ -1919,6 +1993,7 @@ function App() {
           <Escribir
             key={turno.current}
             pedido={escrito}
+            vuelta={escribia.current}
             salir={() => setEscrito(undefined)}
             abrirPdf={requestOpen}
             soporte={() => setSoporte(true)}

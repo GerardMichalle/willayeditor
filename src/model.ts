@@ -437,11 +437,16 @@ export async function project(doc: Doc) {
   return empaquetar(doc.name, doc.pages, await originalDe(doc.key))
 }
 export const originalDe = async (key: string) => (await api('original', { key })).blob()
-export function empaquetar(name: string, pages: Sheet[], pdf: Blob, capas = true) {
+/** Los cambios de un documento, sin su PDF. */
+export type Cambios = { name: string; capas: boolean; pages: Sheet[] }
+export const cambiosDe = (name: string, pages: Sheet[], capas = true): Cambios => ({
+  name,
+  capas,
   // Original widget metadata and OCR source lines are rebuilt from the embedded PDF.
-  const meta = new Blob([
-    JSON.stringify({ name, capas, pages: compartir(pages.map(({ fields, recognized, ...sheet }) => sheet)) }),
-  ])
+  pages: compartir(pages.map(({ fields, recognized, ...sheet }) => sheet)),
+})
+export function empaquetar(name: string, pages: Sheet[], pdf: Blob, capas = true) {
+  const meta = new Blob([JSON.stringify(cambiosDe(name, pages, capas))])
   return new Blob([magic, meta.size.toString().padStart(10, '0'), meta, pdf], {
     type: 'application/octet-stream',
   })
@@ -489,9 +494,10 @@ const rejillaValida = (r?: Rejilla) =>
   ['todas', 'horizontales', 'ninguna'].includes(r.lineas)
 const recorteValido = (r?: Recorte) =>
   !r || (r.length === 4 && r.every((n) => n >= 0 && n <= 1) && r[2] > 0 && r[3] > 0)
-export async function openFile(source: Source, password = ''): Promise<Doc> {
+/** `ultimos`: cambios más recientes que los del archivo, que alcanzaron a anotarse al recargar la página. */
+export async function openFile(source: Source, password = '', ultimos?: Cambios): Promise<Doc> {
   const data = new FormData()
-  let restore: (Doc & { capas?: boolean }) | undefined
+  let restore: { name: string; pages: Sheet[]; capas?: boolean } | undefined
   if (typeof source === 'string') data.set('kind', source)
   else if (source.name.toLowerCase().endsWith('.pliego')) {
     const start = magic.length + 10,
@@ -504,6 +510,10 @@ export async function openFile(source: Source, password = ''): Promise<Doc> {
     reunir(restore.pages.filter((p) => Array.isArray(p.blocks)))
     data.set('file', source.slice(start + len), restore.name)
   } else data.set('file', source)
+  if (ultimos) {
+    restore = structuredClone(ultimos)
+    reunir(restore.pages)
+  }
   if (password) data.set('password', password)
   const doc: Doc = await (await api('open', data)).json()
   doc.demo = source === 'demo'

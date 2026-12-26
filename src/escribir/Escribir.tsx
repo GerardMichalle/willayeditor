@@ -20,6 +20,7 @@ import { Node } from 'prosemirror-model'
 import { NodeSelection, TextSelection, type Command, type EditorState } from 'prosemirror-state'
 import type { EditorView } from 'prosemirror-view'
 import { guardarEscrito, leerEscrito } from '../borradores'
+import { anotarLugar, anotarUltimo, seEscribeEn, type Vuelta } from '../sesion'
 import { Marca } from '../Marca'
 import { Nube, type EstadoNube } from '../Nube'
 import { save, uid } from '../model'
@@ -54,6 +55,8 @@ const PT = 0.75
 export type Pedido = { formato: FormatoId } | { id: string }
 type Props = {
   pedido: Pedido
+  /** Dónde se estaba escribiendo antes de recargar la página, y lo que faltaba guardar */
+  vuelta?: Vuelta
   salir: () => void
   /** Sigue en el editor de PDF: firmar, sellar, unir… */
   abrirPdf: (f: File) => void
@@ -86,6 +89,7 @@ const tituloDe = (doc: Node) => {
 
 export function Escribir({
   pedido,
+  vuelta,
   salir,
   abrirPdf,
   soporte,
@@ -95,6 +99,7 @@ export function Escribir({
   fallo,
   ocupado,
 }: Props) {
+  const lugar = vuelta?.lugar
   const montar = useRef<HTMLDivElement>(null)
   const capa = useRef<HTMLDivElement>(null)
   const superficie = useRef<HTMLDivElement>(null)
@@ -114,11 +119,14 @@ export function Escribir({
   const [cual, setCual] = useState<Pestana>('guia')
   const [pedidoCita, setPedidoCita] = useState<PedidoCita>()
   const [regla, setRegla] = useState(true)
-  const [zoom, setZoom] = useState<number | 'ancho' | 'auto'>('auto')
+  const [zoom, setZoom] = useState<number | 'ancho' | 'auto'>(
+    typeof lugar?.zoom === 'number' || lugar?.zoom === 'ancho' ? lugar.zoom : 'auto',
+  )
   const [ancho, setAncho] = useState(800)
   const ficha = useRef({
     id: 'id' in pedido ? pedido.id : '',
     guardado: undefined as Node | undefined,
+    enviado: undefined as Node | undefined,
     reloj: 0,
     desde: 0,
     cola: Promise.resolve(),
@@ -144,7 +152,7 @@ export function Escribir({
     if (!view || !cambiado.current || (f.guardado === view.state.doc && datos.current.nombre === ''))
       return f.cola
     cambiado.current = false
-    const doc = view.state.doc
+    const doc = (f.enviado = view.state.doc)
     const plan = planDe(view.state)
     f.id ||= uid()
     const id = f.id
@@ -163,6 +171,7 @@ export function Escribir({
           escrito: { version: 1, propio, doc: doc.toJSON() },
         })
         f.guardado = doc
+        if (f.enviado === doc) anotarUltimo()
         f.fallo = false
         setGuardado('guardado')
       } catch {
@@ -192,7 +201,8 @@ export function Escribir({
     async function empezar() {
       let doc: Node
       if ('id' in pedido) {
-        const d = await leerEscrito(pedido.id)
+        const falta = vuelta?.escrito
+        const d = falta ? { nombre: falta.nombre, escrito: falta } : await leerEscrito(pedido.id)
         const x = d.escrito as { propio?: boolean; doc: object }
         doc = Node.fromJSON(esquema, x.doc)
         propio.current = !!x.propio
@@ -201,6 +211,7 @@ export function Escribir({
       } else {
         doc = plantilla(pedido.formato)
         ficha.current.id = uid()
+        seEscribeEn(ficha.current.id)
         usarDocumento('escrito|' + ficha.current.id)
       }
       const ajustes = ajustesDe(doc)
@@ -227,7 +238,16 @@ export function Escribir({
       if (navigator.webdriver) (window as unknown as { escribir: EditorView }).escribir = view
       quitarCarga()
       setEstado(view.state)
-      requestAnimationFrame(() => view.focus())
+      if (vuelta?.escrito) porGuardar()
+      if (lugar?.cursor) {
+        const [a, b] = lugar.cursor.map((x) => view.state.doc.resolve(Math.min(x, view.state.doc.content.size)))
+        view.dispatch(view.state.tr.setSelection(TextSelection.between(a, b)))
+      }
+      requestAnimationFrame(() => {
+        view.focus()
+        // Las hojas toman su medida definitiva un instante después
+        if (lugar) requestAnimationFrame(() => superficie.current?.scrollTo(lugar.x, lugar.y))
+      })
     }
     empezar().catch((e) => {
       if (!vigente) return
@@ -243,7 +263,32 @@ export function Escribir({
     }
   }, [])
   useEffect(() => {
-    const ocultar = () => document.visibilityState === 'hidden' && guardar()
+    // Para volver aquí si se recarga la página
+    const anotar = () => {
+      const s = superficie.current,
+        v = vista.current
+      if (s && v)
+        anotarLugar({
+          x: s.scrollLeft,
+          y: s.scrollTop,
+          zoom: zoomActual.current,
+          cursor: [v.state.selection.anchor, v.state.selection.head],
+        })
+    }
+    const alSalir = () => {
+      anotar()
+      const v = vista.current
+      if (!v) return
+      // Lo que se escribió hace un instante y todavía va camino a los borradores
+      const { id, enviado, guardado } = ficha.current
+      const falta = cambiado.current || enviado !== guardado
+      anotarUltimo(falta ? { escrito: { id, ...datos.current, doc: v.state.doc.toJSON() } } : undefined)
+    }
+    const ocultar = () => {
+      if (document.visibilityState !== 'hidden') return
+      anotar()
+      guardar()
+    }
     const cerrar = (e: BeforeUnloadEvent) => {
       if (!cambiado.current) return
       guardar()
@@ -251,9 +296,11 @@ export function Escribir({
     }
     document.addEventListener('visibilitychange', ocultar)
     window.addEventListener('beforeunload', cerrar)
+    window.addEventListener('pagehide', alSalir)
     return () => {
       document.removeEventListener('visibilitychange', ocultar)
       window.removeEventListener('beforeunload', cerrar)
+      window.removeEventListener('pagehide', alSalir)
     }
   }, [])
 
@@ -275,6 +322,8 @@ export function Escribir({
     typeof zoom === 'number' ? zoom : cerca ? alTexto : zoom === 'ancho' ? alAncho : Math.min(1, alAncho)
   const z = useRef(factor)
   z.current = factor
+  const zoomActual = useRef(zoom)
+  zoomActual.current = zoom
   // Junto con el cambio de tamaño, antes de que se vuelva a medir
   useLayoutEffect(() => {
     vista.current?.dom.style.setProperty('--z', String(factor))

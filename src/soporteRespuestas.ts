@@ -751,9 +751,9 @@ export const temas: Tema[] = [
     id: 'borradores',
     titulo: 'Mis borradores',
     claves:
-      'donde estan documentos, donde estan archivos, ver documentos anteriores, archivos anteriores, documentos anteriores, si cierro ventana, si cierro pagina, cierro ventana, guarda automaticamente, guardado automatico, cuanto tiempo guarda, borrador*, mis borradores, donde esta mi trabajo, donde esta mi documento, perdi mi trabajo, perdi mis cambios, perdi todo, se borro mi, se borro todo, recuperar, recuperar archivo*, recuperar documento*, autoguardado, se guarda solo, cerre sin guardar, historial',
+      'donde estan documentos, donde estan archivos, ver documentos anteriores, archivos anteriores, documentos anteriores, si cierro ventana, si cierro pagina, cierro ventana, guarda automaticamente, guardado automatico, cuanto tiempo guarda, borrador*, mis borradores, donde esta mi trabajo, donde esta mi documento, perdi mi trabajo, perdi mis cambios, perdi todo, se borro mi, se borro todo, recuperar, recuperar archivo*, recuperar documento*, autoguardado, se guarda solo, cerre sin guardar, si recargo, recargar pagina, recargo pagina, actualizar pagina, refrescar pagina, historial',
     respuesta:
-      'Tus cambios se guardan solos en este equipo: la nube de arriba se pone verde cuando ya quedaron. Vuelve al inicio y búscalos en “Mis borradores”. Los PDF con contraseña no se guardan ahí, por seguridad',
+      'Tus cambios se guardan solos en este equipo: la nube de arriba se pone verde cuando ya quedaron. Si recargas la página, sigues donde estabas. Si la cerraste, búscalos en el inicio, en “Mis borradores”. Los PDF con contraseña no se guardan ahí, por seguridad',
   },
   {
     id: 'salir',
@@ -1133,7 +1133,7 @@ export const temas: Tema[] = [
     claves:
       'no carga, pagina no carga, web no carga, no carga pagina, sale blanco, lento, lenta, va lento, muy lento, demora*, tarda*, se cuelga, colgado, se traba, trabado, congel*, no responde, se queda cargando, pantalla blanca, pantalla en blanco, se cierra solo, se cierra sola, pega',
     respuesta:
-      'Cierra otras pestañas y programas, y recarga la página: tus cambios siguen en “Mis borradores”. Si el PDF es muy pesado, comprimirlo ayuda bastante',
+      'Cierra otras pestañas y programas, y recarga la página, que sigues donde estabas. Si el PDF es muy pesado, comprimirlo ayuda bastante',
     accion: ['comprimir', 'Comprimir este PDF'],
     problema: true,
   },
@@ -1161,7 +1161,7 @@ export const temas: Tema[] = [
     claves:
       'boton gris, esta gris, boton desactivado, no deja clic, no deja hacer clic, boton no funciona, no puedo hacer clic, no responde boton, boton no hace nada',
     respuesta:
-      'Un botón gris está esperando algo: que elijas un archivo, completes un dato o selecciones un elemento de la hoja. Si aun así no responde, recarga la página, que tus cambios siguen en “Mis borradores”',
+      'Un botón gris está esperando algo: que elijas un archivo, completes un dato o selecciones un elemento de la hoja. Si aun así no responde, recarga la página, que sigues donde estabas',
     problema: true,
   },
   {

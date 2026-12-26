@@ -168,6 +168,29 @@ export const eliminarBorrador = (id: string) =>
     archivos.delete(id)
   })
 
+// Copia pasajera del archivo que está abierto, para volver a él al recargar la página (ver sesion.ts)
+const COPIA = 'sesion:'
+export const guardarCopia = (id: string, datos: Blob) =>
+  escribir((_, archivos) => void archivos.put(datos, COPIA + id))
+export const borrarCopia = (id: string) => escribir((_, archivos) => void archivos.delete(COPIA + id))
+export const leerCopia = async (id: string) =>
+  pedir<Blob | undefined>(
+    (await abrirBase())
+      .transaction('archivos')
+      .objectStore('archivos')
+      .get(COPIA + id),
+  )
+/** Borra las copias de pestañas que ya no están abiertas. */
+export async function limpiarCopias(enUso: string[]) {
+  const claves = await pedir(
+    (await abrirBase())
+      .transaction('archivos')
+      .objectStore('archivos')
+      .getAllKeys(IDBKeyRange.bound(COPIA, COPIA + '\uffff')),
+  )
+  for (const c of claves) if (!enUso.includes(String(c).slice(COPIA.length))) await borrarCopia(String(c).slice(COPIA.length))
+}
+
 async function guardar(id: string, doc: Doc, pages: Sheet[], origen: string) {
   const previa = await leerFicha(id)
   const pdf = previa?.clave === doc.key ? undefined : await originalDe(doc.key)
@@ -196,7 +219,14 @@ async function guardar(id: string, doc: Doc, pages: Sheet[], origen: string) {
 type Estado = { doc?: Doc; pages: Sheet[]; dirty: boolean }
 
 /** Guarda solo, como mucho cada dos segundos, mientras haya cambios. */
-export function useAutoguardado(doc: Doc | undefined, pages: Sheet[], dirty: boolean, fallo: () => void) {
+export function useAutoguardado(
+  doc: Doc | undefined,
+  pages: Sheet[],
+  dirty: boolean,
+  fallo: () => void,
+  /** En qué borrador quedan los cambios; con `clave`, ya se guardaron junto con ese PDF. */
+  alGuardar: (id: string, clave?: string) => void,
+) {
   const actual = useRef<Estado>({ pages: [], dirty: false })
   const hecho = useRef<{ doc?: Doc; pages?: Sheet[] }>({})
   const ficha = useRef({ id: '', origen: '' })
@@ -248,10 +278,14 @@ export function useAutoguardado(doc: Doc | undefined, pages: Sheet[], dirty: boo
     const id = (suya.id ||= uid())
     const origen = suya.origen
     hecho.current = { doc, pages }
+    alGuardar(id)
     cola.current = cola.current
       .then(() => guardar(id, doc!, pages, origen))
       .then(
-        () => !(avisado.current = false),
+        () => {
+          if (suya === ficha.current) alGuardar(id, doc!.key)
+          return !(avisado.current = false)
+        },
         () => {
           hecho.current = previo
           if (!avisado.current) fallo()

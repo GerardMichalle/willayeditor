@@ -143,7 +143,9 @@ try {
       localStorage.setItem('willay-plan', JSON.stringify({ mes, docs: ['a', 'b', 'c', 'd', 'e'] }))
     })
     const exportar = async () => {
-      await page.reload()
+      // Al recargar se volvería al documento anterior
+      await page.goto('about:blank')
+      await page.goto(base + '?inicio')
       await page.getByRole('button', { name: 'Documento en blanco' }).click()
       await page.getByRole('button', { name: 'Abrir lienzo libre' }).click()
       await page.locator('.paper').waitFor()
