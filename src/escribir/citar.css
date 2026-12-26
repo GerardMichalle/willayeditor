@@ -1,0 +1,395 @@
+/* La ventana para citar: buscar una fuente, ver cómo queda y ponerla. */
+.citar {
+  width: min(560px, 94vw);
+}
+.citar .toolBody {
+  margin-top: 16px;
+}
+.citar .dialogTitle .citarVolver {
+  width: 32px;
+  margin: 0 -4px 0 -6px;
+}
+.citarBuscar {
+  position: relative;
+}
+.citarBuscar > svg {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  width: 17px;
+  height: 17px;
+  z-index: 1;
+  color: var(--color-muted);
+  pointer-events: none;
+}
+.citarBuscar > .citarGira {
+  right: 12px;
+  left: auto;
+}
+.toolBody .citarBuscar .field {
+  height: 41px;
+  margin: 0;
+  padding: 0 38px;
+  font-size: 13.5px;
+}
+.citarGira {
+  animation: spin 0.9s linear infinite;
+}
+
+/* ---------- Lo que se encontró ---------- */
+.citarLista {
+  max-height: min(296px, 38dvh);
+  margin: 8px -8px 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.citarLista [role='group'] > b {
+  display: block;
+  padding: 8px 9px 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-muted);
+}
+.citarFila {
+  display: flex;
+  align-items: center;
+  border-radius: 11px;
+}
+.citarFila:hover {
+  background: var(--color-hover);
+}
+.citarFila:has([aria-pressed='true']) {
+  background: var(--color-brand-soft);
+}
+.citarFila > button {
+  flex: none;
+  width: 32px;
+  padding: 0;
+  color: var(--color-ink-2);
+}
+.citarFila > button + button {
+  opacity: 0;
+}
+.citarFila > button + button svg {
+  width: 15px;
+  height: 15px;
+}
+.citarFila:hover > button + button,
+.citarFila:focus-within > button + button {
+  opacity: 1;
+}
+.citarFila > button:hover:not(:disabled) {
+  background: var(--color-active);
+}
+.citarFila > button:first-child {
+  flex: 1;
+  width: auto;
+  height: auto;
+  min-height: 46px;
+  padding: 6px 9px;
+  gap: 11px;
+  justify-content: flex-start;
+  text-align: left;
+  color: var(--color-ink);
+}
+.citarFila > button:first-child:hover {
+  background: none;
+}
+.citarFila > button:first-child > svg {
+  color: var(--color-muted);
+}
+.citarFila > [aria-pressed='true'] > svg {
+  color: var(--color-brand-text);
+  stroke-width: 2.4;
+}
+.citarFila span {
+  display: block;
+  min-width: 0;
+}
+.citarFila strong,
+.toolBody .citarFila small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.citarFila strong {
+  font-size: 13px;
+  font-weight: 580;
+}
+.toolBody .citarFila small {
+  margin-top: 1px;
+  font-size: 12px;
+}
+.citarTraer {
+  width: 100%;
+  min-height: 38px;
+  height: auto;
+  padding: 7px 9px;
+  gap: 11px;
+  justify-content: flex-start;
+  font-size: 13px;
+  text-align: left;
+  color: var(--color-brand-text);
+}
+.citarTraer:hover:not(:disabled) {
+  color: var(--color-brand-text);
+}
+.citarTraer span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.citarNueva {
+  margin-top: 8px;
+  font-size: 13px;
+  color: var(--color-ink-2);
+}
+.toolbox .citarAviso {
+  margin: 10px 0 12px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: var(--color-warn-soft);
+  color: var(--color-warn-text);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+/* ---------- Sin fuentes todavía: qué se va a citar ---------- */
+.citarTipos {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 14px;
+}
+.citarTipos button {
+  height: 44px;
+  padding: 0 12px;
+  gap: 10px;
+  justify-content: flex-start;
+  border: 1px solid var(--color-line);
+  font-size: 13px;
+}
+.citarTipos svg {
+  color: var(--color-muted);
+}
+.citarTipos button:hover {
+  border-color: var(--color-line-2);
+}
+@media (max-width: 420px) {
+  .citarTipos button {
+    padding: 0 9px;
+    gap: 7px;
+    font-size: 12.5px;
+  }
+}
+
+/* ---------- Lo elegido y cómo queda ---------- */
+.citarPie {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--color-line);
+}
+.citarElegida {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 0 8px;
+  margin-bottom: 10px;
+}
+.citarElegida > strong {
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 580;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.citarElegida > button[title] {
+  width: 32px;
+  padding: 0;
+  color: var(--color-muted);
+}
+.toolBody :is(.citarPagina, .citarOtro) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+.toolBody .citarPagina .field {
+  width: 96px;
+  height: 32px;
+  margin: 0;
+}
+form.toolBody > .citarPie > .citarPagina {
+  margin-bottom: 10px;
+}
+.toolBody .citarOtro {
+  grid-column: 1 / -1;
+  margin-top: 6px;
+  white-space: nowrap;
+}
+.toolBody .citarOtro .field {
+  height: 32px;
+  margin: 0;
+}
+.citarEnlace {
+  grid-column: 1 / -1;
+  justify-self: start;
+  height: 26px;
+  margin-left: -8px;
+  font-size: 12px;
+  font-weight: 480;
+  color: var(--color-muted);
+}
+.citarModos {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.citarModos button {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 4px;
+  height: auto;
+  min-height: 62px;
+  padding: 10px 12px;
+  border: 1px solid var(--color-line-2);
+  white-space: normal;
+  text-align: left;
+}
+.citarModos button span {
+  font:
+    15px/1.35 'Willay Times',
+    'Times New Roman',
+    serif;
+  color: var(--color-ink);
+  overflow-wrap: anywhere;
+}
+.toolBody .citarModos small {
+  margin: 0;
+}
+.citarModos [aria-checked='true'] {
+  border-color: var(--color-brand);
+  background: var(--color-brand-faint);
+  box-shadow: inset 0 0 0 1px var(--color-brand);
+}
+
+/* En una ficha larga, los botones siguen a la vista */
+.toolbox.citar .buttons {
+  position: sticky;
+  bottom: -24px;
+  z-index: 1;
+  margin: 16px -26px -24px;
+  padding: 14px 26px 20px;
+  background: var(--color-paper);
+  border-top: 1px solid var(--color-line);
+}
+
+/* ---------- Datos de la fuente ---------- */
+.citarCortos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(118px, 1fr));
+  gap: 0 10px;
+}
+.citarAutores {
+  margin: 0 0 12px;
+  padding: 0;
+  border: 0;
+}
+.citarAutores legend {
+  padding: 0;
+  font-size: 12px;
+  font-weight: 560;
+  color: var(--color-ink-2);
+}
+.citarAutor {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr 32px;
+  align-items: center;
+  gap: 0 8px;
+}
+.citarAutor:has([list]) {
+  grid-template-columns: 2.6fr 1fr 32px;
+}
+.citarAutor > button {
+  width: 32px;
+  margin-top: 7px;
+  padding: 0;
+  color: var(--color-muted);
+}
+.citarAutor > button svg {
+  width: 16px;
+}
+.citarMas {
+  display: flex;
+  gap: 4px;
+  margin: 4px 0 0 -6px;
+}
+.citarMas button {
+  height: 28px;
+  padding: 0 8px 0 6px;
+  gap: 5px;
+  font-size: 12.5px;
+  color: var(--color-brand-text);
+}
+.citarMas svg {
+  width: 15px;
+  height: 15px;
+}
+.citar label.si {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 480;
+  cursor: pointer;
+}
+.citar label.si input {
+  width: 15px;
+  height: 15px;
+  accent-color: var(--color-brand);
+}
+.citarVista {
+  margin-top: 4px;
+  padding: 12px 14px 13px;
+  border-radius: 12px;
+  background: var(--color-hover);
+}
+.toolBody .citarVista small {
+  margin: 0;
+}
+/* Con la sangría que tendrá en la hoja */
+.toolbox .citarVista p {
+  margin: 6px 0 0;
+  padding-left: 22px;
+  text-indent: -22px;
+  font:
+    15px/1.45 'Willay Times',
+    'Times New Roman',
+    serif;
+  color: var(--color-ink);
+  overflow-wrap: anywhere;
+}
+
+@media (hover: none) {
+  .citarFila > button + button {
+    opacity: 1;
+  }
+}
+@media (max-width: 520px) {
+  .citarModos {
+    grid-template-columns: 1fr;
+  }
+  .toolbox.citar .buttons {
+    bottom: -16px;
+    margin: 14px -16px -16px;
+    padding: 12px 16px 16px;
+  }
+  .citarModos button {
+    min-height: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .citarGira {
+    animation-duration: 2.4s;
+  }
+}

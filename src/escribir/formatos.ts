@@ -245,11 +245,11 @@ export const FORMATOS: Record<FormatoId, Formato> = {
       { e: 't1', guia: 'Título de tu trabajo, otra vez', salto: true },
       { e: 'normal', guia: 'Escribe la introducción. En APA no lleva la palabra “Introducción”' },
       { e: 't1', guia: 'Primer tema' },
-      { e: 'normal', guia: 'Desarrolla el tema y cita así: (Apellido, 2024)' },
+      { e: 'normal', guia: 'Desarrolla el tema y cita tus fuentes con el botón Citar' },
       { e: 't1', t: 'Conclusiones' },
       { e: 'normal', guia: 'Cierra con lo más importante' },
       { e: 't1', t: 'Referencias', salto: true },
-      { e: 'referencia', guia: 'Apellido, A. (2024). Título del libro. Editorial.' },
+      { e: 'referencia', guia: 'Aquí aparecen solas las fuentes que cites' },
     ],
   },
   ensayo: {
@@ -276,7 +276,7 @@ export const FORMATOS: Record<FormatoId, Formato> = {
       { e: 't1', t: 'Conclusión' },
       { e: 'normal', guia: 'Retoma tu idea principal y cierra con tu reflexión' },
       { e: 't1', t: 'Referencias' },
-      { e: 'referencia', guia: 'Apellido, A. (2024). Título del libro. Editorial.' },
+      { e: 'referencia', guia: 'Aquí aparecen solas las fuentes que cites' },
     ],
   },
   argumentativo: {

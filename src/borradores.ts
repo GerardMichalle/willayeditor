@@ -1,7 +1,8 @@
 // Borradores: copia automática del trabajo en este equipo (IndexedDB), sin cuenta ni internet.
 // El PDF y los cambios se guardan por separado: el PDF solo se vuelve a copiar cuando cambia.
-import { useEffect, useRef } from 'react'
+import { useCallback, useEffect, useRef } from 'react'
 import { api, empaquetar, originalDe, spec, uid, type Doc, type Sheet } from './model'
+import type { EstadoNube } from './Nube'
 import { compartir, reunir } from './recursos'
 
 export type Borrador = {
@@ -62,6 +63,14 @@ async function leerFicha(id: string) {
   return ficha
 }
 
+// Un borrador puede terminar de guardarse con la pantalla de inicio ya abierta: se le avisa para que lo muestre
+const oyentes = new Set<() => void>()
+export const alGuardarse = (f: () => void) => {
+  oyentes.add(f)
+  return () => void oyentes.delete(f)
+}
+const guardado = () => oyentes.forEach((f) => f())
+
 export async function listarBorradores(): Promise<Borrador[]> {
   const fichas = await pedir<Ficha[]>(
     (await abrirBase()).transaction('fichas').objectStore('fichas').getAll(),
@@ -105,6 +114,7 @@ export async function guardarEscrito(d: { id: string; nombre: string; paginas: n
     pages: [],
   }
   await escribir((fichas) => void fichas.put(ficha))
+  guardado()
   if (!previa) navigator.storage?.persist?.().catch(() => {})
 }
 export async function leerEscrito(id: string) {
@@ -178,6 +188,7 @@ async function guardar(id: string, doc: Doc, pages: Sheet[], origen: string) {
     fichas.put(ficha)
     if (pdf) archivos.put(pdf, id)
   })
+  guardado()
   // Pide al navegador que no borre estos datos si le falta espacio
   if (!previa) navigator.storage?.persist?.().catch(() => {})
 }
@@ -192,6 +203,18 @@ export function useAutoguardado(doc: Doc | undefined, pages: Sheet[], dirty: boo
   const reloj = useRef(0)
   const cola = useRef(Promise.resolve(true))
   const avisado = useRef(false)
+  const nube = useRef({ estado: '' as EstadoNube, oyentes: new Set<() => void>() })
+  const decir = (estado: EstadoNube) => {
+    if (nube.current.estado === estado) return
+    nube.current.estado = estado
+    nube.current.oyentes.forEach((f) => f())
+  }
+  const seguir = useCallback((f: () => void) => {
+    const { oyentes } = nube.current
+    oyentes.add(f)
+    return () => void oyentes.delete(f)
+  }, [])
+  const leer = useCallback(() => nube.current.estado, [])
 
   // Un documento protegido no se copia: el borrador quedaría sin contraseña
   const pendiente = () => {
@@ -208,11 +231,22 @@ export function useAutoguardado(doc: Doc | undefined, pages: Sheet[], dirty: boo
   const guardarYa = () => {
     clearTimeout(reloj.current)
     reloj.current = 0
-    if (!pendiente()) return cola.current
+    const suya = ficha.current
+    /** Dice cómo quedó, si mientras tanto no se abrió otro documento ni hubo más cambios. */
+    const asentar = (ok: boolean) => {
+      if (suya !== ficha.current) return
+      if (!ok) decir('fallo')
+      else if (!pendiente()) decir(suya.id ? 'guardado' : '')
+    }
+    if (!pendiente()) {
+      cola.current.then(asentar)
+      return cola.current
+    }
+    decir('guardando')
     const { doc, pages } = actual.current
     const previo = hecho.current
-    const id = (ficha.current.id ||= uid())
-    const origen = ficha.current.origen
+    const id = (suya.id ||= uid())
+    const origen = suya.origen
     hecho.current = { doc, pages }
     cola.current = cola.current
       .then(() => guardar(id, doc!, pages, origen))
@@ -225,6 +259,7 @@ export function useAutoguardado(doc: Doc | undefined, pages: Sheet[], dirty: boo
           return false
         },
       )
+    cola.current.then(asentar)
     return cola.current
   }
 
@@ -235,13 +270,16 @@ export function useAutoguardado(doc: Doc | undefined, pages: Sheet[], dirty: boo
     ficha.current = { id, origen }
     hecho.current = { doc, pages: doc?.pages }
     cola.current = Promise.resolve(true)
+    decir(id ? 'guardado' : '')
   }
 
   const ultimo = useRef(guardarYa)
   ultimo.current = guardarYa
   useEffect(() => {
     actual.current = { doc, pages, dirty }
-    if (pendiente() && !reloj.current) reloj.current = window.setTimeout(() => ultimo.current(), 2000)
+    if (!pendiente()) return
+    decir('guardando')
+    reloj.current ||= window.setTimeout(() => ultimo.current(), 2000)
   }, [doc, pages, dirty])
   useEffect(() => {
     const ocultar = () => {
@@ -251,5 +289,5 @@ export function useAutoguardado(doc: Doc | undefined, pages: Sheet[], dirty: boo
     return () => document.removeEventListener('visibilitychange', ocultar)
   }, [])
 
-  return { guardarYa, empezar, pendiente }
+  return { guardarYa, empezar, pendiente, seguir, leer }
 }

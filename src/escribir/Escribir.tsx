@@ -1,10 +1,7 @@
 // Escribir desde cero: una hoja de verdad donde se escribe directo, con el formato que pide cada trabajo.
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import {
   ChevronDown,
-  Cloud,
-  CloudAlert,
-  CloudCheck,
   Crown,
   Download,
   FileDown,
@@ -20,10 +17,11 @@ import {
   ZoomOut,
 } from 'lucide-react'
 import { Node } from 'prosemirror-model'
-import { TextSelection, type Command, type EditorState } from 'prosemirror-state'
+import { NodeSelection, TextSelection, type Command, type EditorState } from 'prosemirror-state'
 import type { EditorView } from 'prosemirror-view'
 import { guardarEscrito, leerEscrito } from '../borradores'
 import { Marca } from '../Marca'
+import { Nube, type EstadoNube } from '../Nube'
 import { save, uid } from '../model'
 import { contarExportacion, marcaPendiente, usarDocumento } from '../plan'
 import { NOMBRE } from '../producto'
@@ -32,20 +30,25 @@ import { aHojas } from './aHojas'
 import { aPdf } from './aPdf'
 import { cargarLetras, letrasDeFormato, vestir } from './apariencia'
 import { aWord } from './aWord'
+import type { Item, Modo } from './apa'
 import { Barra } from './Barra'
+import type { PedidoCita } from './Citar'
+import { cambiarCita, citaElegida, fuentesDe, guardarFuentes, ponerCita, resumir } from './citas'
 import { Contexto } from './Contexto'
 import { crearEditor, ejecutar, plantilla } from './editor'
 import { ajustesDe, esquema, letrasDe } from './esquema'
 import { alBorde, FORMATOS, medidas, pieEnUno, type FormatoId, type Margenes } from './formatos'
-import { cuentaDe, cuentaTotal } from './guia'
+import type { Fuente } from './fuentes'
+import { cuentaDe, cuentaTotal, type Escrita } from './guia'
 import { miniatura } from './mini'
 import { ENTRE_HOJAS, hojaDe, planDe } from './paginas'
-import { Derecha, Esquema } from './Paneles'
+import { Derecha, Esquema, type Pestana } from './Paneles'
 import { leerFoto } from './pegar'
 import { ReglaHorizontal, ReglaVertical } from './Regla'
 import './letras.css'
 import './escribir.css'
 
+const Citar = lazy(() => import('./Citar').then((m) => ({ default: m.Citar })))
 const PT = 0.75
 export type Pedido = { formato: FormatoId } | { id: string }
 type Props = {
@@ -61,20 +64,24 @@ type Props = {
   /** Hay una ventana encima: los atajos esperan. */
   ocupado: boolean
 }
-type Guardado = '' | 'guardando' | 'guardado' | 'fallo'
-/** La nube de la cabecera. No sube nada a internet: al tocarla o pasar el mouse dice dónde queda. */
-const NUBE: Record<Guardado, [icono: typeof Cloud, texto: string]> = {
-  '': [Cloud, 'Se guarda solo mientras escribes'],
-  guardando: [Cloud, 'Guardando…'],
-  guardado: [CloudCheck, 'Guardado en este equipo'],
-  fallo: [CloudAlert, 'No se pudo guardar. Descárgalo para no perderlo'],
-}
+/** Hasta 90 letras, sin partir la última palabra. */
+const corto = (s: string) => (s.length > 90 ? s.slice(0, 91).replace(/\s+\S*$/, '') : s).slice(0, 90)
 const nombreArchivo = (s: string) =>
-  s
-    .replace(/[\\/:*?"<>|\x00-\x1f]/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim()
-    .slice(0, 90) || 'Documento'
+  corto(
+    s
+      .replace(/[\\/:*?"<>|\x00-\x1f]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim(),
+  ) || 'Documento'
+/** El título del trabajo, si ya lo tiene. */
+const tituloDe = (doc: Node) => {
+  let t = ''
+  doc.forEach((n) => {
+    if (!t && /^(titulo|portadaTitulo)$/.test(n.attrs.estilo) && n.textContent !== 'Índice')
+      t = n.textContent.trim()
+  })
+  return corto(t)
+}
 
 export function Escribir({
   pedido,
@@ -98,12 +105,13 @@ export function Escribir({
   const [nombre, setNombre] = useState('Documento sin título')
   /** Mientras no se le ponga nombre, toma el del título. */
   const propio = useRef(false)
-  const [guardado, setGuardado] = useState<Guardado>('id' in pedido ? 'guardado' : '')
+  const [guardado, setGuardado] = useState<EstadoNube>('id' in pedido ? 'guardado' : '')
   const [menu, setMenu] = useState('')
   const [trabajo, setTrabajo] = useState('')
   const [izquierda, setIzquierda] = useState(innerWidth > 1100)
   const [derecha, setDerecha] = useState(innerWidth > 980)
-  const [cual, setCual] = useState<'guia' | 'hoja'>('guia')
+  const [cual, setCual] = useState<Pestana>('guia')
+  const [pedidoCita, setPedidoCita] = useState<PedidoCita>()
   const [regla, setRegla] = useState(true)
   const [zoom, setZoom] = useState<number | 'ancho' | 'auto'>('auto')
   const [ancho, setAncho] = useState(800)
@@ -144,9 +152,11 @@ export function Escribir({
       try {
         const mini = await miniatura(primera).catch(() => undefined)
         const { nombre, propio } = datos.current
+        // Al salir, la pantalla ya no alcanza a tomar el último título: se lee del documento
+        const titulo = propio ? '' : tituloDe(doc)
         await guardarEscrito({
           id,
-          nombre,
+          nombre: titulo ? nombreArchivo(titulo) : nombre,
           paginas: plan.hojas,
           mini,
           escrito: { version: 1, propio, doc: doc.toJSON() },
@@ -208,6 +218,7 @@ export function Escribir({
         },
         alRepartir: actualizar,
         avisar,
+        citar: () => abrirCitar(),
       })
       vista.current = view
       view.dom.style.setProperty('--z', String(z.current))
@@ -279,14 +290,7 @@ export function Escribir({
   const total = plan.hojas * H + (plan.hojas - 1) * ENTRE_HOJAS
 
   // El nombre sigue al título del trabajo hasta que se elija otro
-  const titulo = useMemo(() => {
-    let t = ''
-    doc?.forEach((n) => {
-      if (!t && /^(titulo|portadaTitulo)$/.test(n.attrs.estilo) && n.textContent !== 'Índice')
-        t = n.textContent.trim()
-    })
-    return t.slice(0, 70)
-  }, [doc])
+  const titulo = useMemo(() => (doc ? tituloDe(doc) : ''), [doc])
   useEffect(() => {
     if (titulo && !propio.current) setNombre(nombreArchivo(titulo))
   }, [titulo])
@@ -302,11 +306,17 @@ export function Escribir({
   const ir = useCallback((pos: number) => {
     const v = vista.current
     if (!v) return
-    const nodo = v.state.doc.nodeAt(pos)
+    const nodo = pos < v.state.doc.content.size ? v.state.doc.nodeAt(pos) : null
     const $p = v.state.doc.resolve(
       Math.min(pos + (nodo?.isTextblock ? 1 + nodo.content.size : 1), v.state.doc.content.size),
     )
-    v.dispatch(v.state.tr.setSelection(TextSelection.near($p, -1)))
+    v.dispatch(
+      v.state.tr.setSelection(
+        nodo?.type === esquema.nodes.cita
+          ? NodeSelection.create(v.state.doc, pos)
+          : TextSelection.near($p, -1),
+      ),
+    )
     v.focus()
     const el = v.nodeDOM(nodo?.isBlock ? pos : $p.before(1))
     if (el instanceof HTMLElement)
@@ -332,6 +342,46 @@ export function Escribir({
     v.dispatch(v.state.tr.insertText((antes && !/\s$/.test(antes) ? ' ' : '') + s).scrollIntoView())
     v.focus()
   }, [])
+  // ---------- Citas ----------
+  /** ¿Se puede citar donde está el cursor? En la propia lista de referencias, no. */
+  const hayLugar = (v: EditorView) => {
+    const { parent } = v.state.selection.$to
+    if (parent.inlineContent && parent.attrs.estilo !== 'referencia') return true
+    avisar('Pon el cursor donde va la cita')
+    return false
+  }
+  const abrirCitar = useCallback((escrita?: Escrita) => {
+    const v = vista.current
+    if (!v) return
+    const cita = escrita ? undefined : citaElegida(v.state)
+    if (escrita || cita || hayLugar(v)) setPedidoCita({ escrita, cita })
+  }, [])
+  const abrirFicha = useCallback((ficha: Fuente | 'nueva') => setPedidoCita({ ficha }), [])
+  const citarEsta = useCallback((id: string) => {
+    const v = vista.current
+    if (!v || !hayLugar(v)) return
+    ejecutar(v, ponerCita([{ id }], 'parentesis'))
+    // Queda elegida, por si hace falta la página
+    const { pos } = v.state.selection.$from
+    const antes = v.state.doc.resolve(pos).nodeBefore
+    if (antes?.type === esquema.nodes.cita)
+      v.dispatch(v.state.tr.setSelection(NodeSelection.create(v.state.doc, pos - 1)))
+  }, [])
+  function citar(items: Item[], modo: Modo, nuevas: Fuente[]) {
+    const v = vista.current
+    const { cita, escrita } = pedidoCita ?? {}
+    setPedidoCita(undefined)
+    if (!v) return
+    const primera = !resumir(v.state.doc).refs.length
+    if (cita) ejecutar(v, cambiarCita(cita.pos, { items, modo }, nuevas))
+    else if (escrita && !escrita.en) {
+      // Está junto a otras en su paréntesis: se deja como la escribió y solo se completa la lista
+      const todas = [...nuevas, ...fuentesDe(v.state.doc).filter((f) => !nuevas.some((n) => n.id === f.id))]
+      const suyas = todas.filter((f) => items.some((i) => i.id === f.id))
+      ejecutar(v, guardarFuentes(suyas.map((f) => ({ ...f, siempre: true }))))
+    } else ejecutar(v, ponerCita(items, modo, nuevas, escrita?.en))
+    if (primera && resumir(v.state.doc).refs.length) avisar('Su referencia ya está en la lista', true)
+  }
   const cambiarFormato = useCallback((f: FormatoId) => {
     const v = vista.current
     if (!v) return
@@ -401,8 +451,9 @@ export function Escribir({
     salir()
   }
 
-  const atajos = useRef({ descargar, ocupado, menu })
-  atajos.current = { descargar, ocupado, menu }
+  const espera = ocupado || !!pedidoCita
+  const atajos = useRef({ descargar, ocupado: espera, menu })
+  atajos.current = { descargar, ocupado: espera, menu }
   useEffect(() => {
     const tecla = (e: KeyboardEvent) => {
       // Al autocompletar un campo, el navegador manda un aviso de tecla que no trae sus datos
@@ -418,6 +469,10 @@ export function Escribir({
         e.preventDefault()
         e.stopPropagation()
         atajos.current.descargar('pdf')
+      } else if (e.altKey && !e.shiftKey && e.code === 'KeyC') {
+        e.preventDefault()
+        e.stopPropagation()
+        abrirCitar()
       }
     }
     window.addEventListener('keydown', tecla, true)
@@ -426,9 +481,9 @@ export function Escribir({
 
   // Al cerrar una ventana se sigue escribiendo donde estaba el cursor; en pantallas táctiles no se abre el teclado
   useEffect(() => {
-    if (!ocupado && document.activeElement === document.body && matchMedia('(pointer: fine)').matches)
+    if (!espera && document.activeElement === document.body && matchMedia('(pointer: fine)').matches)
       vista.current?.focus()
-  }, [ocupado])
+  }, [espera])
 
   const cabeza = estado?.selection.from ?? 0
   const actual = hojaDe(plan, cabeza)
@@ -440,7 +495,6 @@ export function Escribir({
         : undefined,
     [estado],
   )
-  const [Nube, avisoNube] = NUBE[guardado]
   let aqui = -1
   plan.entradas.forEach((e, i) => e.pos <= cabeza && (aqui = i))
   let hayIndice = false
@@ -505,16 +559,7 @@ export function Escribir({
             if (e.key === 'Enter' || e.key === 'Escape') view?.focus()
           }}
         />
-        <button
-          className="escEstado"
-          data-estado={guardado}
-          title={avisoNube}
-          aria-label={avisoNube}
-          onClick={() => avisar(avisoNube, guardado === 'guardado')}
-        >
-          <Nube key={guardado} />
-          {guardado === 'fallo' && <span role="alert">{avisoNube}</span>}
-        </button>
+        <Nube estado={guardado} avisar={avisar} reintentar={guardar} />
         <div className="grow" />
         <button
           className="outline"
@@ -597,6 +642,7 @@ export function Escribir({
           formato={ajustes.formato}
           hacer={hacer}
           foto={() => entrada.current?.click()}
+          citar={() => abrirCitar()}
           hayIndice={hayIndice}
           zoom={factor}
           ponerZoom={setZoom}
@@ -700,6 +746,7 @@ export function Escribir({
               superficie={superficie}
               vista={[factor, izquierda, derecha].join()}
               hacer={hacer}
+              citar={() => abrirCitar()}
             />
           )}
           {trabajo && (
@@ -716,7 +763,9 @@ export function Escribir({
             cual={cual}
             ponerCual={setCual}
             cerrar={() => setDerecha(false)}
-            {...{ ir, hacer, poner, cambiarFormato }}
+            {...{ ir, hacer, poner, cambiarFormato, citarEsta }}
+            citar={abrirCitar}
+            ficha={abrirFicha}
           />
         )}
       </main>
@@ -746,6 +795,17 @@ export function Escribir({
           </button>
         )}
       </footer>
+      {pedidoCita && doc && (
+        <Suspense fallback={<div className="shade" />}>
+          <Citar
+            doc={doc}
+            pedido={pedidoCita}
+            citar={citar}
+            guardar={(f) => hacer(guardarFuentes(f))}
+            close={() => setPedidoCita(undefined)}
+          />
+        </Suspense>
+      )}
     </div>
   )
 }

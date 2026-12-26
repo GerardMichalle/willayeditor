@@ -50,8 +50,15 @@ try {
     // Continuar recupera el contenido y los cambios siguientes van al mismo borrador
     await page.locator('.abrirBorrador').click()
     await page.getByText('Primer borrador').first().waitFor()
+    // La nube de la cabecera dice la verdad: guardado, guardando y otra vez guardado
+    const nube = (estado) => page.locator(`header .nube[data-estado="${estado}"]`)
+    await nube('guardado').waitFor()
     await escribir(page, 'Cambio sin guardar')
-    await page.waitForTimeout(3500)
+    await nube('guardando').waitFor()
+    await nube('guardado').waitFor({ timeout: 9000 })
+    await sinDesborde(page)
+    await nube('guardado').click()
+    await page.getByText('Guardado en este equipo').first().waitFor()
     // Cierre brusco: la ventana desaparece sin pasar por «Inicio»
     await page.close()
     page = await abrir()

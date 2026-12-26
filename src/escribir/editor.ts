@@ -4,11 +4,13 @@ import { gapCursor } from 'prosemirror-gapcursor'
 import { history } from 'prosemirror-history'
 import { keydownHandler } from 'prosemirror-keymap'
 import { Fragment, Node, Slice } from 'prosemirror-model'
-import { EditorState, Plugin, Selection, type Command } from 'prosemirror-state'
+import { EditorState, NodeSelection, Plugin, Selection, type Command } from 'prosemirror-state'
 import { tableEditing } from 'prosemirror-tables'
 import { EditorView } from 'prosemirror-view'
 import { insertarFigura, porTecla, reglas, TECLAS } from './acciones'
-import { esquema, type AtributosParrafo } from './esquema'
+import { conjuntos, finDelConjunto } from './arrastre'
+import { citas, VistaCita } from './citas'
+import { esquema, esRotulo, type AtributosParrafo } from './esquema'
 import { FORMATOS, type FormatoId } from './formatos'
 import { marcas } from './marcas'
 import { paginas, type Avisar } from './paginas'
@@ -48,9 +50,11 @@ export type Opciones = {
   alCambiar: (view: EditorView, cambioTexto: boolean) => void
   alRepartir: Avisar
   avisar: (texto: string) => void
+  /** Abre la ventana para citar, o la de la cita elegida. */
+  citar: () => void
 }
 
-export function crearEditor({ doc, montar, alCambiar, alRepartir, avisar }: Opciones): EditorView {
+export function crearEditor({ doc, montar, alCambiar, alRepartir, avisar, citar }: Opciones): EditorView {
   const fotos = async (view: EditorView, archivos: File[], pos?: number) => {
     for (const a of archivos)
       try {
@@ -78,6 +82,7 @@ export function crearEditor({ doc, montar, alCambiar, alRepartir, avisar }: Opci
         selection: primerHueco(doc),
         plugins: [
           reglas(),
+          citas({ avisar, citar }),
           // AltGr llega como Ctrl+Alt y sirve para escribir @, [ o €: nunca es un atajo
           new Plugin({
             props: {
@@ -91,11 +96,12 @@ export function crearEditor({ doc, montar, alCambiar, alRepartir, avisar }: Opci
               },
             },
           }),
-          history({ newGroupDelay: 700 }),
+          history({ newGroupDelay: 700, depth: 300 }),
           anchoColumnas(),
           tableEditing(),
           dropCursor({ color: false, class: 'escDestino', width: 2 }),
           gapCursor(),
+          conjuntos(),
           marcas(),
           paginas(alRepartir),
         ],
@@ -104,6 +110,7 @@ export function crearEditor({ doc, montar, alCambiar, alRepartir, avisar }: Opci
         table: (node) => new VistaTabla(node),
         figura: (node, v, pos) => new VistaFigura(node, v, pos),
         indice: (node, v, _, deco) => new VistaIndice(node, v, deco),
+        cita: (node, v, _, deco) => new VistaCita(node, v, deco),
       },
       attributes: {
         class: 'escTexto',
@@ -137,7 +144,18 @@ export function crearEditor({ doc, montar, alCambiar, alRepartir, avisar }: Opci
         return new Slice(Fragment.from(nodos), 1, 1)
       },
       transformPasted: (slice) => sinPistas(slice),
-      handlePaste(v, e) {
+      handlePaste(v, e, slice) {
+        // Una imagen o una tabla pegada sobre otra entra después de ella, sin separarla de su título
+        const { doc, selection, tr } = v.state
+        const elegida = selection instanceof NodeSelection
+        const trae = (elegida || !slice.openStart) && !!slice.content.firstChild && !soloTexto(slice)
+        const fin = trae ? finDelConjunto(doc, selection.$from.index(0)) : undefined
+        if (fin != null && (selection.empty || elegida)) {
+          tr.insert(fin, slice.content)
+          tr.setSelection(Selection.near(tr.doc.resolve(fin + slice.content.size), -1))
+          v.dispatch(tr.scrollIntoView())
+          return true
+        }
         const lista = imagenes(e.clipboardData)
         // Word y Excel copian también una foto de lo elegido: manda el texto
         if (!lista.length || e.clipboardData?.types.includes('text/html')) return false
@@ -156,18 +174,40 @@ export function crearEditor({ doc, montar, alCambiar, alRepartir, avisar }: Opci
   return view
 }
 
-/** Lo pegado no arrastra pistas ni saltos de hoja de la plantilla. */
+const soloTexto = ({ content }: Slice) => {
+  let si = true
+  content.forEach((n) => void (si &&= n.isInline || n.type === esquema.nodes.parrafo))
+  return si
+}
+
+/** Lo pegado no arrastra pistas ni saltos de hoja de la plantilla. El título de una imagen sí conserva la suya. */
 function sinPistas(slice: Slice): Slice {
   const limpiar = (f: Fragment): Fragment => {
     const nodos: Node[] = []
     f.forEach((n) => {
       if (n.type === esquema.nodes.parrafo && (n.attrs.guia || n.attrs.salto))
-        nodos.push(n.type.create({ ...n.attrs, guia: '', salto: false }, n.content, n.marks))
+        nodos.push(
+          n.type.create(
+            { ...n.attrs, guia: esRotulo(n) ? n.attrs.guia : '', salto: false },
+            n.content,
+            n.marks,
+          ),
+        )
       else nodos.push(n.isLeaf ? n : n.copy(limpiar(n.content)))
     })
     return Fragment.from(nodos)
   }
-  return new Slice(limpiar(slice.content), slice.openStart, slice.openEnd)
+  const limpio = limpiar(slice.content)
+  // Un título vacío sin su imagen o su tabla no dice nada: entra como un renglón normal
+  const nodos: Node[] = []
+  limpio.forEach((n, _, i) => {
+    const solo =
+      esRotulo(n) &&
+      !n.content.size &&
+      ![i - 1, i + 1].some((k) => limpio.maybeChild(k) && limpio.child(k).type !== esquema.nodes.parrafo)
+    nodos.push(solo ? esquema.nodes.parrafo.create() : n)
+  })
+  return new Slice(Fragment.from(nodos), slice.openStart, slice.openEnd)
 }
 
 export function ejecutar(view: EditorView, c: Command) {

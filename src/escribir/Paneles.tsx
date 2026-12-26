@@ -16,7 +16,9 @@ import {
   type Numero,
   type PapelId,
 } from './formatos'
-import { ayudaDe, revisar, type Revision } from './guia'
+import type { Fuente } from './fuentes'
+import { Fuentes } from './PanelFuentes'
+import { ayudaDe, revisar, type Escrita, type Revision } from './guia'
 import type { Entrada } from './paginas'
 import type { Command } from 'prosemirror-state'
 import { numero } from './Barra'
@@ -86,12 +88,14 @@ function Guia({
   ir,
   hacer,
   poner,
+  citar,
 }: {
   doc: Node
   formato: FormatoId
   ir: (pos: number) => void
   hacer: Hacer
   poner: (texto: string) => void
+  citar: (e?: Escrita) => void
 }) {
   const [r, setR] = useState<Revision>(() => revisar(doc))
   const primera = useRef(true)
@@ -134,7 +138,12 @@ function Guia({
                   </span>
                 </button>
                 {p.arreglo && (
-                  <button className="arreglar" onClick={() => hacer(p.arreglo!.accion)}>
+                  <button
+                    className="arreglar"
+                    onClick={() =>
+                      'accion' in p.arreglo! ? hacer(p.arreglo.accion) : citar(p.arreglo!.citar)
+                    }
+                  >
                     {p.arreglo.texto}
                   </button>
                 )}
@@ -389,6 +398,7 @@ function Hoja({
   )
 }
 
+export type Pestana = 'guia' | 'fuentes' | 'hoja'
 export const Derecha = memo(function Derecha({
   doc,
   ajustes,
@@ -399,24 +409,32 @@ export const Derecha = memo(function Derecha({
 }: {
   doc: Node
   ajustes: Ajustes
-  cual: 'guia' | 'hoja'
-  ponerCual: (c: 'guia' | 'hoja') => void
+  cual: Pestana
+  ponerCual: (c: Pestana) => void
   cerrar: () => void
   ir: (pos: number) => void
   hacer: Hacer
   poner: (texto: string) => void
   cambiarFormato: (f: FormatoId) => void
+  citar: (e?: Escrita) => void
+  citarEsta: (id: string) => void
+  ficha: (f: Fuente | 'nueva') => void
 }) {
   return (
     <aside className="escDerecha" aria-label="Guía y ajustes">
       <div className="sideTitle">
         <div role="tablist" className="pestanas">
-          <button role="tab" aria-selected={cual === 'guia'} onClick={() => ponerCual('guia')}>
-            Guía
-          </button>
-          <button role="tab" aria-selected={cual === 'hoja'} onClick={() => ponerCual('hoja')}>
-            Hoja
-          </button>
+          {(
+            [
+              ['guia', 'Guía'],
+              ['fuentes', 'Fuentes'],
+              ['hoja', 'Hoja'],
+            ] as const
+          ).map(([id, n]) => (
+            <button key={id} role="tab" aria-selected={cual === id} onClick={() => ponerCual(id)}>
+              {n}
+            </button>
+          ))}
         </div>
         <button title="Ocultar panel" onClick={cerrar}>
           <PanelRightClose />
@@ -431,6 +449,16 @@ export const Derecha = memo(function Derecha({
             ir={resto.ir}
             hacer={resto.hacer}
             poner={resto.poner}
+            citar={resto.citar}
+          />
+        ) : cual === 'fuentes' ? (
+          <Fuentes
+            doc={doc}
+            ir={resto.ir}
+            hacer={resto.hacer}
+            citar={() => resto.citar()}
+            citarEsta={resto.citarEsta}
+            ficha={resto.ficha}
           />
         ) : (
           <Hoja a={ajustes} hacer={resto.hacer} cambiarFormato={resto.cambiarFormato} />

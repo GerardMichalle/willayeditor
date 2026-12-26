@@ -1,7 +1,7 @@
 // Panel de inicio: lo primero que ve la persona, en lugar de un documento de prueba.
 import { useEffect, useState } from 'react'
 import { Crown, FilePlus2, FileText, FolderOpen, Headset, ShieldCheck, Trash2 } from 'lucide-react'
-import { completarVista, eliminarBorrador, listarBorradores, type Borrador } from './borradores'
+import { alGuardarse, completarVista, eliminarBorrador, listarBorradores, type Borrador } from './borradores'
 import { DibujoCensurar, DibujoComprimir, DibujoFirmar, DibujoLista, DibujoUnir } from './IconosAtajos'
 import { MaxCara, MaxEnPC } from './Max'
 import { ThemeToggle } from './ThemeToggle'
@@ -70,7 +70,13 @@ function MisBorradores({ continuar }: Pick<Props, 'continuar'>) {
       }
     }
     cargar().catch(() => {})
-    return () => void (vigente = false)
+    const callar = alGuardarse(() => {
+      listarBorradores().then((l) => vigente && setLista(l), () => {})
+    })
+    return () => {
+      vigente = false
+      callar()
+    }
   }, [])
   if (!lista.length) return null
   async function eliminar(id: string) {

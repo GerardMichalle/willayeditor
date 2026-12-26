@@ -600,9 +600,9 @@ export const temas: Tema[] = [
     id: 'citas',
     titulo: 'Citas y referencias',
     claves:
-      'cita*, citar, como cito, hacer cita*, cita* apa, cita* textual*, referencia*, referencia* bibliografica*, bibliografia*, hacer bibliografia*, fuente* consultada*',
+      'cita*, citar, como cito, hacer cita*, cita* apa, cita* textual*, referencia*, referencia* bibliografica*, bibliografia*, hacer bibliografia*, fuente* consultada*, citar libro*, citar pagina web, citar articulo*, citar video*, citar autor*, lista* referencia*, doi, isbn, bibtex, mendeley, zotero',
     respuesta:
-      'Escribe la cita entre paréntesis, así: (Apellido, 2024), y su referencia al final. En el formato APA 7, la guía te avisa si a una cita le falta su referencia o al revés',
+      'Con “Citar” eliges un libro, un artículo o una página web y la cita entra en tu texto. La lista de referencias se escribe y se ordena sola, en APA 7. Si pegas el DOI, el ISBN o el enlace, busco los datos por ti',
     accion: ['blanco', 'Empezar un documento'],
   },
   {
@@ -725,7 +725,7 @@ export const temas: Tema[] = [
     claves:
       'donde estan documentos, donde estan archivos, ver documentos anteriores, archivos anteriores, documentos anteriores, si cierro ventana, si cierro pagina, cierro ventana, guarda automaticamente, guardado automatico, cuanto tiempo guarda, borrador*, mis borradores, donde esta mi trabajo, donde esta mi documento, perdi mi trabajo, perdi mis cambios, perdi todo, se borro mi, se borro todo, recuperar, recuperar archivo*, recuperar documento*, autoguardado, se guarda solo, cerre sin guardar, historial',
     respuesta:
-      'Tus cambios se guardan solos en este equipo. Vuelve al inicio y búscalos en “Mis borradores”. Los PDF con contraseña no se guardan ahí, por seguridad',
+      'Tus cambios se guardan solos en este equipo: la nube de arriba se pone verde cuando ya quedaron. Vuelve al inicio y búscalos en “Mis borradores”. Los PDF con contraseña no se guardan ahí, por seguridad',
   },
   {
     id: 'salir',

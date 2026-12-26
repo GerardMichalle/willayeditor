@@ -2,8 +2,8 @@
 import { memo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react'
 import { CM, type Margenes } from './formatos'
 
-const coma = (pt: number) =>
-  (Math.round((pt / CM) * 100) / 100).toLocaleString('es-PE', { maximumFractionDigits: 2 }) + ' cm'
+const FORMATO = new Intl.NumberFormat('es-PE', { maximumFractionDigits: 2 })
+const coma = (pt: number) => FORMATO.format(Math.round((pt / CM) * 100) / 100) + ' cm'
 const PASO = CM / 4
 
 type Agarre = {

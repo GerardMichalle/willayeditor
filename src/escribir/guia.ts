@@ -3,8 +3,11 @@
 import type { Node } from 'prosemirror-model'
 import type { Command } from 'prosemirror-state'
 import { ponerAjustes } from './acciones'
+import { comparar, type Item } from './apa'
+import { fuentesDe, resumir, vecesCitada, type Rango } from './citas'
 import { ajustesDe, esquema } from './esquema'
 import { esTitulo, type EstiloId } from './formatos'
+import { plano } from './fuentes'
 import { faltaTexto } from './marcas'
 
 export type Punto = {
@@ -14,7 +17,7 @@ export type Punto = {
   detalle?: string
   /** Parte del documento a la que se refiere. */
   pos?: number
-  arreglo?: { texto: string; accion: Command }
+  arreglo?: { texto: string; accion: Command } | { texto: string; citar: Escrita | undefined }
 }
 export type Cuenta = { palabras: number; caracteres: number; sinEspacios: number; parrafos: number }
 export type Revision = {
@@ -25,12 +28,6 @@ export type Revision = {
 
 type Bloque = { e: EstiloId; texto: string; pos: number; node: Node; palabras: number }
 const contar = (s: string) => s.match(/[\p{L}\p{N}]+(?:['’.,:-][\p{L}\p{N}]+)*/gu)?.length ?? 0
-const plano = (s: string) =>
-  s
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
-    .trim()
 
 /** Cuenta de todo el documento. Cada párrafo se cuenta una sola vez mientras no cambie. */
 const contados = new WeakMap<Node, Cuenta>()
@@ -45,7 +42,9 @@ export function cuentaTotal(doc: Node): Cuenta {
 }
 
 export function cuentaDe(doc: Node, desde = 0, hasta = doc.content.size): Cuenta {
-  const texto = doc.textBetween(desde, hasta, '\n', '\n')
+  const texto = doc.textBetween(desde, hasta, '\n', (n) =>
+    n.type === esquema.nodes.cita ? n.textContent : '\n',
+  )
   const limpio = texto.replace(/\n/g, '')
   return {
     palabras: contar(texto),
@@ -56,7 +55,15 @@ export function cuentaDe(doc: Node, desde = 0, hasta = doc.content.size): Cuenta
 }
 
 // ---------- Citas y referencias ----------
-type Cita = { autor: string; anio: string; texto: string; pos: number }
+/** Una cita escrita a mano, con lo que se pudo leer para completar su referencia. */
+export type Escrita = {
+  quien: string
+  anio: string
+  pagina: string
+  modo: 'parentesis' | 'narrativa'
+  en?: Rango
+}
+type Cita = { autor: string; anio: string; texto: string; pos: number; escrita: Escrita }
 const ANIO = '(?:1[89]|20)\\d{2}[a-z]?|s\\.\\s?f\\.'
 const NOMBRE = "\\p{Lu}[\\p{L}’'-]+"
 const enParentesis = new RegExp(`\\(([^()]*(?:${ANIO})[^()]*)\\)`, 'gu')
@@ -67,29 +74,49 @@ const narrativa = new RegExp(
 
 export function citasDe(texto: string, pos = 0): Cita[] {
   const salida: Cita[] = []
-  for (const m of texto.matchAll(enParentesis))
-    for (const parte of m[1].split(';')) {
+  for (const m of texto.matchAll(enParentesis)) {
+    const partes = m[1].split(';')
+    for (const parte of partes) {
       const c = parte.match(
         new RegExp(
-          `^\\s*(?:(?:véase|ver|como se citó en|citado en|por ejemplo,?)\\s+)?(\\p{L}[^,]*?),\\s*(${ANIO})`,
+          `^\\s*((?:véase|ver|como se citó en|citado en|por ejemplo,?)\\s+)?(\\p{L}[^,]*?),\\s*(${ANIO})(?:,\\s*(.+))?`,
           'iu',
         ),
       )
       // «(Lima, 2024)» en una noticia no es una cita, pero en un trabajo APA sí se espera su referencia
       if (c)
         salida.push({
-          autor: primerAutor(c[1]),
-          anio: c[2].replace(/\s/g, ''),
-          texto: `${c[1].trim()}, ${c[2]}`,
+          autor: primerAutor(c[2]),
+          anio: c[3].replace(/\s/g, ''),
+          texto: `${c[2].trim()}, ${c[3]}`,
           pos: pos + m.index,
+          escrita: {
+            quien: c[2].trim(),
+            anio: c[3],
+            pagina: c[4]?.trim() ?? '',
+            modo: 'parentesis',
+            // Sola en su paréntesis se puede cambiar por una automática
+            en:
+              partes.length === 1 && !c[1]
+                ? { desde: pos + m.index, hasta: pos + m.index + m[0].length }
+                : undefined,
+          },
         })
     }
+  }
   for (const m of texto.matchAll(narrativa))
     salida.push({
       autor: plano(m[1]),
       anio: m[2].replace(/\s/g, ''),
       texto: `${m[1]} (${m[2]})`,
       pos: pos + m.index,
+      escrita: {
+        quien: m[0].slice(0, m[0].lastIndexOf('(')).trim(),
+        anio: m[2],
+        pagina: '',
+        modo: 'narrativa',
+        en: m[0].endsWith(')') ? { desde: pos + m.index, hasta: pos + m.index + m[0].length } : undefined,
+      },
     })
   return salida
 }
@@ -110,9 +137,7 @@ export const ordenarReferencias: Command = (state, dispatch) => {
   let grupo: { pos: number; node: Node }[] = []
   const cerrar = () => {
     const escritas = grupo.filter((g) => g.node.content.size)
-    const orden = [...escritas].sort((a, b) =>
-      plano(a.node.textContent).localeCompare(plano(b.node.textContent), 'es'),
-    )
+    const orden = [...escritas].sort((a, b) => comparar(a.node.textContent, b.node.textContent))
     if (orden.some((o, i) => o !== escritas[i])) {
       const [a, b] = [grupo[0].pos, grupo.at(-1)!.pos + grupo.at(-1)!.node.nodeSize]
       const vacias = grupo.filter((g) => !g.node.content.size)
@@ -321,19 +346,31 @@ export function revisar(doc: Node): Revision {
 
   // Citas: cada una con su referencia, y al revés
   if (formato !== 'periodistico' && formato !== 'libre') {
-    const refs = escritos('referencia').map((b) => ({ ...referenciaDe(b.texto), pos: b.pos, texto: b.texto }))
-    const citas = bloques.filter((b) => b.e !== 'referencia').flatMap((b) => citasDe(b.texto, b.pos + 1))
+    const refs = escritos('referencia').map((b) => ({
+      ...referenciaDe(b.texto),
+      pos: b.pos,
+      texto: b.texto,
+      ref: b.node.attrs.ref as string | null,
+    }))
+    const solasPuestas = resumir(doc).citas
+    const veces = vecesCitada(doc)
+    // Las automáticas ya tienen su referencia: aquí se buscan solo las escritas a mano
+    const citas = bloques
+      .filter((b) => b.e !== 'referencia')
+      .flatMap((b) => citasDe(b.node.textBetween(0, b.node.content.size, '', '\ufffc'), b.pos + 1))
     const sin = citas.filter((c) => !refs.some((r) => coincide(c, r)))
     const nombres = [...new Set(sin.map((c) => c.texto))]
-    const solas = refs.filter((r) => !citas.some((c) => coincide(c, r)))
-    if (citas.length || refs.length || formato === 'apa7') {
+    const solas = refs.filter((r) => !(r.ref && veces.has(r.ref)) && !citas.some((c) => coincide(c, r)))
+    const total = citas.length + solasPuestas.length
+    if (total || refs.length || formato === 'apa7') {
       if (nombres.length)
         punto({
           id: 'citas',
           estado: 'mira',
           texto: nombres.length === 1 ? 'Una cita sin referencia' : `${nombres.length} citas sin referencia`,
-          detalle: `Agrega a la lista: ${nombres.slice(0, 3).join('; ')}${nombres.length > 3 ? '…' : ''}`,
+          detalle: `Falta en la lista: ${nombres.slice(0, 3).join('; ')}${nombres.length > 3 ? '…' : ''}`,
           pos: sin[0].pos,
+          arreglo: { texto: 'Completar', citar: sin[0].escrita },
         })
       else if (solas.length)
         punto({
@@ -354,15 +391,33 @@ export function revisar(doc: Node): Revision {
       else
         punto({
           id: 'citas',
-          estado: citas.length ? 'bien' : 'falta',
+          estado: total ? 'bien' : 'falta',
           texto: 'Citas y referencias',
-          detalle: citas.length
-            ? `${citas.length === 1 ? 'La cita tiene' : `Las ${citas.length} citas tienen`} su referencia`
-            : 'Cita así en el texto: (Apellido, 2024)',
+          detalle: total
+            ? `${total === 1 ? 'La cita tiene' : `Las ${total} citas tienen`} su referencia`
+            : 'Al citar una fuente, su referencia se escribe sola',
           pos: refs[0]?.pos ?? bloques.find((b) => b.e === 'referencia')?.pos,
+          arreglo: total ? undefined : { texto: 'Citar', citar: undefined },
         })
-      const orden = refs.map((r) => plano(r.texto))
-      if (orden.some((o, i) => i && orden[i - 1].localeCompare(o, 'es') > 0))
+      // Lo copiado palabra por palabra lleva la página de donde salió
+      const tipos = new Map(fuentesDe(doc).map((f) => [f.id, f.tipo]))
+      const sinPagina = solasPuestas.find(({ node, pos }) => {
+        const items = node.attrs.items as Item[]
+        if (items.length !== 1 || items[0].pagina) return false
+        if (!/^(libro|articulo|capitulo|tesis|informe)$/.test(tipos.get(items[0].id) ?? '')) return false
+        const $p = doc.resolve(pos)
+        const antes = $p.parent.textBetween(0, $p.parentOffset, '', '\ufffc').trimEnd()
+        return $p.parent.attrs.estilo === 'cita' || (node.attrs.modo === 'parentesis' && /[”"»]$/.test(antes))
+      })
+      if (sinPagina)
+        punto({
+          id: 'pagina',
+          estado: 'mira',
+          texto: 'Una cita textual sin página',
+          detalle: `Agrega de qué página salió: ${sinPagina.node.textContent}`,
+          pos: sinPagina.pos,
+        })
+      if (refs.some((r, i) => i && comparar(refs[i - 1].texto, r.texto) > 0))
         punto({
           id: 'orden',
           estado: 'mira',

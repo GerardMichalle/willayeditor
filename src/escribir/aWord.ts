@@ -3,6 +3,7 @@
 import type { Mark, Node } from 'prosemirror-model'
 import { TableMap } from 'prosemirror-tables'
 import { extra } from '../letras'
+import type { Trozo } from './apa'
 import { archivoDe, cargadas, cargarArchivo } from '../mobile/letras'
 import { drawing, escapeText, office, OfficeArchive, relationships, word } from '../mobile/convertOffice'
 import {
@@ -261,7 +262,11 @@ export async function aWord(doc: Node, entradas: Entrada[], marcaDeAgua: string)
     node.forEach((hijo) => {
       const l = marcasALetra(hijo.marks)
       if (extra.cabecera && l.negrita === undefined) l.negrita = true
-      dentro += corrida(hijo.isText ? texto(hijo.text!) : '<w:br/>', l)
+      // Una cita sale como texto normal: Word no la vuelve a armar con otras reglas
+      if (hijo.type === esquema.nodes.cita)
+        for (const r of hijo.attrs.trozos as Trozo[])
+          dentro += corrida(texto(r.t), r.i ? { ...l, cursiva: true } : l)
+      else dentro += corrida(hijo.isText ? texto(hijo.text!) : '<w:br/>', l)
     })
     return `<w:p>${propiedades && `<w:pPr>${propiedades}</w:pPr>`}${dentro}</w:p>`
   }
@@ -350,7 +355,7 @@ export async function aWord(doc: Node, entradas: Entrada[], marcaDeAgua: string)
               corrida('<w:instrText xml:space="preserve"> TOC \\o "1-3" \\h \\z \\u </w:instrText>') +
               corrida('<w:fldChar w:fldCharType="separate"/>')
         const fin = i === lista.length - 1 ? corrida('<w:fldChar w:fldCharType="end"/>') : ''
-        return `<w:p><w:pPr><w:pStyle w:val="TOC${e.nivel}"/></w:pPr>${inicio}${corrida(texto(e.texto + '\t' + (e.hoja + 1)))}${fin}</w:p>`
+        return `<w:p><w:pPr><w:pStyle w:val="TOC${e.nivel}"/></w:pPr>${inicio}${entradas.length ? corrida(texto(e.texto + '\t' + (e.hoja + 1))) : ''}${fin}</w:p>`
       })
       .join('')
   }

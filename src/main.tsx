@@ -99,6 +99,7 @@ import './movimiento.css'
 import { chunks, contextOf, responsePages, replacedText, type Target } from './assistantText'
 import { LETRAS, ListaAtajos } from './Atajos'
 import { Marca } from './Marca'
+import { NubeAuto } from './Nube'
 import { CREAR, NOMBRE, PRIVACIDAD, VERSION, WEB, SIN_IA } from './producto'
 import { Salida } from './Salida'
 import { MaxCara } from './Max'
@@ -1945,7 +1946,6 @@ function App() {
               <button onClick={() => toggle('file')} title="Archivo y proyecto">
                 {doc.protected && <ShieldCheck aria-label="PDF protegido" />}
                 <span>{doc.name}</span>
-                {dirty && <i className="dirty" />}
                 <ChevronDown />
               </button>
               {menu === 'file' && (
@@ -2022,6 +2022,12 @@ function App() {
                 </div>
               )}
             </div>
+            <NubeAuto
+              de={autoguardado}
+              protegido={dirty && !!doc.protected}
+              avisar={notify}
+              reintentar={autoguardado.guardarYa}
+            />
             <div className="grow" />
             {!SIN_IA && (
               <button

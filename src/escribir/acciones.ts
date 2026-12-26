@@ -1,6 +1,7 @@
 // Todo lo que se puede hacer con el texto. Cada acción es un solo paso que se puede deshacer.
-import { baseKeymap, chainCommands, exitCode } from 'prosemirror-commands'
-import { redo, undo } from 'prosemirror-history'
+import { baseKeymap, chainCommands, deleteSelection, exitCode } from 'prosemirror-commands'
+import { GapCursor } from 'prosemirror-gapcursor'
+import { closeHistory, redo, undo } from 'prosemirror-history'
 import { ellipsis, InputRule, inputRules, undoInputRule } from 'prosemirror-inputrules'
 import { Fragment, type Attrs, type Mark, type MarkType, type Node } from 'prosemirror-model'
 import {
@@ -12,17 +13,27 @@ import {
   type EditorState,
   type Transaction,
 } from 'prosemirror-state'
-import { goToNextCell, isInTable, selectedRect, TableMap } from 'prosemirror-tables'
+import {
+  CellSelection,
+  deleteTable,
+  goToNextCell,
+  isInTable,
+  selectedRect,
+  TableMap,
+} from 'prosemirror-tables'
 import { canSplit } from 'prosemirror-transform'
 import {
   ajustesDe,
   esquema,
+  esRotulo,
+  PISTAS,
   vistaDe,
   type AtributosFigura,
   type AtributosParrafo,
   type Lista,
 } from './esquema'
-import { ajustarFigura } from './arrastre'
+import { ajustarFigura, finDelConjunto, grupoDe } from './arrastre'
+import { citaElegida, type AtributosCita } from './citas'
 import { estiloDe, type Ajustes, type Alinear, type EstiloId } from './formatos'
 import { faltaTexto } from './marcas'
 import { altoUtil, anchosDe, anchoUtil } from './vistas'
@@ -72,7 +83,14 @@ const SIN_MANO = {
 }
 /** Al elegir un estilo manda el formato: se quita lo que se había cambiado a mano en ese párrafo. */
 export const ponerEstilo = (estilo: EstiloId, de: AtributosParrafo['de'] = null) =>
-  cambiarParrafos(() => ({ ...SIN_MANO, estilo, de, lista: null, nivel: 0 }))
+  cambiarParrafos((a) => ({
+    ...SIN_MANO,
+    estilo,
+    de,
+    lista: null,
+    nivel: 0,
+    ref: estilo === 'referencia' ? a.ref : null,
+  }))
 
 export const alinear = (como: Alinear): Command => {
   const texto = cambiarParrafos((a, t) => {
@@ -96,12 +114,15 @@ export const alinear = (como: Alinear): Command => {
 export const ponerLista =
   (tipo: Lista): Command =>
   (state, dispatch, view) => {
-    const todos = parrafos(state)
+    // El título de una imagen o de una tabla ya lleva su número
+    const todos = parrafos(state).filter((t) => !t.node.attrs.de)
     const quitar = todos.length > 0 && todos.every((t) => t.node.attrs.lista === tipo)
     return cambiarParrafos((a) =>
-      quitar
-        ? { lista: null, nivel: 0, izq: null, primera: null }
-        : { lista: tipo, izq: null, primera: null, estilo: a.estilo.startsWith('t') ? 'normal' : a.estilo },
+      a.de
+        ? undefined
+        : quitar
+          ? { lista: null, nivel: 0, izq: null, primera: null }
+          : { lista: tipo, izq: null, primera: null, estilo: a.estilo.startsWith('t') ? 'normal' : a.estilo },
     )(state, dispatch, view)
   }
 
@@ -134,11 +155,13 @@ function tramos(state: EditorState) {
     marcas: readonly Mark[]
     estiloNegrita: boolean
     estiloCursiva: boolean
+    cita: boolean
   }[] = []
   const ajustes = ajustesDe(state.doc)
   for (const { $from, $to } of state.selection.ranges)
     state.doc.nodesBetween($from.pos, $to.pos, (node, pos, padre) => {
-      if (!node.isText || !padre) return true
+      const cita = node.type === N.cita
+      if (!(node.isText || cita) || !padre) return true
       const e = estiloDe(ajustes.formato, padre.attrs.estilo)
       lista.push({
         desde: Math.max(pos, $from.pos),
@@ -146,6 +169,7 @@ function tramos(state: EditorState) {
         marcas: node.marks,
         estiloNegrita: e.negrita,
         estiloCursiva: e.cursiva,
+        cita,
       })
       return false
     })
@@ -239,7 +263,8 @@ export const limpiar: Command = (state, dispatch) => {
   const tr = state.tr
   for (const { $from, $to } of state.selection.ranges) tr.removeMark($from.pos, $to.pos)
   for (const { node, pos } of parrafos(state))
-    tr.setNodeMarkup(pos, undefined, { ...node.attrs, ...SIN_MANO })
+    if (Object.keys(SIN_MANO).some((k) => node.attrs[k] !== null))
+      tr.setNodeMarkup(pos, undefined, { ...node.attrs, ...SIN_MANO })
   tr.setStoredMarks([])
   dispatch?.(tr)
   return true
@@ -255,9 +280,10 @@ export const cambiarTamano =
   }
 
 export const cambiarMayusculas: Command = (state, dispatch) => {
-  const lista = tramos(state)
+  const lista = tramos(state).filter((t) => !t.cita)
   if (state.selection.empty || !lista.length) return false
   const todo = lista.map((t) => state.doc.textBetween(t.desde, t.hasta)).join('')
+  if (todo.toLocaleUpperCase('es') === todo.toLocaleLowerCase('es')) return false
   const arriba = todo !== todo.toLocaleUpperCase('es')
   const tr = state.tr
   const { from, to } = state.selection
@@ -276,9 +302,15 @@ export const cambiarMayusculas: Command = (state, dispatch) => {
 }
 
 // ---------- Bloques ----------
+/** Qué bloque de la hoja tiene el cursor o está elegido. */
+const lugarEnLaHoja = ({ selection }: EditorState) =>
+  selection instanceof NodeSelection ? selection.$from.index(0) : selection.$to.index(0)
 /** Posición donde entra un bloque nuevo: en lugar del párrafo vacío, o después del actual. */
 function lugar(state: EditorState): [number, number] {
   const { selection } = state
+  // Una imagen o una tabla no se separa de su título: lo nuevo entra después de los dos
+  const junto = finDelConjunto(state.doc, lugarEnLaHoja(state))
+  if (junto != null) return [junto, junto]
   if (selection instanceof NodeSelection && selection.node.isBlock) return [selection.to, selection.to]
   const $p = selection.$to
   const bloque = $p.node(1)
@@ -294,7 +326,8 @@ function insertar(
 ) {
   const [desde, hasta] = lugar(state)
   const viejo = hasta > desde ? state.doc.nodeAt(desde) : undefined
-  const tr = state.tr
+  // Un paso aparte: deshacer quita solo lo que se puso, no lo que se acababa de escribir
+  const tr = closeHistory(state.tr)
   // Se conserva el salto de hoja que tenía el párrafo reemplazado
   if (viejo?.attrs.salto)
     nodos = nodos.map((n, i) => (i ? n : n.type.create({ ...n.attrs, salto: true }, n.content)))
@@ -308,8 +341,8 @@ function insertar(
   return true
 }
 
-const leyenda = (de: 'figura' | 'tabla', guia: string) => N.parrafo.create({ estilo: 'leyenda', de, guia })
-const nota = () => N.parrafo.create({ estilo: 'nota', guia: 'Nota. De dónde salió, si no es tuya' })
+const leyenda = (de: 'figura' | 'tabla') => N.parrafo.create({ estilo: 'leyenda', de, guia: PISTAS[de] })
+const nota = () => N.parrafo.create({ estilo: 'nota', guia: PISTAS.nota })
 
 export const insertarTabla =
   (filas: number, columnas: number): Command =>
@@ -325,12 +358,7 @@ export const insertarTabla =
       fila(N.table_header),
       ...Array.from({ length: filas - 1 }, () => fila(N.table_cell)),
     ])
-    return insertar(
-      state,
-      dispatch,
-      [leyenda('tabla', 'Título de la tabla'), tabla, ...(apa ? [nota()] : [])],
-      1,
-    )
+    return insertar(state, dispatch, [leyenda('tabla'), tabla, ...(apa ? [nota()] : [])], 1)
   }
 
 export type FotoNueva = { src: string; w: number; h: number; alt: string }
@@ -341,7 +369,7 @@ export const insertarFigura =
     const escala = Math.min(1, anchoUtil(state.doc) / f.w, (altoUtil(state.doc) * 0.55) / f.h)
     const alinear = apa ? 'left' : 'center'
     const figura = N.figura.create({ ...f, w: f.w * escala, h: f.h * escala, alinear })
-    const titulo = leyenda('figura', 'Título de la figura')
+    const titulo = leyenda('figura')
     // En APA el título va arriba de la figura y la nota abajo; en los demás, todo abajo
     const nodos = apa
       ? [titulo, figura, nota()]
@@ -375,6 +403,15 @@ export const insertarIndice: Command = (state, dispatch) => {
 /** Corta aquí y sigue en una hoja nueva. */
 export const saltoDeHoja: Command = (state, dispatch) => {
   const { $from, empty } = state.selection
+  const enFigura = state.selection instanceof NodeSelection && state.selection.node.type === N.figura
+  const alFinDeRotulo =
+    empty && $from.depth === 1 && esRotulo($from.parent) && $from.parentOffset === $from.parent.content.size
+  const junto = enFigura || alFinDeRotulo ? finDelConjunto(state.doc, lugarEnLaHoja(state)) : undefined
+  if (junto != null) {
+    const tr = state.tr.insert(junto, N.parrafo.create({ salto: true }))
+    dispatch?.(tr.setSelection(TextSelection.create(tr.doc, junto + 1)).scrollIntoView())
+    return true
+  }
   if ($from.depth !== 1 || $from.parent.type !== N.parrafo) return false
   const tr = state.tr
   if (!empty) tr.deleteSelection()
@@ -390,7 +427,7 @@ export const saltoDeHoja: Command = (state, dispatch) => {
     const e = estiloDe(ajustesDe(state.doc).formato, a.estilo)
     const attrs = alFinal
       ? { ...N.parrafo.create().attrs, estilo: e.sigue, salto: true }
-      : { ...a, salto: true, guia: '' }
+      : { ...a, salto: true, guia: '', ref: null }
     tr.split(pos, 1, [{ type: N.parrafo, attrs }])
   }
   dispatch?.(tr.scrollIntoView())
@@ -398,6 +435,32 @@ export const saltoDeHoja: Command = (state, dispatch) => {
 }
 
 // ---------- Teclas ----------
+/** Pone el cursor en el renglón que empieza ahí si está vacío; si no, abre uno. */
+function seguirEn(tr: Transaction, pos: number) {
+  const n = tr.doc.nodeAt(pos)
+  if (!(n?.type === N.parrafo && !n.content.size && !n.attrs.salto)) tr.insert(pos, N.parrafo.create())
+  return tr.setSelection(TextSelection.create(tr.doc, pos + 1)).scrollIntoView()
+}
+/** Desde el título de una imagen o de una tabla, Enter sigue con el trabajo sin meterse entre los dos. */
+const enterEnRotulo: Command = (state, dispatch) => {
+  const { selection, doc, tr } = state
+  if (selection instanceof NodeSelection && selection.node.type === N.figura) {
+    dispatch?.(seguirEn(tr, grupoDe(doc, selection.from).hasta))
+    return true
+  }
+  const { $from, empty } = selection
+  if (!empty || $from.depth !== 1 || !esRotulo($from.parent)) return false
+  if ($from.parentOffset < $from.parent.content.size) return false
+  const pos = $from.after()
+  const sigue = doc.nodeAt(pos)
+  if (sigue?.type === N.table && $from.parent.attrs.de === 'tabla')
+    dispatch?.(tr.setSelection(Selection.near(doc.resolve(pos + 1))).scrollIntoView())
+  else if (sigue?.type === N.figura && grupoDe(doc, pos).desde < pos)
+    dispatch?.(seguirEn(tr, pos + sigue.nodeSize))
+  else dispatch?.(seguirEn(tr, pos))
+  return true
+}
+
 const enter: Command = (state, dispatch) => {
   const { $from, $to, empty } = state.selection
   if (state.selection instanceof NodeSelection) return false
@@ -442,18 +505,103 @@ const enter: Command = (state, dispatch) => {
     )
     return true
   }
-  const siguiente: AtributosParrafo = { ...a, salto: false, guia: '', de: null }
+  const siguiente: AtributosParrafo = { ...a, salto: false, guia: '', de: null, ref: null }
   if (alFinal && e.sigue !== a.estilo && !a.lista) Object.assign(siguiente, SIN_MANO, { estilo: e.sigue })
   if (!canSplit(tr.doc, pos, 1, [{ type: N.parrafo, attrs: siguiente }])) return false
   const guardadas = state.storedMarks ?? (alFinal ? $from.marks() : null)
   if (alInicio) {
     // Enter antes de la primera letra: baja el texto tal como es y deja un renglón vacío arriba
     tr.split(pos, 1, [{ type: N.parrafo, attrs: { ...a, salto: false } }])
-    tr.setNodeMarkup($pos.before(), undefined, { ...a, guia: '', de: null })
+    tr.setNodeMarkup($pos.before(), undefined, { ...a, guia: '', de: null, ref: null })
   } else tr.split(pos, 1, [{ type: N.parrafo, attrs: siguiente }])
   if (guardadas && siguiente.estilo === a.estilo) tr.ensureMarks(guardadas)
   dispatch?.(tr.scrollIntoView())
   return true
+}
+
+/** Con el cursor al lado de una cita, se borra entera. */
+const borrarCitaAl =
+  (lado: -1 | 1): Command =>
+  (state, dispatch) => {
+    const { $from, empty } = state.selection
+    const vecino = empty && (lado < 0 ? $from.nodeBefore : $from.nodeAfter)
+    if (!vecino || vecino.type !== N.cita) return false
+    dispatch?.(state.tr.delete($from.pos + Math.min(0, lado), $from.pos + Math.max(0, lado)).scrollIntoView())
+    return true
+  }
+/** Dos referencias automáticas no se pueden pegar una a la otra: el cursor pasa a la vecina. */
+const entreReferencias =
+  (lado: -1 | 1): Command =>
+  (state, dispatch) => {
+    const { $from, empty } = state.selection
+    const alBorde = $from.parentOffset === (lado < 0 ? 0 : $from.parent.content.size)
+    if (!empty || $from.depth !== 1 || !alBorde || !$from.parent.content.size) return false
+    const borde = lado < 0 ? $from.before() : $from.after()
+    const otra = lado < 0 ? state.doc.resolve(borde).nodeBefore : state.doc.resolve(borde).nodeAfter
+    if (!otra?.content.size || otra.attrs.estilo !== 'referencia') return false
+    if (!otra.attrs.ref && !$from.parent.attrs.ref) return false
+    dispatch?.(state.tr.setSelection(TextSelection.create(state.doc, borde + lado)).scrollIntoView())
+    return true
+  }
+
+/** Quita el renglón vacío donde está el cursor, que pasa al vecino de ese lado. */
+function quitarRenglon(state: EditorState, dispatch: ((tr: Transaction) => void) | undefined, lado: -1 | 1) {
+  const { $from } = state.selection
+  const [desde, hasta] = [$from.before(), $from.after()]
+  const antes = state.doc.resolve(desde).nodeBefore
+  const despues = state.doc.resolve(hasta).nodeAfter
+  const a = $from.parent.attrs as AtributosParrafo
+  const tr = state.tr
+  if (!antes && !despues) {
+    // Es lo único que hay: queda un renglón normal, sin el estilo que tenía
+    const guia = a.estilo === 'normal' ? a.guia : ''
+    const limpio = N.parrafo.create({ guia })
+    if ($from.parent.eq(limpio)) return false
+    tr.setNodeMarkup(desde, undefined, limpio.attrs)
+  } else {
+    tr.delete(desde, hasta)
+    // Lo que venía después sigue empezando en su propia hoja
+    if (a.salto && antes && despues) tr.setNodeAttribute(desde, 'salto', true)
+    const arriba = lado < 0 ? !!antes : !despues
+    const vecino = arriba ? antes! : despues!
+    const pos = arriba ? desde - vecino.nodeSize : desde
+    tr.setSelection(
+      vecino.isAtom || (vecino.type === N.table && arriba)
+        ? NodeSelection.create(tr.doc, pos)
+        : Selection.near(tr.doc.resolve(arriba ? desde - 1 : desde + 1), arriba ? -1 : 1),
+    )
+  }
+  dispatch?.(tr.scrollIntoView())
+  return true
+}
+/** El párrafo vacío donde está el cursor, si no está en una tabla. */
+const renglonVacio = ({ selection: { $from, empty } }: EditorState) =>
+  empty && $from.depth === 1 && $from.parent.type === N.parrafo && !$from.parent.content.size
+    ? $from.parent
+    : undefined
+
+/** Se deshace sola, sin arrastrar lo que se hizo un momento antes. */
+const aparte =
+  (c: Command): Command =>
+  (state, dispatch, view) =>
+    c(state, dispatch && ((tr) => dispatch(closeHistory(tr))), view)
+export const borrarTabla = aparte(deleteTable)
+/** Borra la imagen o el índice que está elegido. */
+export const borrarPieza: Command = (state, dispatch) =>
+  state.selection instanceof NodeSelection && aparte(deleteSelection)(state, dispatch)
+
+/** Con la tabla entera elegida, Retroceso la quita y Suprimir solo vacía sus celdas, como en Word. */
+const borrarTablaEntera: Command = (state, dispatch) =>
+  state.selection instanceof CellSelection &&
+  state.selection.isRowSelection() &&
+  state.selection.isColSelection() &&
+  borrarTabla(state, dispatch)
+
+const borrarAdelante: Command = (state, dispatch) => {
+  const vacio = renglonVacio(state)
+  const sigue = vacio && state.doc.resolve(state.selection.$from.after()).nodeAfter
+  if (!vacio || !(sigue || vacio.attrs.guia || esRotulo(vacio))) return false
+  return quitarRenglon(state, dispatch, 1)
 }
 
 const borrarAtras: Command = (state, dispatch) => {
@@ -465,6 +613,8 @@ const borrarAtras: Command = (state, dispatch) => {
     dispatch?.(state.tr.setNodeMarkup(pos, undefined, { ...a, ...x }).scrollIntoView())
     return true
   }
+  const vacio = renglonVacio(state)
+  if (esRotulo(vacio)) return quitarRenglon(state, dispatch, -1)
   // Primero se quita lo que lo hace especial y después se une con el de arriba
   if (a.lista) return poner(a.nivel ? { nivel: a.nivel - 1 } : { lista: null })
   if (a.izq || (a.primera ?? 0) > 0) return poner({ izq: null, primera: null })
@@ -477,6 +627,12 @@ const borrarAtras: Command = (state, dispatch) => {
     dispatch?.(tr.scrollIntoView())
     return true
   }
+  const sigue = vacio && state.doc.resolve($from.after()).nodeAfter
+  // La primera parte de la hoja también se puede quitar: si no hay otra, vuelve a ser un renglón normal
+  if (vacio && !previo && (a.guia || !sigue)) return quitarRenglon(state, dispatch, -1)
+  // Debajo de una imagen o de una tabla se va el renglón vacío y ella queda elegida
+  if (previo && previo.type !== N.parrafo && sigue?.type === N.parrafo)
+    return quitarRenglon(state, dispatch, -1)
   if (previo && previo.type !== N.parrafo) {
     dispatch?.(state.tr.setSelection(NodeSelection.create(state.doc, pos - previo.nodeSize)).scrollIntoView())
     return true
@@ -542,6 +698,22 @@ const renglon: Command = (state, dispatch) => {
   return true
 }
 
+/** Ctrl+Inicio llega siempre arriba, aunque la hoja empiece con una imagen o una tabla. */
+const alInicio: Command = (state, dispatch) => {
+  const $inicio = state.doc.resolve(0)
+  const a = state.doc.firstChild!.type === N.parrafo ? Selection.near($inicio) : new GapCursor($inicio)
+  dispatch?.(state.tr.setSelection(a).scrollIntoView())
+  return true
+}
+/** Subir desde el título de la imagen o la tabla con que empieza la hoja abre un renglón encima. */
+const abrirArriba: Command = (state, dispatch, view) => {
+  const { $from, empty } = state.selection
+  if (!empty || $from.depth !== 1 || $from.before() > 0 || !esRotulo($from.parent)) return false
+  if (view && !view.endOfTextblock('up')) return false
+  dispatch?.(seguirEn(state.tr.insert(0, N.parrafo.create()), 0))
+  return true
+}
+
 const todo: Command = (state, dispatch) => {
   dispatch?.(state.tr.setSelection(new AllSelection(state.doc)))
   return true
@@ -549,16 +721,29 @@ const todo: Command = (state, dispatch) => {
 
 export const TECLAS: Record<string, Command> = {
   ...baseKeymap,
-  Enter: chainCommands(enter, baseKeymap.Enter),
+  Enter: chainCommands(enterEnRotulo, enter, baseKeymap.Enter),
   'Shift-Enter': chainCommands(exitCode, renglon),
   'Mod-Enter': saltoDeHoja,
-  Backspace: chainCommands(undoInputRule, borrarAtras, baseKeymap.Backspace),
+  Backspace: chainCommands(
+    undoInputRule,
+    borrarTablaEntera,
+    borrarPieza,
+    borrarCitaAl(-1),
+    entreReferencias(-1),
+    borrarAtras,
+    baseKeymap.Backspace,
+  ),
+  'Mod-Backspace': chainCommands(borrarCitaAl(-1), entreReferencias(-1), baseKeymap['Mod-Backspace']),
+  Delete: chainCommands(borrarPieza, borrarCitaAl(1), entreReferencias(1), borrarAdelante, baseKeymap.Delete),
+  'Mod-Delete': chainCommands(borrarCitaAl(1), entreReferencias(1), baseKeymap['Mod-Delete']),
   Tab: tab(1),
   'Shift-Tab': tab(-1),
   'Mod-z': undo,
   'Mod-y': redo,
   'Mod-Shift-z': redo,
   'Mod-a': todo,
+  'Mod-Home': alInicio,
+  ArrowUp: abrirArriba,
   // En español, Ctrl+N y Ctrl+K son negrita y cursiva en Word, pero el navegador se queda con Ctrl+N
   'Mod-b': alternarPeso('negrita'),
   'Mod-i': alternarPeso('cursiva'),
@@ -699,6 +884,7 @@ export type Lectura = {
   despues: number
   enTabla: boolean
   figura?: AtributosFigura & { pos: number }
+  cita?: AtributosCita & { pos: number }
   puedeDeshacer: boolean
   puedeRehacer: boolean
 }
@@ -737,6 +923,7 @@ export function leer(state: EditorState): Lectura {
       selection instanceof NodeSelection && selection.node.type === N.figura
         ? { ...(selection.node.attrs as AtributosFigura), pos: selection.from }
         : undefined,
+    cita: citaElegida(state),
     puedeDeshacer: undo(state),
     puedeRehacer: redo(state),
   }

@@ -141,6 +141,7 @@ const ESCRIBIR: typeof GRUPOS = [
       ['Empezar un título', ['#', 'Espacio']],
       ['Bajar de renglón en el mismo párrafo', ['Mayús+Enter']],
       ['Pasar a otra hoja', ['Ctrl+Enter']],
+      ['Citar una fuente', ['Ctrl+Alt+C']],
     ],
   ],
   [

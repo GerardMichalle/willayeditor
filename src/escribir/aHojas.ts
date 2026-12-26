@@ -231,7 +231,8 @@ export function aHojas(view: EditorView, plan: Plan, capa: HTMLElement, primera 
         const cajas = medir(t, i, j)
         const izq = Math.min(...cajas.map((c) => c.left))
         const der = Math.max(...cajas.map((c) => c.right))
-        const texto = s.slice(i, j)
+        // El espacio que no se parte ya cumplió su trabajo: en la hoja es uno normal
+        const texto = s.slice(i, j).replaceAll('\u00a0', ' ')
         const largo = texto.trimEnd().length
         const fin = !largo
           ? izq
@@ -314,13 +315,14 @@ export function aHojas(view: EditorView, plan: Plan, capa: HTMLElement, primera 
   function parrafo(el: HTMLElement, a: AtributosParrafo, marca: Marca | undefined, enTabla: boolean) {
     const v = vistaDe(a, ajustes, enTabla)
     const estilo = estiloCss(el)
-    if (marca && el.textContent) {
+    // Con solo un tabulador no hay nada escrito que numerar
+    const primero = marca && el.textContent ? trozosDe(el)[0] : undefined
+    if (marca && primero) {
       const c = el.getBoundingClientRect()
       const { base, alto } = baseDe(estilo)
       // La marca va en el primer renglón, con la letra del estilo
       const linea = parseFloat(getComputedStyle(el).lineHeight) * PT
       const y = Y(c.top) + (linea - alto) / 2 + base
-      const primero = trozosDe(el)[0]
       if (marca.clase === 'lista') {
         const w = Math.max(18, anchoDe(marca.texto, estilo) + 4)
         const x = primero.x - w

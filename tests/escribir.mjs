@@ -313,6 +313,7 @@ try {
   // En una lista, la primera línea también se mueve en la pantalla
   await page.evaluate(() => window.escribir.focus())
   await tecla('Control+Shift+Digit8')
+  await quieto()
   await mover('Sangría de la primera línea', 1)
   const primera = (await attrs(1)).primera
   assert.ok(primera > 0)
@@ -433,7 +434,9 @@ try {
   const orden = () =>
     page.evaluate(() =>
       window.escribir.state.doc.content.content
-        .map((n) => (n.type.name === 'figura' ? 'F' : n.textContent.slice(0, 4).trim() || 'L'))
+        .map((n) =>
+          n.type.name === 'figura' ? 'F' : n.textContent.slice(0, 4).trim() || (n.attrs.de ? 'L' : '·'),
+        )
         .join(' '),
     )
   // La pista empieza donde termina el número, no encima
@@ -458,14 +461,14 @@ try {
   assert.equal(await orden(), 'Uno F L Dos Tres')
   assert.deepEqual(await llevar(60, 200, 'Escape'), [0, 0], 'Escape deja la imagen en su sitio')
   const [dx, dy] = await llevar(120, 400)
-  assert.equal(await orden(), 'Uno Dos Tres F L', 'La leyenda acompaña a la imagen')
+  assert.equal(await orden(), 'Uno Dos Tres F L ·', 'La leyenda acompaña a la imagen y queda dónde seguir')
   assert.ok(Math.abs(dx - 120) < 3 && Math.abs(dy - 400) < 3, `Queda donde se soltó: ${dx}, ${dy}`)
   assert.equal(await page.locator('.escCopia, .escLugar, .escEje').count(), 0)
   await llevar(-116, -450)
-  assert.equal(await orden(), 'Uno F L Dos Tres')
+  assert.equal(await orden(), 'Uno F L Dos Tres ·')
   assert.equal(await page.locator('.escFigura').getAttribute('data-alinear'), 'center', 'Se imanta al centro')
   await page.getByRole('toolbar', { name: 'Imagen' }).getByTitle('Bajar un párrafo').click()
-  assert.equal(await orden(), 'Uno Dos F L Tres')
+  assert.equal(await orden(), 'Uno Dos F L Tres ·')
   for (let i = 0; i < 3; i++) await tecla('Control+z')
   assert.equal(await orden(), 'Uno F L Dos Tres', 'Cada movimiento se deshace de una vez')
   assert.equal(await page.locator('[data-clase=leyenda]').getAttribute('data-marca'), 'Figura 1')
@@ -625,7 +628,9 @@ try {
   })
   await page.getByLabel('Posición').selectOption('h')
   await quieto()
-  const alta = await page.evaluate(() => window.escribir.state.doc.lastChild.attrs)
+  const alta = await page.evaluate(
+    () => window.escribir.state.doc.content.content.findLast((n) => n.type.name === 'figura').attrs,
+  )
   assert.ok(alta.h < 460 && Math.abs(alta.h / alta.w - 2) < 0.01)
   assert.deepEqual(await fuera(), [])
 
@@ -775,14 +780,22 @@ try {
   assert.deepEqual(await marcasDe('de hoy'), ['cursiva'])
   await tecla('Control+Space')
   assert.deepEqual(await marcasDe('de hoy'), [])
-  // Si se abre un PDF encima, lo escrito queda en los borradores
+  // Si se abre un PDF encima, lo escrito queda en los borradores con su nombre, aunque el equipo tarde en guardar
+  await page.evaluate(() => {
+    const { toBlob } = HTMLCanvasElement.prototype
+    HTMLCanvasElement.prototype.toBlob = function (f, ...x) {
+      toBlob.call(this, (b) => setTimeout(() => f(b), 1500), ...x)
+    }
+  })
+  await tecla('End')
+  await escribir(' lunes')
   await page
     .locator('input[type=file][accept*=pdf]')
     .first()
     .setInputFiles({ name: 'otro.pdf', mimeType: 'application/pdf', buffer: pdf.datos })
   await page.locator('.paper').first().waitFor()
   await page.getByRole('button', { name: 'Inicio' }).click()
-  await page.getByTitle('Seguir escribiendo Informe rápido de hoy').waitFor()
+  await page.getByTitle('Seguir escribiendo Informe rápido de hoy lunes').waitFor()
 
   // Enter lleva de una parte por completar a la siguiente, sin dejar renglones de más
   await abrir('Informe')
@@ -802,7 +815,7 @@ try {
   assert.equal((await bloques()).length, total + 1)
 
   // Si el equipo no deja guardar, la nube lo dice y “Inicio” no se lleva lo escrito sin avisar
-  await page.locator('.escEstado[data-estado=guardado]').waitFor()
+  await page.locator('.nube[data-estado=guardado]').waitFor()
   await page.evaluate(() => {
     window.poner = IDBObjectStore.prototype.put
     IDBObjectStore.prototype.put = () => {
@@ -810,7 +823,7 @@ try {
     }
   })
   await escribir('Más datos')
-  await page.locator('.escEstado[data-estado=fallo]').waitFor()
+  await page.locator('.nube[data-estado=fallo]').waitFor()
   await page.getByRole('button', { name: 'Inicio' }).click()
   await page.getByText('toca Inicio otra vez').waitFor()
   assert.equal(await page.locator('.escTexto').count(), 1)

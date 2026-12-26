@@ -3,6 +3,7 @@
 import { Schema, type Attrs, type Node, type NodeSpec } from 'prosemirror-model'
 import { tableNodes } from 'prosemirror-tables'
 import { extra } from '../letras'
+import { aTexto, type Trozo } from './apa'
 import {
   FORMATOS,
   NATURAL,
@@ -29,6 +30,8 @@ export type AtributosParrafo = {
   salto: boolean
   /** Qué se numera en una leyenda. */
   de: 'figura' | 'tabla' | null
+  /** En la lista de referencias, la fuente de la que sale. Sin ella, se escribió a mano. */
+  ref: string | null
   /** Pista que se ve mientras está vacío. Nunca sale en el PDF ni en Word. */
   guia: string
 }
@@ -45,8 +48,18 @@ const PARRAFO: AtributosParrafo = {
   nivel: 0,
   salto: false,
   de: null,
+  ref: null,
   guia: '',
 }
+
+/** Lo que acompaña a una imagen o a una tabla: su título y su nota. */
+export const PISTAS = {
+  figura: 'Título de la figura',
+  tabla: 'Título de la tabla',
+  nota: 'Nota. De dónde salió, si no es tuya',
+}
+export const esRotulo = (n?: Node | null) =>
+  n?.type.name === 'parrafo' && (n.attrs.estilo === 'leyenda' || n.attrs.estilo === 'nota')
 
 /** Sangría que gana cada nivel de una lista y ancho de su viñeta, en puntos. */
 export const PASO_LISTA = 18
@@ -96,7 +109,10 @@ function leerParrafo(el: HTMLElement): Attrs {
   if (propio)
     try {
       const a = JSON.parse(propio)
-      return { ...PARRAFO, ...Object.fromEntries(Object.entries(a).filter(([k]) => k in PARRAFO)) }
+      const x = { ...PARRAFO, ...Object.fromEntries(Object.entries(a).filter(([k]) => k in PARRAFO)) }
+      const pista = x.de ?? x.estilo
+      if (pista in PISTAS) x.guia = PISTAS[pista as keyof typeof PISTAS]
+      return x
     } catch {
       // Sigue como un párrafo de otro programa
     }
@@ -185,6 +201,34 @@ const figura: NodeSpec = {
   ],
 }
 
+/** Una cita: de qué fuentes sale y el texto que muestra, ya con el formato puesto. */
+const cita: NodeSpec = {
+  group: 'inline',
+  inline: true,
+  atom: true,
+  attrs: { items: { default: [] }, modo: { default: 'parentesis' }, trozos: { default: [] } },
+  leafText: (n) => aTexto(n.attrs.trozos),
+  parseDOM: [
+    {
+      tag: 'span[data-cita]',
+      getAttrs: (el: HTMLElement) => {
+        try {
+          const { items, modo, trozos } = JSON.parse(el.getAttribute('data-cita')!)
+          return Array.isArray(items) && Array.isArray(trozos) ? { items, modo, trozos } : false
+        } catch {
+          return false
+        }
+      },
+    },
+  ],
+  // Fuera del editor es texto normal: se puede pegar en Word o en un correo
+  toDOM: ({ attrs }) => [
+    'span',
+    { 'data-cita': JSON.stringify(attrs) },
+    ...(attrs.trozos as Trozo[]).map((r) => [r.i ? 'em' : 'span', r.t]),
+  ],
+}
+
 const tablas = tableNodes({
   tableGroup: 'bloque',
   cellContent: 'parrafo+',
@@ -227,7 +271,10 @@ const table: NodeSpec = {
 
 export const esquema = new Schema({
   nodes: {
-    doc: { content: 'bloque+', attrs: porDefecto(FORMATOS.libre.ajustes) },
+    doc: {
+      content: 'bloque+',
+      attrs: { ...porDefecto(FORMATOS.libre.ajustes), fuentes: { default: [] }, union: { default: '&' } },
+    },
     parrafo,
     figura,
     indice: {
@@ -243,6 +290,7 @@ export const esquema = new Schema({
     table_cell: tablas.table_cell,
     table_header: tablas.table_header,
     text: { group: 'inline' },
+    cita,
     renglon: {
       group: 'inline',
       inline: true,

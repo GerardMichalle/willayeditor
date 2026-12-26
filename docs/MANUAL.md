@@ -78,6 +78,26 @@ El editor de [formularios](FORMULARIOS.md) permite rellenar controles AcroForm. 
 
 ![Panel de edición y orden de lectura](../capturas/Columnas.png)
 
+## Escribir desde cero
+
+En **Documento en blanco** se elige un formato y se escribe directo en la hoja. Cada formato trae sus márgenes, su letra y las pistas grises de lo que va en cada parte. Las pistas no salen en el documento. Al terminar se descarga en PDF con **Ctrl+S** o en Word con **Ctrl+Mayús+S**.
+
+Una imagen o una tabla va siempre con su título y su nota. Al moverla, copiarla o cortarla van juntos. Al borrarla se van también el título y la nota que quedaron sin escribir. Si ya tenían texto, ese texto se conserva.
+
+### Citas y referencias
+
+1. Pon el cursor donde va la cita y pulsa **Citar** o **Ctrl+Alt+C**.
+2. Elige una fuente que ya tengas, o pega su DOI, su ISBN, su enlace o la referencia completa. También puedes escribir el título y buscarlo en internet, o llenar los datos a mano.
+3. Pon la página si hace falta y elige si va entre paréntesis o dentro de la oración.
+
+La lista de referencias se escribe y se ordena sola en APA 7, con sangría francesa y los títulos en cursiva. Al borrar la última cita de una fuente, su referencia también sale de la lista. Si corriges una referencia a mano, el editor la respeta mientras no cambies los datos de esa fuente.
+
+Al tocar una cita aparecen junto a ella la página, la forma de citar y el botón para borrarla. Con **Enter** se abre para cambiarla o sumarle otra fuente. En la pestaña **Fuentes** están todas las del trabajo, y ahí se elige si entre dos autores va “&” o “y”.
+
+La guía reconoce las citas escritas a mano y ofrece completarlas. Las fuentes se guardan en este equipo para usarlas en otros trabajos.
+
+Solo se consulta internet al pedirlo. Se envía únicamente el DOI, el ISBN, el enlace del video o el título buscado, a Crossref, DataCite, Open Library o YouTube. El texto del documento no se envía. Revisa siempre los datos que llegan, porque los catálogos a veces tienen errores.
+
 ## Asistente IA
 
 1. Abre el documento y pulsa **Asistente IA**. Si quieres corregir un pasaje, selecciona primero el cuadro o unas palabras dentro de él. En un escaneo, empieza por **OCR**.
@@ -164,7 +184,7 @@ El ajuste automático distingue entre papel y fotografía. Si hay dificultades p
 | Ctrl+Mayús+S | Descarga un proyecto .pliego con el PDF base actual y los cambios. Se abre desde **Abrir PDF**. |
 | Ctrl+O | Abre un PDF o proyecto. El programa avisa si hay cambios sin guardar. |
 
-Guarda antes de cerrar la pestaña. La sesión de edición se mantiene en memoria y no hay guardado automático. Los proyectos pueden contener el texto y las imágenes previas a la edición, aunque los hayas borrado. El historial de deshacer solo está disponible en la sesión abierta. No compartas un proyecto si solo quieres entregar el resultado final. Para los PDF cifrados, usa **Exportar PDF**. Se mantiene la protección y se desactiva el formato de proyecto sin cifrar. Los documentos con firmas digitales detectadas requieren una copia sin firmar.
+Los cambios se guardan solos en este equipo mientras trabajas, y quedan en **Mis borradores**, en el inicio. La nube junto al nombre del archivo lo indica: gris mientras guarda, verde cuando ya quedó y roja si no se pudo. No sube nada a internet. Un PDF con contraseña no se guarda solo, así que descárgalo antes de cerrar la pestaña. Los proyectos pueden contener el texto y las imágenes previas a la edición, aunque los hayas borrado. El historial de deshacer solo está disponible en la sesión abierta. No compartas un proyecto si solo quieres entregar el resultado final. Para los PDF cifrados, usa **Exportar PDF**. Se mantiene la protección y se desactiva el formato de proyecto sin cifrar. Los documentos con firmas digitales detectadas requieren una copia sin firmar.
 
 ## Atajos
 

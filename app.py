@@ -82,6 +82,9 @@ def secure(response):
     response.headers["Cache-Control"] = "no-store"
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["Content-Security-Policy"] = ("default-src 'self'; img-src 'self' data: blob:; "
+                                                  # Al citar se buscan los datos del libro, el artículo o el video
+                                                  "connect-src 'self' https://api.crossref.org https://api.datacite.org "
+                                                  "https://openlibrary.org https://www.youtube.com; "
                                                   "style-src 'self' 'unsafe-inline'; object-src 'none'; "
                                                   "frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
     return response

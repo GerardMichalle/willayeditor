@@ -1,5 +1,5 @@
-// Controles que aparecen junto a la tabla o la imagen que se está tocando, y se van al soltarla.
-import { useLayoutEffect, useRef, useState, type RefObject } from 'react'
+// Controles que aparecen junto a la tabla, la imagen o la cita que se está tocando, y se van al soltarla.
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import {
   AlignCenter,
   AlignLeft,
@@ -8,18 +8,17 @@ import {
   ArrowUp,
   Columns3,
   Combine,
+  Pencil,
   Rows3,
   Split,
   Trash2,
 } from 'lucide-react'
-import { deleteSelection } from 'prosemirror-commands'
-import type { Command, EditorState } from 'prosemirror-state'
+import { TextSelection, type Command, type EditorState } from 'prosemirror-state'
 import {
   addColumnAfter,
   CellSelection,
   deleteColumn,
   deleteRow,
-  deleteTable,
   isInTable,
   mergeCells,
   selectedRect,
@@ -27,10 +26,21 @@ import {
   splitCell,
 } from 'prosemirror-tables'
 import type { EditorView } from 'prosemirror-view'
-import { agregarFila, alinear, conAnchos, ponerEnTabla, type Lectura } from './acciones'
+import {
+  agregarFila,
+  alinear,
+  borrarPieza,
+  borrarTabla,
+  conAnchos,
+  ponerEnTabla,
+  type Lectura,
+} from './acciones'
 import { pasarFigura } from './arrastre'
+import type { Item } from './apa'
 import { Boton } from './Barra'
+import { borrarCita, cambiarCita, citaEn, fuentesDe } from './citas'
 import type { Lineas } from './esquema'
+import { FICHAS } from './fuentes'
 
 const LINEAS: [Lineas, string][] = [
   ['todas', 'Con líneas'],
@@ -47,13 +57,17 @@ type Props = {
   /** Cambia cuando la hoja se mueve de sitio: otro zoom, un panel que se abre… */
   vista: string
   hacer: (c: Command) => void
+  /** Abre la cita elegida para cambiarla. */
+  citar: () => void
 }
-export function Contexto({ view, state, l, superficie, vista, hacer }: Props) {
+export function Contexto({ view, state, l, superficie, vista, hacer, citar }: Props) {
   const caja = useRef<HTMLDivElement>(null)
   const [donde, setDonde] = useState<{ x: number; y: number }>()
   const enTabla = isInTable(state)
   const rect = enTabla ? selectedRect(state) : undefined
-  const pos = rect ? rect.tableStart - 1 : l.figura?.pos
+  // Una cita dentro de una tabla muestra lo suyo
+  const { cita } = l
+  const pos = cita?.pos ?? (rect ? rect.tableStart - 1 : l.figura?.pos)
   // Se coloca sobre la pieza; si no cabe arriba, se queda pegada al borde de la vista
   useLayoutEffect(() => {
     const zona = superficie.current
@@ -62,13 +76,16 @@ export function Contexto({ view, state, l, superficie, vista, hacer }: Props) {
       const el = view.nodeDOM(pos) as HTMLElement | null
       if (!el?.getBoundingClientRect || !caja.current) return
       const dentro = l.figura ? (el.querySelector('span') ?? el) : el
-      const c = dentro.getBoundingClientRect()
+      // Una cita partida en dos renglones se señala donde empieza
+      const c = cita
+        ? (dentro.getClientRects()[0] ?? el.getBoundingClientRect())
+        : dentro.getBoundingClientRect()
       const z = zona.getBoundingClientRect()
       const w = caja.current.offsetWidth
       const visible = c.bottom > z.top + 60 && c.top < z.bottom - 30
       const arriba = z.top + 34
       // Arriba de una imagen que ya toca el borde la taparía: pasa debajo
-      const debajo = !!l.figura && c.top - 48 < arriba && c.bottom + 54 < z.bottom
+      const debajo = (!!l.figura || !!cita) && c.top - 48 < arriba && c.bottom + 54 < z.bottom
       setDonde(
         visible
           ? {
@@ -90,20 +107,46 @@ export function Contexto({ view, state, l, superficie, vista, hacer }: Props) {
   }, [pos, state.doc, vista])
   if (pos == null) return null
   const varias = state.selection instanceof CellSelection && state.selection.ranges.length > 1
-  /** Quitar la última fila o columna es quitar la tabla. */
-  const borrarTabla: Command = (s, d) => deleteTable(s, d)
   return (
     <div
       ref={caja}
       className="escContexto"
       role="toolbar"
-      aria-label={enTabla ? 'Tabla' : 'Imagen'}
+      aria-label={cita ? 'Cita' : enTabla ? 'Tabla' : 'Imagen'}
       style={donde ? { left: donde.x, top: donde.y } : { visibility: 'hidden' }}
       onMouseDown={(e) => {
-        if ((e.target as HTMLElement).tagName !== 'SELECT') e.preventDefault()
+        if (!/^(SELECT|INPUT)$/.test((e.target as HTMLElement).tagName)) e.preventDefault()
       }}
     >
-      {rect ? (
+      {cita ? (
+        <>
+          {(
+            [
+              ['parentesis', '(Autor, año)', 'Entre paréntesis'],
+              ['narrativa', 'Autor (año)', 'Dentro de la oración'],
+            ] as const
+          ).map(([id, n, titulo]) => (
+            <Boton
+              key={id}
+              titulo={titulo}
+              activo={cita.modo === id}
+              hacer={() => hacer(cambiarCita(cita.pos, { modo: id }))}
+            >
+              {n}
+            </Boton>
+          ))}
+          <i className="separator" />
+          {cita.items.length === 1 && conPagina(state, cita.items[0]) && (
+            <PaginaCita key={cita.pos} view={view} pos={cita.pos} item={cita.items[0]} />
+          )}
+          <Boton titulo="Cambiar la cita" tecla="Enter" hacer={citar}>
+            <Pencil />
+          </Boton>
+          <Boton titulo="Borrar la cita" hacer={() => hacer(borrarCita(cita.pos))}>
+            <Trash2 />
+          </Boton>
+        </>
+      ) : rect ? (
         <>
           <button title="Agregar una fila debajo" onClick={() => hacer(agregarFila(rect.bottom))}>
             <Rows3 />
@@ -190,11 +233,51 @@ export function Contexto({ view, state, l, superficie, vista, hacer }: Props) {
             <ArrowDown />
           </Boton>
           <i className="separator" />
-          <Boton titulo="Borrar la imagen" hacer={() => hacer(deleteSelection)}>
+          <Boton titulo="Borrar la imagen" hacer={() => hacer(borrarPieza)}>
             <Trash2 />
           </Boton>
         </>
       )}
     </div>
+  )
+}
+
+const conPagina = (state: EditorState, { id }: Item) => {
+  const f = fuentesDe(state.doc).find((x) => x.id === id)
+  return !!f && !FICHAS[f.tipo].soloTexto
+}
+/** La página se escribe aquí mismo y entra en la cita al terminar. */
+function PaginaCita({ view, pos, item }: { view: EditorView; pos: number; item: Item }) {
+  const [v, setV] = useState(item.pagina ?? '')
+  useEffect(() => setV(item.pagina ?? ''), [item])
+  const guardar = () => {
+    const x = v.trim()
+    const ahora = view.isDestroyed ? undefined : citaEn(view.state.doc, pos)?.items
+    if (ahora?.[0]?.id !== item.id || (ahora[0].pagina ?? '') === x) return
+    cambiarCita(pos, { items: [{ ...item, pagina: x || undefined }] })(view.state, view.dispatch)
+  }
+  const alIrse = useRef(guardar)
+  alIrse.current = guardar
+  useEffect(() => () => alIrse.current(), [])
+  return (
+    <label className="paginaCita">
+      Página
+      <input
+        value={v}
+        maxLength={30}
+        placeholder="Nº"
+        title="15, 15-20, párr. 3, cap. 2 o 1:25"
+        onChange={(e) => setV(e.target.value)}
+        onBlur={guardar}
+        onKeyDown={(e) => {
+          if (e.key !== 'Enter' && e.key !== 'Escape') return
+          e.preventDefault()
+          e.stopPropagation()
+          if (e.key === 'Enter') guardar()
+          view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, pos + 1)))
+          view.focus()
+        }}
+      />
+    </label>
   )
 }

@@ -122,6 +122,7 @@ Object.assign(casos, {
   navegar: 'como paso a la siguiente pagina|cuantas paginas tiene mi pdf|quiero ver dos paginas',
   herramientas: 'no veo el boton de herramientas',
   estructura: 'para que sirve estructura',
+  citas: 'como cito un libro|quiero citar una pagina web|hacer la bibliografia|poner las referencias|tengo el doi',
   apa: 'mi tesis|hacer un trabajo en apa|normas apa|quiero hacer mi documento en apa 7',
   ensayo: 'quiero hacer un ensayo',
   letras: 'que letras hay|quiero mas fuentes|poner letra a mano|letra bonita',

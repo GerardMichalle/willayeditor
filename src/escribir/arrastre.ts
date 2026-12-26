@@ -1,12 +1,14 @@
 // Llevar una imagen a cualquier parte de la hoja, junto con su título y su nota.
 // Donde hay texto, entra entre dos párrafos y el resto se acomoda; donde está vacío, se queda donde se suelta.
 import { closeHistory } from 'prosemirror-history'
-import type { Node } from 'prosemirror-model'
-import { NodeSelection, type Command, type Transaction } from 'prosemirror-state'
+import { Fragment, Slice, type Node } from 'prosemirror-model'
+import { NodeSelection, Plugin, type Command, type Transaction } from 'prosemirror-state'
+import { Mapping } from 'prosemirror-transform'
 import type { EditorView } from 'prosemirror-view'
 import {
   AIRE,
   ajustesDe,
+  esRotulo,
   espacios,
   esquema,
   izquierdaDe,
@@ -79,6 +81,101 @@ function conjuntosDe(doc: Node): { i: number; n: number }[] {
   })
   return salida
 }
+
+/** El renglón vacío del final solo está para seguir escribiendo: la imagen no se pone debajo de él. */
+const esElFinal = (doc: Node, k: number) => {
+  const n = doc.child(k)
+  return k > 0 && k === doc.childCount - 1 && n.type === PARRAFO && !n.content.size && !n.attrs.salto
+}
+
+/** Dónde termina lo que va junto con este bloque, si acompaña a una imagen o a una tabla. */
+export function finDelConjunto(doc: Node, k: number): number | undefined {
+  const o = conjuntosDe(doc).find((o) => k >= o.i && k < o.i + o.n)
+  if (!o) return
+  let pos = 0
+  for (let i = 0; i < o.i + o.n; i++) pos += doc.child(i).nodeSize
+  return pos
+}
+
+const vacio = (n?: Node | null) => esRotulo(n) && !n!.content.size
+const piezas = (doc: Node) => {
+  let n = 0
+  doc.forEach((x) => void (x.type !== PARRAFO && n++))
+  return n
+}
+
+/** Al irse una imagen, una tabla o el índice, lo que solo estaba para acompañarlos se va también. */
+function quitarSobrantes(antes: Node, tr: Transaction, mapa: Mapping) {
+  const { doc } = tr
+  const inicio: number[] = []
+  antes.forEach((_, pos) => void inicio.push(pos))
+  const seFue = (k: number) => mapa.mapResult(inicio[k], 1).deleted
+  const sobran = new Set<number>()
+  const saltos: number[] = []
+  const grupos = conjuntosDe(antes)
+  antes.forEach((n, _, k) => {
+    if (n.type !== esquema.nodes.indice) return
+    const titulo = k > 0 && antes.child(k - 1).attrs.estilo === 'titulo' ? 1 : 0
+    grupos.push({ i: k - titulo, n: 1 + titulo })
+  })
+  for (const { i, n } of grupos) {
+    const suyos = Array.from({ length: n }, (_, j) => i + j)
+    const pieza = suyos.find((k) => antes.child(k).type !== PARRAFO)!
+    if (!seFue(pieza)) continue
+    const acompana = suyos.filter((k) => k !== pieza && !seFue(k))
+    const indice = antes.child(pieza).type === esquema.nodes.indice
+    const solos = acompana.filter((k) => {
+      const ahora = doc.nodeAt(mapa.map(inicio[k], 1))
+      return indice ? /^índice$/i.test(ahora?.textContent.trim() ?? '') : vacio(ahora)
+    })
+    solos.forEach((k) => sobran.add(mapa.map(inicio[k], 1)))
+    // Si abría una hoja, ahora la abre lo que venía después. Solo cuando no se borró nada más
+    const sigue = i + n
+    if (
+      antes.child(i).attrs.salto &&
+      solos.length === acompana.length &&
+      i > 0 &&
+      sigue < antes.childCount &&
+      !seFue(i - 1) &&
+      !seFue(sigue)
+    )
+      saltos.push(mapa.map(inicio[sigue], 1))
+  }
+  for (const pos of saltos) if (doc.nodeAt(pos)) tr.setNodeAttribute(pos, 'salto', true)
+  if (sobran.size >= doc.childCount) tr.insert(doc.content.size, PARRAFO.create())
+  for (const pos of [...sobran].sort((a, b) => b - a)) tr.delete(pos, pos + doc.nodeAt(pos)!.nodeSize)
+}
+
+/** Copiar o cortar una imagen se lleva también su título y su nota. */
+function copiar(view: EditorView, e: ClipboardEvent) {
+  const { selection, doc } = view.state
+  if (!e.clipboardData || !(selection instanceof NodeSelection) || selection.node.type !== FIGURA)
+    return false
+  const g = grupoDe(doc, selection.from)
+  const { dom, text } = view.serializeForClipboard(new Slice(Fragment.from(g.nodos), 0, 0))
+  e.preventDefault()
+  e.clipboardData.clearData()
+  e.clipboardData.setData('text/html', dom.innerHTML)
+  e.clipboardData.setData('text/plain', text)
+  if (e.type === 'cut') view.dispatch(closeHistory(view.state.tr).delete(g.desde, g.hasta).scrollIntoView())
+  return true
+}
+
+/** Mantiene juntas las piezas con lo que las acompaña y deja siempre un renglón al final para seguir. */
+export const conjuntos = () =>
+  new Plugin({
+    appendTransaction(trs, { doc: antes }, { doc, tr }) {
+      if (doc === antes || trs.some((t) => t.getMeta('history$'))) return null
+      if (piezas(doc) < piezas(antes))
+        quitarSobrantes(antes, tr, new Mapping(trs.flatMap((t) => t.mapping.maps)))
+      const n = tr.doc.childCount
+      const fin = tr.doc.child(n - 1)
+      const suelto = esRotulo(fin) && (fin.attrs.de || (n > 1 && tr.doc.child(n - 2).type !== PARRAFO))
+      if (fin.type !== PARRAFO || suelto) tr.insert(tr.doc.content.size, PARRAFO.create())
+      return tr.docChanged ? tr : null
+    },
+    props: { handleDOMEvents: { copy: copiar, cut: copiar } },
+  })
 
 const dos = (n: number) => Math.round(n * 100) / 100
 /** Deja el título y la nota debajo (o encima) de la imagen, no en el centro de la hoja. */
@@ -193,7 +290,7 @@ export const pasarFigura =
     if (!(selection instanceof NodeSelection) || selection.node.type !== FIGURA) return false
     const g = grupoDe(doc, selection.from)
     const vecino = sentido < 0 ? g.i - 1 : g.i + g.n
-    if (vecino < 0 || vecino >= doc.childCount) return false
+    if (vecino < 0 || vecino >= doc.childCount || (sentido > 0 && esElFinal(doc, vecino))) return false
     // Si al lado hay otra imagen o una tabla, se pasa entera con su título
     const o = conjuntosDe(doc).find((o) => vecino >= o.i && vecino < o.i + o.n) ?? { i: vecino, n: 1 }
     const i = sentido < 0 ? o.i : o.i + o.n
@@ -228,15 +325,15 @@ export function llevar(view: EditorView, pos: number, marco: HTMLElement, e: Poi
   const suyos: HTMLElement[] = []
   const cajas: Caja[] = []
   const grupo = { arriba: 0, alto: 0 }
-  const conjuntos: { i: number; n: number }[] = []
+  const juntos: { i: number; n: number }[] = []
   const medir = () => {
-    conjuntos.push(...conjuntosDe(doc))
+    juntos.push(...conjuntosDe(doc))
     doc.forEach((node, p, i) => {
       const el = view.nodeDOM(p) as HTMLElement
       const c = el.getBoundingClientRect()
       const corrido = node.type === PARRAFO ? subida(vistaDe(node.attrs as AtributosParrafo, ajustes)) : 0
       const caja = { i, arriba: aqui(0, c.top).y + corrido, abajo: aqui(0, c.bottom).y + corrido }
-      if (i < g.i || i >= g.i + g.n) return void cajas.push(caja)
+      if (i < g.i || i >= g.i + g.n) return void (esElFinal(doc, i) || cajas.push(caja))
       suyos.push(el)
       if (i === g.i) grupo.arriba = caja.arriba
       grupo.alto = caja.abajo - grupo.arriba
@@ -303,7 +400,7 @@ export function llevar(view: EditorView, pos: number, marco: HTMLElement, e: Poi
       i = antes ? sobre.i : sobre.i + 1
     } else i = (cajas.findLast((c) => c.abajo <= y)?.i ?? -1) + 1
     // Entre un título y su figura o su tabla no se mete nada: va antes o después de los dos
-    const junto = !propio(i) && conjuntos.find((o) => i > o.i && i < o.i + o.n)
+    const junto = !propio(i) && juntos.find((o) => i > o.i && i < o.i + o.n)
     if (junto) {
       const primera = cajas.find((c) => c.i === junto.i)!
       const ultima = cajas.findLast((c) => c.i < junto.i + junto.n)!

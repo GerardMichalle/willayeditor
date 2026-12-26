@@ -25,6 +25,8 @@ export type Corte = {
   aire?: number
   /** En un índice, el renglón que pasa a la otra hoja. */
   n?: number
+  /** En una cita que cruza de hoja, la letra donde se parte. */
+  dentro?: number
 }
 export type Entrada = { texto: string; nivel: number; pos: number; hoja: number }
 export type Plan = { cortes: Corte[]; entradas: Entrada[]; hojas: number }
@@ -45,7 +47,14 @@ export const zoomDe = (view: EditorView) => Number(view.dom.style.getPropertyVal
 
 // ---------- Medidas ----------
 type Renglon = { arriba: number; abajo: number }
-type Medida = { clave: string; alto: number; renglones?: Renglon[]; trozos?: Renglon[] }
+type Medida = {
+  clave: string
+  alto: number
+  renglones?: Renglon[]
+  trozos?: Renglon[]
+  /** Dónde empieza cada renglón que ya se buscó, contando desde el párrafo. */
+  inicios?: Map<number, { pos: number; dentro?: number }>
+}
 const medidasHechas = new WeakMap<Node, Medida>()
 
 const huecosDe = (el: Element) =>
@@ -68,7 +77,8 @@ export function cajaDe(view: EditorView, pos: number): DOMRect | undefined {
     return cajas[cajas.length - 1]
   }
   const hijo = node.childNodes[offset]
-  if (hijo instanceof HTMLElement) return hijo.getBoundingClientRect()
+  // Una cita puede ocupar dos renglones: cuenta donde empieza
+  if (hijo instanceof HTMLElement) return hijo.getClientRects()[0] ?? hijo.getBoundingClientRect()
 }
 
 /** Renglones de un párrafo, sin contar los huecos de salto de hoja que ya tenga puestos. */
@@ -122,7 +132,7 @@ function renglonesDe(node: Node, el: HTMLElement, alto: number, ajustes: Ajustes
   return salida
 }
 
-/** Primera posición del renglón `n` de un párrafo. */
+/** Primera posición del renglón `n` de un párrafo; si cae dentro de una cita, también la letra. */
 function inicioDe(
   view: EditorView,
   pos: number,
@@ -131,14 +141,13 @@ function inicioDe(
   renglones: Renglon[],
   n: number,
   z: number,
-) {
+): { pos: number; dentro?: number } {
   const base = el.getBoundingClientRect().top
   const huecos = huecosDe(el)
   const limite = renglones[n].arriba
-  const altura = (p: number) => {
-    const c = cajaDe(view, p)
-    return c ? ((c.top + c.height / 2 - base - encima(huecos, c.top)) / z) * PT : Infinity
-  }
+  const alto = (c?: DOMRect) =>
+    c ? ((c.top + c.height / 2 - base - encima(huecos, c.top)) / z) * PT : Infinity
+  const altura = (p: number) => alto(cajaDe(view, p))
   let lo = pos + 1,
     hi = pos + node.nodeSize - 1
   while (lo < hi) {
@@ -146,7 +155,24 @@ function inicioDe(
     if (altura(mitad) > limite) hi = mitad
     else lo = mitad + 1
   }
-  return lo
+  if (view.state.doc.resolve(lo).nodeBefore?.type === esquema.nodes.cita) {
+    const cita = view.nodeDOM(lo - 1) as HTMLElement
+    const paseo = document.createTreeWalker(cita, NodeFilter.SHOW_TEXT)
+    let van = 0
+    for (let t = paseo.nextNode(); t; t = paseo.nextNode()) {
+      const largo = t.nodeValue!.length
+      for (let i = 0; i < largo; i++) {
+        rango.setStart(t, i)
+        rango.setEnd(t, i + 1)
+        // Un espacio al final del renglón no tiene sitio propio
+        const cajas = rango.getClientRects()
+        if (t.nodeValue![i] !== ' ' && alto(cajas[cajas.length - 1]) > limite)
+          return { pos: lo - 1, dentro: van + i }
+      }
+      van += largo
+    }
+  }
+  return { pos: lo }
 }
 
 function medir(view: EditorView, node: Node, pos: number, clave: string, z: number): Medida {
@@ -227,6 +253,17 @@ function repartir(view: EditorView): Plan {
     b.m.renglones ??= renglonesDe(b.node, view.nodeDOM(b.pos) as HTMLElement, b.m.alto, ajustes, z)
     return b.m.renglones
   }
+  /** El comienzo de un renglón se busca una vez: mientras el párrafo no cambie, sigue en el mismo sitio. */
+  const dondeEmpieza = (b: Bloque, partes: Renglon[], n: number) => {
+    const hechos = (b.m.inicios ??= new Map())
+    let x = hechos.get(n)
+    if (!x) {
+      const { pos, dentro } = inicioDe(view, b.pos, b.node, view.nodeDOM(b.pos) as HTMLElement, partes, n, z)
+      x = { pos: pos - b.pos, dentro }
+      hechos.set(n, x)
+    }
+    return { ...x, pos: b.pos + x.pos }
+  }
   /** Lo menos que puede quedar de un bloque al final de una hoja. */
   const minimo = (b: Bloque) => {
     if (b.junto) return b.m.alto
@@ -300,12 +337,7 @@ function repartir(view: EditorView): Plan {
         let pos = b.pos + 1
         for (let f = 0; f < n; f++) pos += b.node.child(f).nodeSize
         cortes.push({ pos, alto: hueco, tipo: 'fila' })
-      } else
-        cortes.push({
-          pos: inicioDe(view, b.pos, b.node, view.nodeDOM(b.pos) as HTMLElement, partes, n, z),
-          alto: hueco,
-          tipo: 'linea',
-        })
+      } else cortes.push({ ...dondeEmpieza(b, partes, n), alto: hueco, tipo: 'linea' })
       desde = n
       y = 0
       arriba = 0
@@ -376,7 +408,8 @@ function dibujar(doc: Node, plan: Plan) {
   const lista: Decoration[] = []
   for (const c of plan.cortes) {
     const clave = c.tipo + c.alto.toFixed(2)
-    if (c.tipo === 'linea')
+    if (c.dentro != null) lista.push(Decoration.node(c.pos, c.pos + 1, {}, { corte: c }))
+    else if (c.tipo === 'linea')
       lista.push(Decoration.widget(c.pos, hueco(c.alto), { side: -1, key: clave, ignoreSelection: true }))
     else if (c.tipo === 'fila') {
       const tabla = doc.resolve(c.pos).parent
@@ -410,7 +443,7 @@ function dibujar(doc: Node, plan: Plan) {
 }
 
 const firma = (p: Plan) =>
-  p.cortes.map((c) => [c.pos, c.tipo, c.alto.toFixed(1), c.n ?? ''].join()).join(';') +
+  p.cortes.map((c) => [c.pos, c.tipo, c.alto.toFixed(1), c.n ?? c.dentro ?? ''].join()).join(';') +
   '#' +
   p.entradas.map((e) => [e.pos, e.hoja, e.nivel, e.texto].join()).join(';')
 

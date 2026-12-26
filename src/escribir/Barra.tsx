@@ -26,6 +26,7 @@ import {
   Superscript,
   Table as TableIcon,
   TableOfContents,
+  Quote,
   Type,
   Underline,
   Undo2,
@@ -80,7 +81,9 @@ const ALINEAR: [Alinear, string, typeof AlignLeft, string][] = [
   ['justify', 'Justificar', AlignJustify, 'Ctrl+Mayús+J'],
 ]
 const INTERLINEAR = [1, 1.15, 1.5, 2, 2.5, 3]
-export const numero = (n: number, dec = 2) => n.toLocaleString('es-PE', { maximumFractionDigits: dec })
+// Se guardan ya armados: crear uno en cada tecla se nota en una computadora lenta
+const CON = [0, 1, 2].map((dec) => new Intl.NumberFormat('es-PE', { maximumFractionDigits: dec }))
+export const numero = (n: number, dec = 2) => CON[dec].format(n)
 
 export const Boton = ({
   titulo,
@@ -113,6 +116,7 @@ export type PropsBarra = {
   formato: FormatoId
   hacer: (c: Command) => void
   foto: () => void
+  citar: () => void
   hayIndice: boolean
   zoom: number
   ponerZoom: (z: number | 'ancho' | 'auto') => void
@@ -150,6 +154,7 @@ export const Barra = memo(function Barra({
   formato,
   hacer,
   foto,
+  citar,
   hayIndice,
   zoom,
   ponerZoom,
@@ -453,6 +458,16 @@ export const Barra = memo(function Barra({
           </Menu>
         </div>
         <div className="isla insertar">
+          <Boton
+            titulo={l.cita ? 'Cambiar la cita' : 'Citar una fuente'}
+            tecla="Ctrl+Alt+C"
+            activo={!!l.cita}
+            hacer={citar}
+          >
+            <Quote />
+            <span>Citar</span>
+          </Boton>
+          <i className="separator" />
           <Boton titulo="Insertar imagen" hacer={foto}>
             <ImageIcon />
           </Boton>
