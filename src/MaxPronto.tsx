@@ -1,4 +1,6 @@
-import { lazy, Suspense, useRef, useState, type CSSProperties } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties } from 'react'
+import { X } from 'lucide-react'
+import { MaxCara } from './Max'
 import { duracion, MaxDemo, muestras } from './MaxDemo'
 import { MaxEscena } from './MaxEscena'
 import { EN_ESTA_PC } from './producto'
@@ -23,8 +25,36 @@ const usadasAntes = () => {
   }
 }
 
-/** Presentación de Max AI mientras no está disponible: ejemplos escritos a mano, y así lo dice, y dos pruebas de verdad. */
-export function MaxPronto({ visible, ...documento }: { visible: boolean } & EnDocumento) {
+type Props = { visible: boolean } & EnDocumento
+
+/** El panel de Max AI mientras no está disponible, junto a un PDF o a la hoja que se está escribiendo. */
+export function PanelPronto({ cerrar, ...resto }: Props & { cerrar: () => void }) {
+  return (
+    <aside
+      className="assistant"
+      style={{ display: resto.visible ? 'flex' : 'none' }}
+      onKeyDown={(e) => {
+        e.stopPropagation()
+        if (e.key === 'Escape') cerrar()
+      }}
+    >
+      <div className="sideTitle">
+        <MaxCara />
+        Max AI
+        <div className="grow" />
+        <button title="Cerrar asistente" onClick={cerrar}>
+          <X />
+        </button>
+      </div>
+      <div className="aiScroll maxEscena">
+        <MaxPronto {...resto} />
+      </div>
+    </aside>
+  )
+}
+
+/** Presentación de Max: ejemplos escritos a mano, y así lo dice, y dos pruebas de verdad. */
+function MaxPronto({ visible, ...documento }: Props) {
   const [n, setN] = useState(0)
   /** Al tocar un botón se vuelve a ver su ejemplo, aunque sea el mismo */
   const [vez, setVez] = useState(0)
@@ -34,6 +64,10 @@ export function MaxPronto({ visible, ...documento }: { visible: boolean } & EnDo
   const [probando, setProbando] = useState(false)
   const [usadas, setUsadas] = useState(usadasAntes)
   const quedan = Math.max(0, PRUEBAS - usadas)
+  // Las pruebas son dos en total: pudo gastar alguna en el otro editor
+  useEffect(() => {
+    if (visible) setUsadas((u) => Math.max(u, usadasAntes()))
+  }, [visible])
   const escena = useRef<{ trabajar: (si: boolean) => void }>(null)
   const alTrabajar = (si: boolean) => {
     setTeclea(si)

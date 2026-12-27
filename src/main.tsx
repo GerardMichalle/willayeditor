@@ -203,7 +203,7 @@ const HAY_CREA = CREAR && !!traerCrea
 const MaxCrea = lazy(() => traerCrea().then((m) => ({ default: m.MaxCrea })))
 // Escribir desde cero: se descarga solo al usarlo
 const Escribir = lazy(() => import('./escribir/Escribir').then((m) => ({ default: m.Escribir })))
-const MaxManos = lazy(() => import('./MaxManos').then((m) => ({ default: m.MaxManos })))
+const MaxEnPdf = lazy(() => import('./MaxEnPdf').then((m) => ({ default: m.MaxEnPdf })))
 function App() {
   const [format, setFormat] = useState<ExportKind>('png')
   const [wordView, setWordView] = useState('editable')
@@ -2756,7 +2756,7 @@ function App() {
       </Salida>
       {manos && (
         <Suspense fallback={null}>
-          <MaxManos
+          <MaxEnPdf
             acciones={manos.acciones}
             pages={pages}
             // Todo lo que hace Max se deshace de una vez

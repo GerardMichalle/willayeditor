@@ -7,6 +7,16 @@ import { readingOrder } from './structureModel'
 export type Hace = 'cambia' | 'resalta' | 'subraya' | 'tacha' | 'borra' | 'busca'
 /** Dónde actuar: letras `at` a `at + largo` del cuadro `id`, tal como está el documento al empezar. */
 export type Accion = { hace: Hace; pagina: number; id: string; at: number; largo: number; por?: string }
+/** ¿Cambia el texto, o solo lo marca? */
+export const escribe = (a: Accion) => a.hace === 'cambia' || a.hace === 'borra'
+/** Lo que Max cuenta al terminar. */
+export function resumen(hechas: Accion[], total: number, detenido: boolean) {
+  const n = hechas.length
+  if (!n) return 'No cambié nada'
+  if (hechas.every((a) => a.hace === 'busca')) return `Está en la página ${hechas[0].pagina + 1}`
+  if (detenido && n < total) return `Me detuve. Alcancé a hacer ${n} de ${total} cambios`
+  return n === 1 ? 'Listo, 1 cambio' : `Listo, ${n} cambios`
+}
 export type Orden = { acciones: Accion[]; error?: undefined } | { acciones?: undefined; error: string }
 type Sitio = Omit<Accion, 'hace'> & { texto: string }
 
@@ -55,7 +65,25 @@ const CLASES: [RegExp, Tipo | 'correo' | 'telefono' | 'dni' | 'ruc' | 'titulo'][
 ]
 const PLURAL = /^(?:todas?|todos?|las|los)\s|s$/u
 
-type Cuadro = { pagina: number; id: string; text: string; llano: string; size: number }
+export type Cuadro = {
+  pagina: number
+  id: string
+  text: string
+  llano: string
+  size: number
+  /** Si el documento dice cuál es su título. En un PDF no se sabe: es el texto más grande de la primera página */
+  titulo?: boolean
+}
+/** Un documento visto como texto corrido: los cuadros de un PDF o los párrafos de la hoja que se está escribiendo. */
+export type Lectura = {
+  hojas: number
+  /** Qué decir si no hay texto; vacío si lo hay */
+  vacio: string
+  /** `solo`: nada más lo que está en esa hoja */
+  cuadros: (solo?: number) => Cuadro[]
+  /** ¿Sale de una fuente? Las citas y la lista de referencias se arman solas: no se cambian letra por letra */
+  deFuente?: (texto: string) => boolean
+}
 function cuadros(pages: Sheet[], solo?: number): Cuadro[] {
   return pages.flatMap((p, pagina) =>
     solo !== undefined && solo !== pagina
@@ -65,6 +93,16 @@ function cuadros(pages: Sheet[], solo?: number): Cuadro[] {
           .map((b) => ({ pagina, id: b.id, text: b.text, llano: llano(b.text), size: b.size })),
   )
 }
+const lecturaDe = (doc: Sheet[] | Lectura): Lectura =>
+  Array.isArray(doc)
+    ? {
+        hojas: doc.length,
+        vacio: doc.some((p) => p.blocks.some((b) => b.kind === 'text' && b.text.trim()))
+          ? ''
+          : 'Este documento no tiene texto para editar. Si es un escaneo, usa primero OCR',
+        cuadros: (solo) => cuadros(doc, solo),
+      }
+    : doc
 const sitio = (c: Cuadro, at: number, largo: number): Sitio => ({
   pagina: c.pagina,
   id: c.id,
@@ -88,6 +126,11 @@ function literal(lista: Cuadro[], busca: string): Sitio[] {
 }
 function deClase(lista: Cuadro[], clase: (typeof CLASES)[number][1]): Sitio[] {
   if (clase === 'titulo') {
+    if (lista.some((c) => c.titulo !== undefined)) {
+      // En un trabajo con portada, el título se repite donde empieza el texto
+      const suyos = lista.filter((c) => c.titulo)
+      return suyos.filter((c) => c.llano === suyos[0].llano).map((c) => sitio(c, 0, c.text.length))
+    }
     const primera = lista.filter((c) => c.pagina === lista[0]?.pagina)
     const mayor = primera.reduce<Cuadro | undefined>(
       (a, c) => (!a || c.size > a.size + 0.1 ? c : a),
@@ -189,7 +232,11 @@ function comoEstaba(texto: string, pedido: string, nuevo: string) {
 }
 
 type Cambio = { sitios: Sitio[]; viejo: string; nuevo: string }
-function leerCambio(lista: Cuadro[], frase: string): Cambio | string | undefined {
+function leerCambio(
+  lista: Cuadro[],
+  frase: string,
+  noEncuentro: (texto: string) => string,
+): Cambio | string | undefined {
   const plana = llano(frase)
   const limpiar = (s: string) => {
     const t = sinComillas(s)
@@ -235,27 +282,31 @@ function leerCambio(lista: Cuadro[], frase: string): Cambio | string | undefined
       if (sale) return sale
     }
   }
-  return aviso ?? (noEsta && `No encuentro “${noEsta}” en tu documento`)
+  return aviso ?? (noEsta && noEncuentro(noEsta))
 }
 
 export const NO_ENTIENDO =
   'No entendí bien. Dímelo de forma sencilla, por ejemplo “cambia Juan por Ana” o “resalta las fechas”'
 
 /** Entiende el pedido y ubica cada cambio. `actual`: página que se está viendo. */
-export function entender(pedido: string, pages: Sheet[], actual = 0): Orden {
-  if (!pages.some((p) => p.blocks.some((b) => b.kind === 'text' && b.text.trim())))
-    return { error: 'Este documento no tiene texto para editar. Si es un escaneo, usa primero OCR' }
+export function entender(pedido: string, doc: Sheet[] | Lectura, actual = 0): Orden {
+  const { hojas, vacio, cuadros, deFuente } = lecturaDe(doc)
+  if (vacio) return { error: vacio }
+  const noEncuentro = (t: string) =>
+    deFuente?.(t)
+      ? `“${t}” viene de una fuente que citas. Cámbiala en la pestaña “Fuentes”`
+      : `No encuentro “${t}” en tu documento`
   let texto = pedido.trim().replace(/^[¿¡\s]+|[\s.!?]+$/g, '')
   let solo: number | undefined
   const pagina = PAGINA.exec(llano(texto))
   const aqui = pagina ?? AQUI.exec(llano(texto))
   if (aqui) {
     solo = pagina ? Number(pagina[1]) - 1 : actual
-    if (!pages[solo])
-      return { error: `Tu documento tiene ${pages.length} ${pages.length === 1 ? 'página' : 'páginas'}` }
+    if (solo < 0 || solo >= hojas)
+      return { error: `Tu documento tiene ${hojas} ${hojas === 1 ? 'página' : 'páginas'}` }
     texto = texto.slice(0, aqui.index) + texto.slice(aqui.index + aqui[0].length)
   }
-  const lista = cuadros(pages, solo)
+  const lista = cuadros(solo)
   const corte = new RegExp(
     `\\s*[;\\n]\\s*|,?\\s+y\\s+(?:luego\\s+|despues\\s+|tambien\\s+)?(?=${verbo(RAICES)}${FIN})|,\\s*(?=${verbo(RAICES)}${FIN})`,
     'gu',
@@ -278,7 +329,7 @@ export function entender(pedido: string, pages: Sheet[], actual = 0): Orden {
     if (!frase) continue
     const plana = llano(frase)
     const hace = VERBOS.find(([, r]) => new RegExp(`^${verbo(r)}${FIN}`, 'u').test(plana))?.[0]
-    const cambio = !hace || hace === 'cambia' ? leerCambio(lista, frase) : undefined
+    const cambio = !hace || hace === 'cambia' ? leerCambio(lista, frase, noEncuentro) : undefined
     if (typeof cambio === 'string') return { error: cambio }
     if (cambio) {
       ultimo = cambio.sitios.map((s) => ({ ...s, por: comoEstaba(s.texto, cambio.viejo, cambio.nuevo) }))
@@ -304,9 +355,9 @@ export function entender(pedido: string, pages: Sheet[], actual = 0): Orden {
         error: `Dime qué texto quieres que ${{ resalta: 'resalte', subraya: 'subraye', tacha: 'tache', borra: 'borre', busca: 'busque', cambia: 'cambie' }[que]}`,
       }
     const sitios = encontrar(lista, objeto)
-    if (!sitios.length) return { error: `No encuentro “${sinComillas(objeto)}” en tu documento` }
+    if (!sitios.length) return { error: noEncuentro(sinComillas(objeto)) }
     const clase = !entreComillas(objeto) && claseDe(objeto)
-    if (que === 'borra' && clase && sitios.length > 1 && !PLURAL.test(llano(objeto)))
+    if (que === 'borra' && clase && clase !== 'titulo' && sitios.length > 1 && !PLURAL.test(llano(objeto)))
       return { error: `Hay ${sitios.length} opciones. Dime cuál, por ejemplo “borra ${sitios[0].texto}”` }
     ultimo = que === 'busca' ? sitios.slice(0, 1) : sitios
     acciones.push(...ultimo.map(({ texto: _, ...s }) => ({ hace: que, ...s })))
@@ -315,8 +366,8 @@ export function entender(pedido: string, pages: Sheet[], actual = 0): Orden {
 }
 
 /** Pedidos de ejemplo que sirven para este documento. Los que terminan en espacio son para completar. */
-export function ideas(pages: Sheet[]): string[] {
-  const lista = cuadros(pages)
+export function ideas(doc: Sheet[] | Lectura): string[] {
+  const lista = lecturaDe(doc).cuadros()
   const cuantos = (clase: Tipo) => deClase(lista, clase).length
   const titulo = deClase(lista, 'titulo')[0]?.texto.replace(/\s+/g, ' ').trim()
   return [

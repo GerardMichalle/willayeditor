@@ -22,10 +22,11 @@ import type { EditorView } from 'prosemirror-view'
 import { guardarEscrito, leerEscrito } from '../borradores'
 import { anotarLugar, anotarUltimo, seEscribeEn, type Vuelta } from '../sesion'
 import { Marca } from '../Marca'
+import { MaxCara } from '../Max'
 import { Nube, type EstadoNube } from '../Nube'
 import { save, uid } from '../model'
 import { contarExportacion, marcaPendiente, usarDocumento } from '../plan'
-import { NOMBRE } from '../producto'
+import { IA_PRONTO, NOMBRE } from '../producto'
 import { indiceQueFalta, insertarFigura, leer, ponerAjustes, ponerMedida } from './acciones'
 import { aHojas } from './aHojas'
 import { extrasDe } from './enlaces'
@@ -51,6 +52,7 @@ import './letras.css'
 import './escribir.css'
 
 const Citar = lazy(() => import('./Citar').then((m) => ({ default: m.Citar })))
+const MaxAlEscribir = lazy(() => import('./MaxAlEscribir').then((m) => ({ default: m.MaxAlEscribir })))
 const PT = 0.75
 export type Pedido = { formato: FormatoId } | { id: string }
 type Props = {
@@ -118,6 +120,9 @@ export function Escribir({
   const [derecha, setDerecha] = useState(innerWidth > 980)
   const [cual, setCual] = useState<Pestana>('guia')
   const [pedidoCita, setPedidoCita] = useState<PedidoCita>()
+  /** El panel de Max. Al cerrarlo queda guardado, con lo que se conversó. */
+  const [max, setMax] = useState(false)
+  const [maxTrabaja, setMaxTrabaja] = useState(false)
   const [regla, setRegla] = useState(true)
   const [zoom, setZoom] = useState<number | 'ancho' | 'auto'>(
     typeof lugar?.zoom === 'number' || lugar?.zoom === 'ancho' ? lugar.zoom : 'auto',
@@ -240,7 +245,9 @@ export function Escribir({
       setEstado(view.state)
       if (vuelta?.escrito) porGuardar()
       if (lugar?.cursor) {
-        const [a, b] = lugar.cursor.map((x) => view.state.doc.resolve(Math.min(x, view.state.doc.content.size)))
+        const [a, b] = lugar.cursor.map((x) =>
+          view.state.doc.resolve(Math.min(x, view.state.doc.content.size)),
+        )
         view.dispatch(view.state.tr.setSelection(TextSelection.between(a, b)))
       }
       requestAnimationFrame(() => {
@@ -514,9 +521,29 @@ export function Escribir({
     salir()
   }
 
-  const espera = ocupado || !!pedidoCita
-  const atajos = useRef({ descargar, ocupado: espera, menu })
-  atajos.current = { descargar, ocupado: espera, menu }
+  // ---------- Max AI ----------
+  const verMax = useCallback((si: boolean) => {
+    setMax(si)
+    setMenu('')
+    if (innerWidth <= 860) {
+      setIzquierda(false)
+      setDerecha(false)
+    }
+    if (!si && matchMedia('(pointer: fine)').matches) vista.current?.focus()
+  }, [])
+  const cerrarMax = useCallback(() => verMax(false), [])
+  /** En el celular el panel se aparta para que se vea la hoja. */
+  const alTrabajar = useCallback((si: boolean) => {
+    setMaxTrabaja(si)
+    if (si && innerWidth <= 860) setMax(false)
+  }, [])
+  // Con el panel cerrado no le llega lo que se escribe: así no cuesta nada
+  const docDeMax = useRef<Node>(undefined)
+  if (max) docDeMax.current = doc
+
+  const espera = ocupado || !!pedidoCita || maxTrabaja
+  const atajos = useRef({ descargar, ocupado: espera, menu, max })
+  atajos.current = { descargar, ocupado: espera, menu, max }
   useEffect(() => {
     const tecla = (e: KeyboardEvent) => {
       // Al autocompletar un campo, el navegador manda un aviso de tecla que no trae sus datos
@@ -532,6 +559,10 @@ export function Escribir({
         e.preventDefault()
         e.stopPropagation()
         atajos.current.descargar('pdf')
+      } else if (k === 'a' && e.shiftKey && !e.altKey && IA_PRONTO) {
+        e.preventDefault()
+        e.stopPropagation()
+        verMax(!atajos.current.max)
       } else if (e.altKey && !e.shiftKey && e.code === 'KeyC') {
         e.preventDefault()
         e.stopPropagation()
@@ -623,6 +654,12 @@ export function Escribir({
         />
         <Nube estado={guardado} avisar={avisar} reintentar={guardar} />
         <div className="grow" />
+        {IA_PRONTO && (
+          <button className="aiLaunch" aria-pressed={max} title="Max AI" onClick={() => verMax(!max)}>
+            <MaxCara />
+            <span>Max AI</span>
+          </button>
+        )}
         <button
           className="outline"
           title="Firmarlo, sellarlo o unirlo con otros PDF"
@@ -722,7 +759,7 @@ export function Escribir({
               <PanelLeftOpen />
             </button>
           )}
-          {!derecha && (
+          {!derecha && !max && (
             <button className="escAbrir der" title="Mostrar guía y ajustes" onClick={() => setDerecha(true)}>
               <PanelRightOpen />
             </button>
@@ -800,13 +837,13 @@ export function Escribir({
               </div>
             </div>
           </div>
-          {view && l && (
+          {view && l && !maxTrabaja && (
             <Contexto
               view={view}
               state={estado}
               l={l}
               superficie={superficie}
-              vista={[factor, izquierda, derecha].join()}
+              vista={[factor, izquierda, derecha, max].join()}
               hacer={hacer}
               citar={() => abrirCitar()}
             />
@@ -818,7 +855,7 @@ export function Escribir({
             </div>
           )}
         </div>
-        {derecha && doc && (
+        {derecha && !max && doc && (
           <Derecha
             doc={doc}
             ajustes={ajustes}
@@ -829,6 +866,19 @@ export function Escribir({
             citar={abrirCitar}
             ficha={abrirFicha}
           />
+        )}
+        {view && docDeMax.current && (
+          <Suspense fallback={<aside className="assistant" />}>
+            <MaxAlEscribir
+              view={view}
+              doc={docDeMax.current}
+              superficie={superficie.current!}
+              visible={max}
+              cerrar={cerrarMax}
+              alTrabajar={alTrabajar}
+              avisar={avisar}
+            />
+          </Suspense>
         )}
       </main>
       <footer className="escPie">

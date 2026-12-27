@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, useMemo, type CSSProperties } from 'react'
 import { MaxCara } from './Max'
 import { charlaDe, MaxCharla, reversible, revertida, type Charla } from './MaxCharla'
 import { MaxEscena } from './MaxEscena'
-import { MaxPronto } from './MaxPronto'
+import { PanelPronto } from './MaxPronto'
 import type { Hecho } from './MaxManos'
 import type { Accion } from './ordenes'
 import './max.css'
@@ -592,26 +592,15 @@ export function Assistant({
   )
   if (IA_PRONTO)
     return (
-      <aside
-        className="assistant"
-        style={{ display: visible ? 'flex' : 'none' }}
-        onKeyDown={(e) => {
-          e.stopPropagation()
-          if (e.key === 'Escape') close()
-        }}
-      >
-        <div className="sideTitle">
-          <MaxCara />
-          Max AI
-          <div className="grow" />
-          <button title="Cerrar asistente" onClick={close}>
-            <X />
-          </button>
-        </div>
-        <div className="aiScroll maxEscena">
-          <MaxPronto visible={visible} pages={pages} i={i} manos={manos} deshacer={deshacer} />
-        </div>
-      </aside>
+      <PanelPronto
+        visible={visible}
+        cerrar={close}
+        version={pages}
+        leer={() => pages}
+        pagina={() => i}
+        manos={manos}
+        deshacer={deshacer}
+      />
     )
   return (
     <aside

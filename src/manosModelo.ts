@@ -1,5 +1,5 @@
 // Lo que hace Max en el documento, sin pantalla: dónde queda cada texto en la hoja y cómo aplicar cada cambio.
-// MaxManos.tsx lo muestra paso a paso con su cursor.
+// MaxEnPdf.tsx lo lleva a la pantalla.
 import { figuraEntre, PLUMA } from './dibujoModelo'
 import {
   fitSuggestion,
@@ -167,15 +167,4 @@ export function crearTrabajo(inicio: Sheet[]) {
       return poner(a.pagina, { ...p, blocks: [...p.blocks, ...nuevos] })
     },
   }
-}
-export type Trabajo = ReturnType<typeof crearTrabajo>
-export const escribe = (a: Accion) => a.hace === 'cambia' || a.hace === 'borra'
-
-/** Lo que Max cuenta al terminar. */
-export function resumen(hechas: Accion[], total: number, detenido: boolean) {
-  const n = hechas.length
-  if (!n) return 'No cambié nada'
-  if (hechas.every((a) => a.hace === 'busca')) return `Está en la página ${hechas[0].pagina + 1}`
-  if (detenido && n < total) return `Me detuve. Alcancé a hacer ${n} de ${total} cambios`
-  return n === 1 ? 'Listo, 1 cambio' : `Listo, ${n} cambios`
 }

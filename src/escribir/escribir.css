@@ -125,6 +125,11 @@
 .escTexto strong {
   font-weight: 700;
 }
+/* Lo que Max encontró: solo se ve en pantalla */
+.escTexto .escHallado {
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--color-ia-violeta) 26%, transparent);
+}
 .escTexto ::selection {
   background: color-mix(in srgb, var(--color-sel) 24%, transparent);
 }
@@ -1539,6 +1544,9 @@ section.escAjustes > p {
   }
   .escribir .escDerecha {
     right: 0;
+  }
+  .escribir .assistant {
+    z-index: 7;
   }
   .escHojas {
     border-width: 14px 8px 40px;

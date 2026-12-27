@@ -15,6 +15,7 @@ import { FORMATOS, type FormatoId } from './formatos'
 import { faltaTexto, marcas } from './marcas'
 import { paginas, type Avisar } from './paginas'
 import { leerFoto, limpiarPegado, partirTexto } from './pegar'
+import { rangos } from './rangos'
 import { anchoColumnas, VistaFigura, VistaIndice, VistaTabla } from './vistas'
 
 /** Documento nuevo con la estructura del formato. Las partes por escribir solo llevan una pista. */
@@ -100,6 +101,7 @@ export function crearEditor({ doc, montar, alCambiar, alRepartir, avisar, citar 
           conjuntos(),
           marcas(),
           paginas(alRepartir),
+          rangos(),
         ],
       }),
       nodeViews: {

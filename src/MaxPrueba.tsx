@@ -3,12 +3,17 @@ import { ArrowUp, ChevronLeft } from 'lucide-react'
 import { charlaDe, MaxCharla, reversible, revertida, type Charla } from './MaxCharla'
 import type { Hecho } from './MaxManos'
 import type { Sheet } from './model'
-import { entender, ideas, type Accion } from './ordenes'
+import { entender, ideas, type Accion, type Lectura } from './ordenes'
 
 /** El documento abierto y cómo pedirle a Max que lo cambie. */
 export type EnDocumento = {
-  pages: Sheet[]
-  i: number
+  /** Cambia cuando alguien toca el documento */
+  version: unknown
+  leer: () => Sheet[] | Lectura
+  /** La página que se está viendo */
+  pagina: () => number
+  /** Qué decir para empezar */
+  saludo?: string
   /** Max hace los cambios con su cursor, a la vista */
   manos: (acciones: Accion[]) => Promise<Hecho>
   deshacer: () => void
@@ -21,12 +26,34 @@ type Props = EnDocumento & {
 }
 
 /** Una conversación corta en la que Max cumple pedidos sencillos en el documento abierto, sin IA. */
-export function MaxPrueba({ pages, i, manos, deshacer, quedan, alTrabajar, alUsar, volver }: Props) {
+export function MaxPrueba({
+  version,
+  leer,
+  pagina,
+  saludo = 'Pídeme un cambio y mira cómo lo hago en tu documento',
+  manos,
+  deshacer,
+  quedan,
+  alTrabajar,
+  alUsar,
+  volver,
+}: Props) {
   const [texto, setTexto] = useState('')
   const [charla, setCharla] = useState<Charla>()
-  const [sugiere] = useState(() => ideas(pages))
+  const [sugiere, setSugiere] = useState(() => ideas(leer()))
   const caja = useRef<HTMLInputElement>(null)
   const trabajando = !!charla && charla.dice === undefined
+
+  // Las ideas siguen a lo que se va escribiendo, sin estorbar a quien escribe
+  const sugerido = useRef(version)
+  useEffect(() => {
+    if (trabajando || sugerido.current === version) return
+    const reloj = setTimeout(() => {
+      sugerido.current = version
+      setSugiere(ideas(leer()))
+    }, 500)
+    return () => clearTimeout(reloj)
+  }, [version, trabajando])
 
   const fondo = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -39,14 +66,14 @@ export function MaxPrueba({ pages, i, manos, deshacer, quedan, alTrabajar, alUsa
   async function pedir(pide: string) {
     pide = pide.trim()
     if (!pide || trabajando || !quedan) return
-    const orden = entender(pide, pages, i)
+    const orden = entender(pide, leer(), pagina())
     if (!orden.acciones) return setCharla({ pide, dice: orden.error })
     setTexto('')
     setCharla({ pide })
     alTrabajar(true)
     const va = charlaDe(pide, await manos(orden.acciones))
     alTrabajar(false)
-    if (va.hojas) alUsar()
+    if (va.version) alUsar()
     setCharla(va)
   }
   const elegir = (idea: string) => {
@@ -63,8 +90,8 @@ export function MaxPrueba({ pages, i, manos, deshacer, quedan, alTrabajar, alUsa
     <div className="maxPrueba">
       <MaxCharla
         charla={charla}
-        saludo="Pídeme un cambio y mira cómo lo hago en tu documento"
-        deshacer={reversible(charla, pages) ? revertir : undefined}
+        saludo={saludo}
+        deshacer={reversible(charla, version) ? revertir : undefined}
       />
       {quedan > 0 ? (
         <>
@@ -98,7 +125,7 @@ export function MaxPrueba({ pages, i, manos, deshacer, quedan, alTrabajar, alUsa
                   (e.ctrlKey || e.metaKey) &&
                   e.key.toLowerCase() === 'z' &&
                   !texto &&
-                  reversible(charla, pages)
+                  reversible(charla, version)
                 ) {
                   e.preventDefault()
                   revertir()
