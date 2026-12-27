@@ -293,7 +293,7 @@
 .inicioNota {
   margin: auto 6px 4px;
   text-align: right;
-  font-size: 8.5px;
+  font-size: 7.5px;
   color: var(--color-muted);
 }
 @media (max-width: 760px) {
@@ -318,8 +318,8 @@
   display: inline-block;
   padding: 7px 10px;
   color: inherit;
-  text-decoration: underline;
-  opacity: 0.5;
+  text-decoration: none;
+  opacity: 0.35;
   transition: opacity 0.15s;
 }
 .inicioNota a:is(:hover, :focus-visible) {

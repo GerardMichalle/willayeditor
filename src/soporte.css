@@ -277,6 +277,22 @@
   padding-block: 8px;
   resize: vertical;
 }
+/* La licencia pide ofrecer el código a la vista: aquí va legible, en el inicio es solo un detalle */
+.soporteCodigo {
+  margin: 10px 0 -6px;
+  text-align: center;
+  font-size: 12px;
+}
+.soporteCodigo a {
+  display: inline-block;
+  padding: 4px 10px;
+  color: var(--color-muted);
+  text-decoration: none;
+}
+.soporteCodigo a:is(:hover, :focus-visible) {
+  color: var(--color-ink);
+  text-decoration: underline;
+}
 .soporteBox small a {
   color: var(--color-brand-text);
   white-space: nowrap;

@@ -3,7 +3,7 @@ import { ArrowRight, ExternalLink, Headset, MessageCircle, Send, ThumbsDown, Thu
 import { contactoValido, enlaceEnvio, MEDIO, persona } from './contacto'
 import { Enviado, IconoEnvio } from './Envio'
 import { MaxCara } from './Max'
-import { APP_URL, NOMBRE, SOPORTE_HORARIO, VERSION } from './producto'
+import { APP_URL, CODIGO_URL, NOMBRE, SOPORTE_HORARIO, VERSION } from './producto'
 import {
   contestar,
   cuidar,
@@ -369,6 +369,11 @@ export function Soporte({ close, documento, hacer }: Props) {
             )}
           </div>
         )}
+        <p className="soporteCodigo">
+          <a href={CODIGO_URL} target="_blank" rel="noopener noreferrer">
+            Código fuente del editor (AGPL)
+          </a>
+        </p>
       </div>
     </div>
   )
