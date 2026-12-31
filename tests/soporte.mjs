@@ -39,9 +39,25 @@ try {
     // Sin documento: saluda, y el botón lleva primero a abrir uno
     await page.goto(base + '?inicio')
     await page.getByRole('button', { name: 'Soporte' }).first().click()
-    await page.getByRole('status', { name: 'Max está escribiendo' }).waitFor()
+    // El saludo ya está al abrir: la ventana nunca aparece vacía
+    await caja.getByText(/^¡Buen[ao]s (días|tardes|noches)! Soy Max/).waitFor({ timeout: 400 })
     await callado()
-    assert.match((await dichos())[0], /^¡Buen[ao]s (días|tardes|noches)! Soy Max/)
+    // Los temas se ven completos desde el principio
+    const temas = caja.locator('.soporteOpciones button')
+    assert.equal(await temas.count(), 5)
+    const visto = await caja.locator('.soporteChat').boundingBox()
+    for (const t of await temas.all()) {
+      const b = await t.boundingBox()
+      assert.ok(b.x >= visto.x && b.x + b.width <= visto.x + visto.width + 1)
+      assert.ok(b.y >= visto.y && b.y + b.height <= visto.y + visto.height + 1)
+    }
+    // En el celular no se abre el teclado encima
+    assert.equal(
+      await caja.getByLabel('Escribe tu duda').evaluate((e) => e === document.activeElement),
+      !movil,
+    )
+    // El código fuente se ofrece en la ayuda y en el inicio, no aquí
+    assert.equal(await caja.getByText(/código fuente/i).count(), 0)
     await escribir('¿cómo pongo mi firma?')
     await callado()
     assert.equal(await caja.locator('.soporteAccion').innerText(), 'Abrir un PDF')
@@ -138,15 +154,18 @@ try {
     assert.equal(context.pages().length, 1)
     await foto('equipo')
     await caja.getByLabel('Tu nombre').fill('Prueba Uno')
-    await caja.getByLabel('Tu celular o correo').fill('12345')
-    await caja.getByText('un celular de 9 dígitos').waitFor()
-    await caja.getByLabel('Tu celular o correo').fill('000 000 000')
+    // El celular es opcional, pero si se pone tiene que servir
+    assert.equal(await caja.locator('.falta').count(), 0)
+    assert.doesNotMatch(decodeURIComponent(await correo.getAttribute('href')), /Contacto:/)
+    await caja.getByLabel(/^Celular/).fill('12345')
+    await caja.getByText('Un celular tiene 9 dígitos').waitFor()
+    await caja.getByLabel(/^Celular/).fill('000 000 000')
     assert.equal(await caja.locator('.falta').count(), 0)
     assert.equal(await caja.getByLabel(/AnyDesk/).count(), 0)
     await caja.getByLabel(/se conecte a mi equipo/).check()
     await caja.getByLabel(/Código de AnyDesk/).fill('123')
     let cuerpo = decodeURIComponent(await correo.first().getAttribute('href'))
-    assert.match(cuerpo, /Nombre: Prueba Uno/)
+    assert.match(cuerpo, /Nombre: Prueba Uno\nContacto: 000 000 000/)
     assert.match(cuerpo, /Código de AnyDesk: 123/)
     assert.match(cuerpo, /Lo que ya le preguntó a Max:\n(- .+\n)*- xyzzy/)
     assert.doesNotMatch(cuerpo, /No me sirvió|- mi pdf pesa mucho/)
@@ -163,11 +182,27 @@ try {
     await caja.getByText('Falta un paso').waitFor()
     await foto('enviado')
 
-    // Nada se sale de la ventana a lo ancho
+    // Nada se sale de la ventana a lo ancho, y al cambiar de pestaña no salta
+    const altos = []
     for (const vista of ['Hablar con un asesor', 'Chat con Max']) {
       await caja.locator('.soporteTabs button', { hasText: vista }).click()
       assert.ok(await caja.evaluate((e) => e.scrollWidth <= e.clientWidth + 1), vista + ' desborda')
+      altos.push((await caja.boundingBox()).height)
     }
+    assert.equal(altos[0], altos[1])
+
+    // El enlace del código está en la ayuda, legible
+    await page.keyboard.press('Escape')
+    await caja.waitFor({ state: 'detached' })
+    await page.locator('header button:has(svg.lucide-chevron-down)').first().click()
+    await page.locator('.menu button', { hasText: 'Ayuda y atajos' }).click()
+    const codigo = page.getByRole('link', { name: 'Código fuente (AGPL)' })
+    await codigo.waitFor()
+    await page.waitForTimeout(300)
+    assert.match(await codigo.getAttribute('href'), /^https:\/\/github\.com\//)
+    await foto('ayuda')
+    await page.getByRole('button', { name: 'Entendido' }).click()
+    await codigo.waitFor({ state: 'detached' })
     assert.deepEqual(errores, [])
     await context.close()
     console.log('✓ Soporte en ' + (movil ? 'celular' : 'computadora'))

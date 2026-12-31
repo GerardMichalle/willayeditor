@@ -1,5 +1,6 @@
 // Teclado del editor: qué letra abre cada herramienta y la lista que se muestra en «Ayuda y atajos».
 import type { Mode } from './model'
+import { CODIGO_URL } from './producto'
 
 /** Herramientas que se abren con una sola letra, cuando no se está escribiendo. */
 export const LETRAS: Record<
@@ -172,5 +173,17 @@ export const ListaAtajos = ({ escribir }: { escribir?: boolean }) => (
         ))}
       </section>
     ))}
+  </div>
+)
+
+/** Cierre de la ayuda. La licencia pide ofrecer el código a la vista: aquí va legible, en el inicio es solo un detalle. */
+export const PieAyuda = ({ cerrar }: { cerrar: () => void }) => (
+  <div className="buttons pieAyuda">
+    <a href={CODIGO_URL} target="_blank" rel="noopener noreferrer">
+      Código fuente (AGPL)
+    </a>
+    <button className="primary" onClick={cerrar}>
+      Entendido
+    </button>
   </div>
 )

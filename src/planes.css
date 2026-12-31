@@ -401,6 +401,7 @@ a.compraEnviar.compraEnviar {
 }
 .soporteBox a.compraEnviar,
 .soporteBox .envioListo {
+  flex: none;
   margin-top: 16px;
 }
 .compraEnviar svg {

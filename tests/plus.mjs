@@ -99,7 +99,7 @@ try {
     await dice('venció')
     await pegar(codigo(30, 'Ana', clave, 'DEVUELTA'))
     await dice('se devolvió el pago')
-    await planes.getByText('Te quedan 5 documentos').waitFor()
+    await planes.getByText('Te quedan 7 documentos').waitFor()
 
     // El mensaje de WhatsApp completo, partido en líneas, también sirve
     const bueno = codigo(3)
@@ -140,7 +140,7 @@ try {
     await page.evaluate(() => {
       const f = new Date()
       const mes = f.getFullYear() + '-' + String(f.getMonth() + 1).padStart(2, '0')
-      localStorage.setItem('willay-plan', JSON.stringify({ mes, docs: ['a', 'b', 'c', 'd', 'e'] }))
+      localStorage.setItem('willay-plan', JSON.stringify({ mes, docs: [...'abcdefg'] }))
     })
     const exportar = async () => {
       // Al recargar se volvería al documento anterior
@@ -166,7 +166,7 @@ try {
     await page.evaluate(() => {
       const f = new Date()
       const mes = f.getFullYear() + '-' + String(f.getMonth() + 1).padStart(2, '0')
-      localStorage.setItem('willay-plan', JSON.stringify({ mes, docs: ['a', 'b', 'c', 'd', 'e'] }))
+      localStorage.setItem('willay-plan', JSON.stringify({ mes, docs: [...'abcdefg'] }))
     })
     ;[insignia, aviso] = await exportar()
     assert.match(insignia, /^PRO/)

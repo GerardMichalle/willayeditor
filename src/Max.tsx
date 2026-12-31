@@ -1,8 +1,22 @@
-// Max, el compañero de Willay, como imagen del asistente. MaxCara es el icono pequeño; MaxEnPC, el dibujo del panel.
+// Max, el compañero de Willay, como imagen del asistente. MaxCara es el icono pequeño; MaxAsesor, el de Soporte; MaxEnPC, el dibujo del panel.
 // Parpadea y teclea; con `trabajando` todo va más rápido.
 const linea = { stroke: '#2b2d42', strokeWidth: 3, strokeLinecap: 'round', strokeLinejoin: 'round' } as const
 
-function Cabeza() {
+/** La diadema con micrófono de quien atiende en Soporte. */
+function Diadema() {
+  return (
+    <g {...linea} fill="none">
+      <path d="M12 50C12 6 88 6 88 50" strokeWidth={9} />
+      <path d="M12 50C12 6 88 6 88 50" stroke="#dfe3ee" strokeWidth={4} />
+      <path d="M12 64C13 84 26 90 38 87" />
+      <ellipse cx="41" cy="86" rx="6" ry="4.4" fill="#e02d2d" />
+      <rect x="4" y="43" width="15" height="25" rx="7" fill="#e02d2d" />
+      <rect x="81" y="43" width="15" height="25" rx="7" fill="#e02d2d" />
+    </g>
+  )
+}
+
+function Cabeza({ diadema }: { diadema?: boolean }) {
   return (
     <g className="maxCabeza">
       <g className="maxOreja izq">
@@ -25,14 +39,27 @@ function Cabeza() {
         <ellipse cx="50" cy="62" rx="7" ry="5" fill="#2b2d42" />
         <path d="M50 66v4M40 73q10 8 20 0" fill="none" {...linea} strokeWidth={2.4} />
       </g>
+      {diadema && <Diadema />}
     </g>
   )
 }
 
 export function MaxCara({ trabajando = false }: { trabajando?: boolean }) {
   return (
-    <svg className={'max maxCara' + (trabajando ? ' trabajando' : '')} viewBox="10 5 80 87" aria-hidden="true">
+    <svg
+      className={'max maxCara' + (trabajando ? ' trabajando' : '')}
+      viewBox="10 5 80 87"
+      aria-hidden="true"
+    >
       <Cabeza />
+    </svg>
+  )
+}
+
+export function MaxAsesor({ trabajando = false }: { trabajando?: boolean }) {
+  return (
+    <svg className={'max' + (trabajando ? ' trabajando' : '')} viewBox="0 3 100 90" aria-hidden="true">
+      <Cabeza diadema />
     </svg>
   )
 }

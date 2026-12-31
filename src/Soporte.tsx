@@ -1,16 +1,16 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowRight, ExternalLink, Headset, MessageCircle, Send, ThumbsDown, ThumbsUp, X } from 'lucide-react'
+import { ArrowRight, ArrowUp, ExternalLink, ThumbsDown, ThumbsUp, X } from 'lucide-react'
 import { contactoValido, enlaceEnvio, MEDIO, persona } from './contacto'
 import { Enviado, IconoEnvio } from './Envio'
-import { MaxCara } from './Max'
-import { APP_URL, CODIGO_URL, NOMBRE, SOPORTE_HORARIO, VERSION } from './producto'
+import { MaxAsesor } from './Max'
+import { APP_URL, NOMBRE, SOPORTE_HORARIO, VERSION } from './producto'
 import {
   contestar,
   cuidar,
   mensajeSolicitud,
+  primeros,
   respuestaDe,
   saludos,
-  temas,
   trasCalificar,
   type Accion,
   type Respuesta,
@@ -18,7 +18,7 @@ import {
   type Tema,
 } from './soporteModelo'
 
-type Mensaje = { de: 'yo' | 'max'; texto: string; hora: string } & Omit<Partial<Respuesta>, 'textos'>
+type Mensaje = { de: 'yo' | 'max'; texto: string } & Omit<Partial<Respuesta>, 'textos'>
 
 const vacia: Solicitud = {
   nombre: '',
@@ -39,15 +39,13 @@ const memoria: {
   faltas: 0,
 }
 
-const reloj = new Intl.DateTimeFormat('es-PE', {
-  hour: 'numeric',
-  minute: '2-digit',
-})
+/** En el celular, enfocar una casilla abriría el teclado encima de la ventana. */
+const CON_TECLADO = matchMedia('(pointer: fine)').matches
+
 const deMax = ({ textos, ...resto }: Respuesta): Mensaje[] =>
   textos.map((texto, n) => ({
     de: 'max',
     texto,
-    hora: reloj.format(new Date()),
     // El botón y la pregunta van en el último mensaje
     ...(n === textos.length - 1 ? resto : {}),
   }))
@@ -81,13 +79,16 @@ export function Soporte({ close, documento, hacer }: Props) {
     return () => window.removeEventListener('keydown', escape)
   }, [close])
   useEffect(() => {
-    if (!memoria.mensajes.length)
-      setPorDecir(
-        deMax({
-          textos: saludos(new Date().getHours(), documento),
-          espera: 'algo',
-        }),
-      )
+    if (!memoria.mensajes.length) {
+      // El saludo ya está al abrir; lo demás lo escribe, y con él llegan los temas más pedidos
+      const [hola, ...resto] = deMax({
+        textos: saludos(new Date().getHours(), documento),
+        espera: 'algo',
+        opciones: primeros,
+      })
+      agregar(hola)
+      setPorDecir(resto)
+    }
     // Si se cierra mientras Max escribe, su respuesta queda en la conversación
     return () => void memoria.mensajes.push(...cola.current)
   }, [])
@@ -120,7 +121,6 @@ export function Soporte({ close, documento, hacer }: Props) {
     agregar(...porDecir, {
       de: 'yo',
       texto: pregunta,
-      hora: reloj.format(new Date()),
       consulta: respuesta.consulta,
     })
     setPorDecir(deMax(respuesta))
@@ -157,10 +157,14 @@ export function Soporte({ close, documento, hacer }: Props) {
     value: solicitud[clave],
     onChange: (e: { target: { value: string } }) => cambiar(clave, e.target.value),
   })
+  // En el orden en que se ven. El celular es opcional: la respuesta va a quien envía el mensaje
   const falta: Partial<Record<keyof Solicitud, string | false>> = {
-    nombre: !solicitud.nombre.trim() && 'Escribe tu nombre',
-    contacto: !contactoValido(solicitud.contacto) && 'Escribe un celular de 9 dígitos o un correo completo',
     problema: !solicitud.problema.trim() && 'Cuéntanos qué necesitas',
+    nombre: !solicitud.nombre.trim() && 'Escribe tu nombre',
+    contacto:
+      !!solicitud.contacto.trim() &&
+      !contactoValido(solicitud.contacto) &&
+      'Un celular tiene 9 dígitos. También puedes dejarlo vacío',
   }
   const error = (clave: keyof Solicitud) =>
     revisar && falta[clave] && <small className="falta">{falta[clave]}</small>
@@ -188,15 +192,15 @@ export function Soporte({ close, documento, hacer }: Props) {
       <div className="toolbox soporteBox" role="dialog" aria-modal="true" aria-label="Soporte">
         <div className="soporteCabecera">
           <span className="soporteAvatar">
-            {vista === 'chat' ? <MaxCara trabajando={escribiendo} /> : <Headset />}
+            <MaxAsesor trabajando={vista === 'chat' && escribiendo} />
           </span>
           <div>
-            <strong>{vista === 'chat' ? 'Max' : 'Soporte Willay'}</strong>
+            <strong>Soporte Willay</strong>
             <small>
               {vista === 'chat'
                 ? escribiendo
-                  ? 'Escribiendo…'
-                  : 'Asistente automático, las 24 horas'
+                  ? 'Max está escribiendo…'
+                  : 'Asistente automático las 24 horas'
                 : SOPORTE_HORARIO || 'Un asesor atenderá tu caso'}
             </small>
           </div>
@@ -206,10 +210,10 @@ export function Soporte({ close, documento, hacer }: Props) {
         </div>
         <div className="segments soporteTabs">
           <button aria-pressed={vista === 'chat'} onClick={() => setVista('chat')}>
-            <MessageCircle /> Chat con Max
+            Chat con Max
           </button>
           <button aria-pressed={vista === 'equipo'} onClick={() => ejecutar('equipo')}>
-            <Headset /> Hablar con un asesor
+            Hablar con un asesor
           </button>
         </div>
         {vista === 'chat' ? (
@@ -220,7 +224,6 @@ export function Soporte({ close, documento, hacer }: Props) {
                   mensajes[n + 1]?.de === m.de || (m.de === 'max' && escribiendo && n === mensajes.length - 1)
                 return (
                   <div key={n} className={'soporteFila ' + m.de + (sigue ? ' sigue' : '')}>
-                    {m.de === 'max' && <span className="soporteCarita">{!sigue && <MaxCara />}</span>}
                     <div>
                       <div className="soporteMensaje">{m.texto}</div>
                       {!!m.opciones?.length && (
@@ -256,16 +259,12 @@ export function Soporte({ close, documento, hacer }: Props) {
                           </button>
                         </div>
                       )}
-                      {!sigue && <time>{m.hora}</time>}
                     </div>
                   </div>
                 )
               })}
               {escribiendo && (
                 <div className="soporteFila max">
-                  <span className="soporteCarita">
-                    <MaxCara trabajando />
-                  </span>
                   <div className="soporteMensaje puntos" role="status" aria-label="Max está escribiendo">
                     <i />
                     <i />
@@ -273,15 +272,6 @@ export function Soporte({ close, documento, hacer }: Props) {
                   </div>
                 </div>
               )}
-            </div>
-            <div className="soporteTemas" role="group" aria-label="Preguntas frecuentes">
-              {temas
-                .filter((t) => t.sugerido)
-                .map((t) => (
-                  <button key={t.id} onClick={() => preguntar(t.titulo, t)}>
-                    {t.titulo}
-                  </button>
-                ))}
             </div>
             <form
               className="soporteEnvio"
@@ -293,38 +283,48 @@ export function Soporte({ close, documento, hacer }: Props) {
               }}
             >
               <input
-                autoFocus
-                className="field"
+                autoFocus={CON_TECLADO}
                 aria-label="Escribe tu duda"
                 placeholder="Escríbele a Max"
                 maxLength={200}
                 value={texto}
                 onChange={(e) => setTexto(e.target.value)}
               />
-              <button className="primary" aria-label="Enviar" disabled={!texto.trim()}>
-                <Send />
+              <button aria-label="Enviar" disabled={!texto.trim()}>
+                <ArrowUp />
               </button>
             </form>
           </>
         ) : (
-          <div className="toolBody" ref={formulario}>
+          <div className="toolBody soporteForm" ref={formulario}>
+            <label className="soporteProblema">
+              ¿En qué te ayudamos?
+              <textarea
+                autoFocus={CON_TECLADO && !solicitud.problema}
+                maxLength={600}
+                rows={4}
+                placeholder="Cuéntanos qué quieres hacer o qué salió mal"
+                {...campo('problema')}
+              />
+              {error('problema')}
+            </label>
             <div className="soporteDatos">
               <label>
                 Tu nombre
-                <input maxLength={60} autoComplete="name" {...campo('nombre')} />
+                <input
+                  autoFocus={CON_TECLADO && !!solicitud.problema && !solicitud.nombre}
+                  maxLength={60}
+                  autoComplete="name"
+                  {...campo('nombre')}
+                />
                 {error('nombre')}
               </label>
               <label>
-                Tu celular o correo
-                <input maxLength={80} {...campo('contacto')} />
+                Celular (opcional)
+                <input maxLength={80} autoComplete="tel" {...campo('contacto')} />
                 {error('contacto')}
               </label>
             </div>
-            <label>
-              ¿En qué te ayudamos?
-              <textarea maxLength={600} rows={3} {...campo('problema')} />
-              {error('problema')}
-            </label>
             <label className="firmaOpcion">
               <input type="checkbox" checked={conexion} onChange={(e) => setConexion(e.target.checked)} />
               Necesito que un asesor se conecte a mi equipo
@@ -359,7 +359,6 @@ export function Soporte({ close, documento, hacer }: Props) {
                   if (!Object.values(falta).some(Boolean)) return setEnviado(true)
                   e.preventDefault()
                   setRevisar(true)
-                  // El primero que falta, en el orden en que se ven
                   const n = Object.values(falta).findIndex(Boolean)
                   formulario.current?.querySelectorAll<HTMLElement>('.field')[n]?.focus()
                 }}
@@ -367,13 +366,15 @@ export function Soporte({ close, documento, hacer }: Props) {
                 <IconoEnvio /> Enviar por {MEDIO}
               </a>
             )}
+            {!enviado && (
+              <p className="soporteAviso">
+                {MEDIO === 'WhatsApp'
+                  ? 'Te respondemos en el mismo chat. Tu documento no se envía'
+                  : 'Te respondemos al correo desde el que escribes. Tu documento no se envía'}
+              </p>
+            )}
           </div>
         )}
-        <p className="soporteCodigo">
-          <a href={CODIGO_URL} target="_blank" rel="noopener noreferrer">
-            Código fuente del editor (AGPL)
-          </a>
-        </p>
       </div>
     </div>
   )

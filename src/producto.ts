@@ -14,7 +14,7 @@ export const SOPORTE_HORARIO = ''
 export const APP_URL = 'https://play.google.com/store/apps/details?id=com.willay.app'
 
 // Plan gratis: documentos al mes que salen sin marca, y el texto de la marca desde el siguiente.
-export const GRATIS_AL_MES = 5
+export const GRATIS_AL_MES = 7
 export const MARCA_TEXTO = 'Willay · willayedu.com'
 
 export const EN_ESTA_PC = /^(localhost|127\.0\.0\.1)$/.test(location.hostname)

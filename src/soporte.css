@@ -1,23 +1,32 @@
 /* Soporte: conversación con Max y mensaje al equipo */
+/* El mismo alto en las dos pestañas: al cambiar de una a otra la ventana no salta */
 .soporteBox {
-  width: min(520px, 95vw);
+  display: flex;
+  flex-direction: column;
+  width: min(480px, 95vw);
+  height: min(600px, 90dvh);
 }
 .soporteTabs {
-  margin: 14px 0;
+  flex: none;
+  height: 38px;
+  margin: 16px 0 4px;
+  border: 0;
+  background: var(--color-hover);
 }
 .soporteTabs button {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
   font-size: 13px;
   font-weight: 560;
 }
-.soporteTabs svg {
-  width: 16px;
-  height: 16px;
+.soporteTabs button[aria-pressed='true'] {
+  color: var(--color-ink);
+  background: var(--color-paper);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.12);
+}
+.dark .soporteTabs button[aria-pressed='true'] {
+  background: var(--color-line-2);
 }
 .soporteCabecera {
+  flex: none;
   display: flex;
   align-items: center;
   gap: 12px;
@@ -40,38 +49,32 @@
 }
 .soporteAvatar {
   flex: none;
-  display: grid;
-  place-items: center;
-  width: 46px;
-  height: 46px;
-  border-radius: 50%;
-  background: var(--color-active);
+  width: 52px;
+  height: 47px;
 }
-.soporteAvatar .lucide {
-  width: 22px;
-  height: 22px;
-  color: var(--color-brand-text);
+.soporteAvatar svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
 }
-.soporteAvatar .maxCara {
-  width: 33px;
-  height: 33px;
+/* Max solo se mueve cuando escribe: quieto no distrae de la conversación ni del formulario */
+.soporteAvatar .max:not(.trabajando) :is(.maxCabeza, .maxOreja) {
+  animation: none;
 }
 .soporteChat {
+  flex: 1;
   display: flex;
   flex-direction: column;
   gap: 12px;
-  height: min(330px, 42dvh);
+  min-height: 130px;
+  margin-inline: -6px;
+  padding: 14px 6px;
   overflow: auto;
   overscroll-behavior: contain;
-  padding: 14px;
-  border: 1px solid var(--color-line);
-  border-radius: 14px;
-  background: var(--color-canvas);
+  mask-image: linear-gradient(to bottom, transparent, black 12px);
 }
 .soporteFila {
   display: flex;
-  gap: 8px;
-  max-width: 88%;
   animation: soporteEntra 0.24s var(--ease) both;
 }
 /* Los mensajes seguidos de una misma persona van más juntos */
@@ -79,50 +82,34 @@
   margin-bottom: -7px;
 }
 .soporteFila.yo {
-  align-self: flex-end;
-  text-align: right;
+  justify-content: flex-end;
 }
-.soporteFila > div {
+.soporteFila.max > div:not(.puntos) {
+  flex: 1;
   min-width: 0;
 }
-.soporteCarita {
-  flex: none;
-  align-self: flex-end;
-  width: 26px;
-  height: 26px;
-  margin-bottom: 18px;
-}
-.soporteFila:has(.puntos) .soporteCarita {
-  margin-bottom: 4px;
-}
-/* En la conversación solo se mueve Max cuando escribe */
-.soporteFila:not(:has(.puntos)) .max,
-.soporteFila:not(:has(.puntos)) .max * {
-  animation: none;
+.soporteFila.yo > div {
+  max-width: 90%;
 }
 .soporteMensaje {
   display: inline-block;
-  padding: 9px 13px;
-  border: 1px solid var(--color-line);
-  border-radius: 15px 15px 15px 5px;
-  background: var(--color-paper);
+  padding: 10px 14px;
+  border-radius: 17px 17px 17px 5px;
+  background: var(--color-hover);
   color: var(--color-ink);
   font-size: 13.5px;
   line-height: 1.5;
   text-align: left;
+  text-wrap: pretty;
   overflow-wrap: anywhere;
 }
+.soporteFila.max .soporteMensaje {
+  max-width: 92%;
+}
 .soporteFila.yo .soporteMensaje {
-  border-color: transparent;
-  border-radius: 15px 15px 5px 15px;
+  border-radius: 17px 17px 5px 17px;
   background: var(--color-brand);
   color: var(--color-on-solid);
-}
-.soporteFila time {
-  display: block;
-  margin: 3px 4px 0;
-  font-size: 10.5px;
-  color: var(--color-muted);
 }
 .soporteMensaje.puntos {
   display: flex;
@@ -203,50 +190,81 @@
 .soporteSirvio svg {
   width: 14px;
 }
-/* Una sola fila que se desliza: las sugerencias no empujan la conversación */
-.soporteTemas {
-  display: flex;
-  gap: 6px;
-  margin: 10px 0;
-  overflow-x: auto;
-  scrollbar-width: none;
-  mask-image: linear-gradient(to right, black calc(100% - 28px), transparent);
-}
-.soporteTemas button {
-  flex: none;
-  height: 32px;
-  padding: 0 13px;
-  border: 1px solid var(--color-line-2);
-  border-radius: 999px;
-  font-size: 12px;
-  color: var(--color-ink-2);
-}
-.soporteTemas button:last-child {
-  margin-right: 24px;
-}
-.soporteTemas button:hover {
-  background: var(--color-hover);
-}
 .soporteEnvio {
+  flex: none;
   display: flex;
-  gap: 8px;
+  align-items: center;
+  gap: 4px;
+  margin-top: 8px;
+  padding: 5px 5px 5px 18px;
+  border: 1px solid var(--color-line-2);
+  border-radius: 99px;
+  transition: border-color 0.2s;
 }
-.soporteEnvio .field {
+.soporteEnvio:focus-within {
+  border-color: var(--color-ink-3);
+}
+.soporteEnvio input {
   flex: 1;
   min-width: 0;
-  height: 42px;
-  padding: 0 14px;
-  border-radius: 12px;
-  font-size: 13.5px;
-}
-.soporteEnvio .primary {
-  width: 46px;
-  height: 42px;
+  height: 36px;
   padding: 0;
-  border-radius: 12px;
+  border: 0;
+  outline: 0;
+  font-size: 13.5px;
+  color: var(--color-ink);
+  background: none;
+}
+.soporteEnvio input::placeholder {
+  color: var(--color-muted);
+}
+.soporteEnvio button {
+  width: 36px;
+  min-width: 36px;
+  height: 36px;
+  padding: 0;
+  border-radius: 50%;
+  color: var(--color-on-solid);
+  background: var(--color-brand);
+}
+.soporteEnvio button:hover:enabled {
+  background: var(--color-brand-strong);
+}
+.soporteEnvio button:disabled {
+  opacity: 1;
+  color: var(--color-ink-3);
+  background: var(--color-hover);
+}
+/* La casilla del problema ocupa el espacio que sobra */
+.soporteForm {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  padding-top: 14px;
+}
+.soporteForm > * {
+  flex: none;
+}
+.soporteForm .soporteProblema {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+}
+.soporteForm .soporteProblema textarea {
+  flex: 1 0 auto;
+  height: 96px;
+  padding: 11px 13px;
+  line-height: 1.5;
+  resize: none;
+}
+.soporteBox .soporteAviso {
+  margin: 10px 0 0;
+  font-size: 12px;
+  text-align: center;
+  text-wrap: balance;
 }
 .soporteConexion {
-  padding-left: 24px;
+  padding: 12px 0 0 24px;
 }
 @keyframes soporteEntra {
   from {
@@ -272,27 +290,6 @@
     animation: none;
   }
 }
-.soporteBox textarea.field {
-  height: auto;
-  padding-block: 8px;
-  resize: vertical;
-}
-/* La licencia pide ofrecer el código a la vista: aquí va legible, en el inicio es solo un detalle */
-.soporteCodigo {
-  margin: 10px 0 -6px;
-  text-align: center;
-  font-size: 12px;
-}
-.soporteCodigo a {
-  display: inline-block;
-  padding: 4px 10px;
-  color: var(--color-muted);
-  text-decoration: none;
-}
-.soporteCodigo a:is(:hover, :focus-visible) {
-  color: var(--color-ink);
-  text-decoration: underline;
-}
 .soporteBox small a {
   color: var(--color-brand-text);
   white-space: nowrap;
@@ -301,4 +298,14 @@
   width: 12px;
   height: 12px;
   vertical-align: -1px;
+}
+@media (max-width: 480px) {
+  .soporteBox {
+    height: min(660px, 92dvh);
+  }
+  /* Con letra más pequeña, el iPhone acerca toda la página al tocar la casilla */
+  .soporteEnvio input,
+  .soporteForm .field {
+    font-size: 16px;
+  }
 }

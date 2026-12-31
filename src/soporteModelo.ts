@@ -509,6 +509,10 @@ function entender(texto: string, turno: number, previo: Partial<Respuesta>): Res
   }
 }
 
+/** Lo que más se pide, a la vista desde el saludo. Lo demás se encuentra al escribir. */
+export const primeros = ['texto', 'firma', 'unir', 'comprimir', 'blanco'].map(
+  (id) => temas.find((t) => t.id === id)!,
+)
 export function saludos(hora: number, documento?: string): string[] {
   const parte = hora < 5 || hora >= 19 ? 'Buenas noches' : hora < 12 ? 'Buenos días' : 'Buenas tardes'
   return [
@@ -528,7 +532,7 @@ export type Solicitud = {
 
 export function mensajeSolicitud(s: Solicitud, version: string, consultas: string[] = []): string {
   const lineas = ['Solicitud de soporte', '', 'Nombre: ' + s.nombre.trim()]
-  lineas.push('Contacto: ' + s.contacto.trim())
+  if (s.contacto.trim()) lineas.push('Contacto: ' + s.contacto.trim())
   if (s.anydesk.trim()) lineas.push('Código de AnyDesk: ' + s.anydesk.trim())
   lineas.push('Versión del editor: ' + version, '', 'Problema:', cuidar(s.problema.trim()).texto)
   if (consultas.length) lineas.push('', 'Lo que ya le preguntó a Max:', ...consultas.map((c) => '- ' + c))

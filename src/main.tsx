@@ -109,7 +109,7 @@ import './planes.css'
 import './islas.css'
 import './movimiento.css'
 import { chunks, contextOf, responsePages, replacedText, type Target } from './assistantText'
-import { LETRAS, ListaAtajos } from './Atajos'
+import { LETRAS, ListaAtajos, PieAyuda } from './Atajos'
 import { Marca } from './Marca'
 import { NubeAuto } from './Nube'
 import { CREAR, NOMBRE, PRIVACIDAD, VERSION, WEB, SIN_IA } from './producto'
@@ -2894,11 +2894,7 @@ function App() {
               {modal === 'help' && escrito && (
                 <>
                   <ListaAtajos escribir />
-                  <div className="buttons">
-                    <button className="primary" onClick={() => setModal(undefined)}>
-                      Entendido
-                    </button>
-                  </div>
+                  <PieAyuda cerrar={() => setModal(undefined)} />
                 </>
               )}
               {modal === 'help' && !escrito && (
@@ -2924,11 +2920,7 @@ function App() {
                     con <b>Abrir PDF</b>. El proyecto incluye contenido previo a la edición. No lo uses para
                     ocultar datos sensibles
                   </p>
-                  <div className="buttons">
-                    <button className="primary" onClick={() => setModal(undefined)}>
-                      Entendido
-                    </button>
-                  </div>
+                  <PieAyuda cerrar={() => setModal(undefined)} />
                 </>
               )}
               {(modal === 'rename' || modal === 'password') && (
