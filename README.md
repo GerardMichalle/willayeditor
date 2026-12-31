@@ -113,4 +113,6 @@ El [manual completo](docs/MANUAL.md) cubre atajos, columnas, pruebas y configura
 
 ## Licencias
 
+Los cambios y añadidos de Willay Editor sobre Pliego se ofrecen bajo [AGPL-3.0](https://www.gnu.org/licenses/agpl-3.0.html): quien los use en otro programa o servicio debe conservar los avisos y publicar también su código completo con la misma licencia. El nombre Willay, su logotipo y el personaje Max identifican a Willay y no se incluyen en esa licencia: una versión modificada debe usar otro nombre y otra imagen.
+
 Este editor parte de Pliego, de jceronch1, y el repositorio conserva su [licencia MIT](LICENSE). PyMuPDF, el motor PDF, se ofrece bajo AGPL o licencia comercial. Si distribuyes un ejecutable que lo incorpora, revisa las condiciones aplicables. Los datos de OCR conservan su [licencia Apache 2.0](assets/ocr/LICENSE). [Licencia de PyMuPDF](https://pymupdf.readthedocs.io/en/latest/about.html)
