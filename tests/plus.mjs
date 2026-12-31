@@ -4,6 +4,7 @@ import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
 import { generateKeyPairSync } from 'node:crypto'
 import { readFileSync } from 'node:fs'
+import { encode } from 'uqr'
 import { crearCodigo, publica, sumarMeses } from '../ventas/codigo.mjs'
 
 const base = process.env.PLIEGO_URL || 'http://127.0.0.1:5186/'
@@ -13,6 +14,7 @@ assert.equal(sumarMeses('2027-01-31', 1), '2027-02-28')
 assert.equal(sumarMeses('2028-02-29', 12), '2029-02-28')
 
 const real = /const PUBLICA =\s*'([^']+)'/.exec(readFileSync('src/licencia.ts', 'utf8'))[1]
+const YAPE_QR = /YAPE_QR =\s*'([^']+)'/.exec(readFileSync('src/producto.ts', 'utf8'))[1]
 const nueva = () => generateKeyPairSync('ec', { namedCurve: 'P-256' }).privateKey
 const clave = nueva()
 const dia = (n) =>
@@ -20,6 +22,18 @@ const dia = (n) =>
 const codigo = (dias, nombre = 'Ana Núñez', con = clave, venta = 'PRUEBA22') =>
   crearCodigo(con, { hasta: dia(dias), nombre, venta })
 
+/** Una constancia inventada, con el “S/” pequeño como lo pone Yape. */
+async function captura(context, monto, numero) {
+  const p = await context.newPage()
+  await p.setViewportSize({ width: 390, height: 640 })
+  await p.setContent(`<body style="margin:0;padding:24px;font:15px Arial;background:#fff"><h2>¡Yapeaste!</h2>
+    <p style="font-size:46px;font-weight:700;margin:12px 0"><span style="font-size:24px;vertical-align:top">S/</span> ${monto}</p>
+    <p>31 dic. 2026 | 03:45 p. m.</p><p style="display:flex;justify-content:space-between">Destino <b>Yape</b></p>
+    ${numero && `<p style="display:flex;justify-content:space-between">Nro. de operación <b>${numero}</b></p>`}</body>`)
+  const imagen = await p.screenshot()
+  await p.close()
+  return imagen
+}
 const browser = await chromium.launch({ channel: process.env.PLIEGO_CHANNEL || 'msedge', headless: true })
 try {
   for (const viewport of [
@@ -42,45 +56,90 @@ try {
       fotos && page.screenshot({ path: `${fotos}/plus-${cel ? 'cel' : 'pc'}-${n}.png`, fullPage: true })
     const planes = page.getByRole('dialog', { name: 'Planes' })
     const pegar = async (texto) => {
-      await planes.getByLabel(/¿Ya pagaste\?/).fill(texto)
+      const campo = planes.getByLabel(/Pega el enlace/)
+      if (!(await campo.count())) await planes.getByRole('button', { name: /¿Ya pagaste\?/ }).click()
+      await campo.fill(texto)
       await planes.getByRole('button', { name: 'Activar' }).click()
     }
     const dice = (texto) => planes.getByRole('alert').filter({ hasText: texto }).waitFor()
 
-    // Comprar: el pedido llega escrito al formulario del equipo
+    // Comprar: se paga con el QR y el aviso llega escrito al correo del equipo
     await page.goto(base + '?inicio')
     await page.getByRole('button', { name: 'Planes' }).click()
-    assert.equal(await planes.getByRole('button', { name: 'Quiero este plan' }).count(), 2)
-    assert.equal(await planes.getByRole('button', { name: 'Muy pronto' }).count(), 2)
+    assert.equal(await planes.getByText('Muy pronto').count(), 2)
+    await planes.getByText('S/ 9.90').waitFor()
     await page.waitForTimeout(400)
     await foto('venta')
-    await planes.getByRole('button', { name: 'Quiero este plan' }).last().click()
+    await planes.getByRole('button', { name: 'Anual' }).click()
+    await planes.getByText('Ahorras S/ 28.90').waitFor()
+    await planes.getByRole('button', { name: 'Elegir Plus' }).click()
     const compra = page.getByRole('dialog', { name: 'Comprar el plan Plus' })
-    const enviar = compra.getByRole('link', { name: /Pedir mi plan/ })
-    await compra.getByText('S/ 89.90 al año').waitFor()
+    const enviar = compra.getByRole('link', { name: /Enviar con/ })
+    await compra.getByText('S/ 89.90').waitFor()
+    // El dibujo del QR dice, cuadrito por cuadrito, lo mismo que el código de Yape
+    const trazo = await compra
+      .getByRole('img', { name: /QR para pagar/ })
+      .locator('path')
+      .getAttribute('d')
+    const { data, size } = encode(YAPE_QR, { ecc: 'M', border: 0 })
+    const dibujado = Array.from({ length: size }, () => Array(size).fill(false))
+    for (const [, x, y, fin] of trazo.matchAll(/M(\d+) (\d+)H(\d+)/g)) dibujado[y].fill(true, +x, +fin)
+    assert.deepEqual(dibujado, data)
+    await page.waitForTimeout(400)
     await foto('compra')
+    const imagen = page.waitForEvent('download')
+    await compra.getByRole('button', { name: 'Guardar QR' }).click()
+    assert.equal((await imagen).suggestedFilename(), 'QR Willay Plus anual.png')
+    await compra.getByRole('button', { name: 'Guardado' }).waitFor()
+    await compra.getByRole('button', { name: 'Ver todos los planes' }).click()
+    await planes.getByRole('button', { name: 'Mensual' }).click()
+    await planes.getByRole('button', { name: 'Elegir Plus' }).click()
+    await compra.getByRole('button', { name: 'Ya pagué' }).click()
     await enviar.click()
     assert.equal(await compra.locator('.falta').count(), 2)
-    assert.equal(context.pages().length, 1)
+    // Edge abre su propio panel de descargas al guardar el QR: ese no cuenta
+    assert.equal(context.pages().filter((p) => p.url().startsWith('http')).length, 1)
     await foto('compra-falta')
     await compra.getByLabel('Tu nombre').fill('Ana Núñez')
-    await compra.getByLabel('Tu celular o correo').fill('ana@example.com')
-    await compra.getByRole('button', { name: 'Mensual' }).click()
-    await compra.getByRole('button', { name: 'Plin' }).click()
-    await compra.getByText('el número de Plin').waitFor()
+    await compra.getByLabel('Número de operación').fill('012 345 67')
+    // Volver a mirar el QR no borra lo escrito
+    await compra.getByRole('button', { name: 'Volver al QR' }).click()
+    await compra.getByRole('button', { name: 'Ya pagué' }).click()
     await context.route(/mail\.google\.com/, (r) => r.fulfill({ body: 'correo de prueba' }))
     const pedido = decodeURIComponent(await enviar.getAttribute('href'))
     assert.match(
       pedido,
-      /comprar el plan Plus mensual\nPrecio: S\/ 9\.90 al mes\nPagaré con: Plin\nNombre: Ana Núñez\nContacto: ana@example\.com/,
+      /ya pagué el plan Plus mensual\nMonto: S\/ 9\.90\nNúmero de operación: 012 345 67\nNombre: Ana Núñez/,
     )
     const ventana = context.waitForEvent('page')
     await enviar.click()
     await (await ventana).close()
     await compra.getByText('Falta un paso').waitFor()
     await foto('compra-enviada')
+    await compra.getByRole('button', { name: 'Volver al QR' }).click()
     await compra.getByRole('button', { name: 'Ver todos los planes' }).click()
-    await planes.getByRole('button', { name: 'Quiero este plan' }).first().waitFor()
+    await planes.getByRole('button', { name: 'Elegir Plus' }).waitFor()
+    await page.keyboard.press('Escape')
+
+    // Con la captura, el número se llena solo; si el monto no es el del plan, lo dice
+    await page.getByRole('button', { name: 'Planes', exact: true }).click()
+    await planes.getByRole('button', { name: 'Elegir Plus' }).click()
+    await compra.getByRole('button', { name: 'Ya pagué' }).click()
+    const subir = async (monto, numero) => {
+      const buffer = await captura(context, monto, numero)
+      await compra
+        .locator('input[type=file]')
+        .setInputFiles({ name: 'pago.png', mimeType: 'image/png', buffer })
+    }
+    await subir('9.90', '05817342')
+    await compra.getByText('Número leído').waitFor()
+    assert.equal(await compra.getByLabel('Número de operación').inputValue(), '05817342')
+    assert.match(decodeURIComponent(await enviar.getAttribute('href')), /Número de operación: 05817342\n/)
+    await foto('compra-captura')
+    await subir('5.00', '12093847')
+    await compra.getByText('La captura dice S/ 5.00 y tu plan cuesta S/ 9.90').waitFor()
+    await subir('9.90', '')
+    await compra.getByText('No encontramos el número').waitFor()
     await page.keyboard.press('Escape')
 
     // Códigos que no valen: incompleto, inventado con otra clave, con el nombre o la fecha cambiados y vencido
@@ -99,7 +158,7 @@ try {
     await dice('venció')
     await pegar(codigo(30, 'Ana', clave, 'DEVUELTA'))
     await dice('se devolvió el pago')
-    await planes.getByText('Te quedan 7 documentos').waitFor()
+    await planes.getByText('Te quedan 5 documentos').waitFor()
 
     // El mensaje de WhatsApp completo, partido en líneas, también sirve
     const bueno = codigo(3)
@@ -121,11 +180,13 @@ try {
     await dice('¡Listo, Ana Núñez!')
     assert.ok(!page.url().includes('WILLAY'))
     // Al renovar, el pedido lleva la fecha hasta la que ya pagó
-    await planes.getByRole('button', { name: 'Renovar' }).first().click()
+    await planes.getByRole('button', { name: 'Renovar' }).click()
+    await compra.getByRole('button', { name: 'Ya pagué' }).click()
     assert.match(
       decodeURIComponent(await enviar.getAttribute('href')),
-      new RegExp('renovar[^]*vence: ' + dia(40)),
+      new RegExp('renovación[^]*vence: ' + dia(40)),
     )
+    await compra.getByRole('button', { name: 'Volver al QR' }).click()
     await compra.getByRole('button', { name: 'Ver todos los planes' }).click()
     // Un enlace viejo no acorta lo pagado
     await pegar(bueno)
@@ -140,7 +201,7 @@ try {
     await page.evaluate(() => {
       const f = new Date()
       const mes = f.getFullYear() + '-' + String(f.getMonth() + 1).padStart(2, '0')
-      localStorage.setItem('willay-plan', JSON.stringify({ mes, docs: [...'abcdefg'] }))
+      localStorage.setItem('willay-plan', JSON.stringify({ mes, docs: [...'abcde'] }))
     })
     const exportar = async () => {
       // Al recargar se volvería al documento anterior
@@ -166,7 +227,7 @@ try {
     await page.evaluate(() => {
       const f = new Date()
       const mes = f.getFullYear() + '-' + String(f.getMonth() + 1).padStart(2, '0')
-      localStorage.setItem('willay-plan', JSON.stringify({ mes, docs: [...'abcdefg'] }))
+      localStorage.setItem('willay-plan', JSON.stringify({ mes, docs: [...'abcde'] }))
     })
     ;[insignia, aviso] = await exportar()
     assert.match(insignia, /^PRO/)

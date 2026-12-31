@@ -99,6 +99,16 @@ async function principal() {
     'Escribe solo el número, por ejemplo 9.90',
   )
   const operacion = (await consola.question('Número de operación de Yape o Plin (opcional): ')).trim()
+  // Un mismo pago no debe activar dos planes
+  if (operacion && existsSync(LISTA) && readFileSync(LISTA, 'utf8').includes(',' + celda(operacion) + ',')) {
+    const seguir = await consola.question(
+      'Ese número ya está en tu lista de ventas. ¿Crear el enlace igual? (s/n): ',
+    )
+    if (seguir.trim().toLowerCase() !== 's') {
+      consola.close()
+      return console.log('\nNo se creó ningún enlace')
+    }
+  }
   consola.close()
 
   // Quien renueva antes de tiempo no pierde los días que le quedaban
@@ -118,7 +128,7 @@ async function principal() {
   console.log('\n' + mensaje + '\n')
   if (process.platform === 'win32' && !process.env.WILLAY_VENTAS) {
     const copia = spawnSync('clip', { input: Buffer.from('\ufeff' + mensaje, 'utf16le') })
-    if (!copia.status) console.log('El mensaje ya está copiado: pégalo en WhatsApp con Ctrl+V')
+    if (!copia.status) console.log('El mensaje ya está copiado: pégalo en tu respuesta con Ctrl+V')
   }
   console.log('Venta anotada en ' + LISTA)
 }

@@ -15,15 +15,10 @@ export function MediosPago() {
   if (VENTAS)
     return (
       <div className="medios venta">
-        <span className="label-mono">Paga con</span>
-        <ul>
-          {disponibles.map(({ nombre, logo }) => (
-            <li key={nombre} className="logo">
-              <img src={logo} alt={nombre} />
-            </li>
-          ))}
-        </ul>
-        <small>Tarjeta y PayPal, muy pronto</small>
+        {disponibles.map(({ nombre, logo }) => (
+          <img key={nombre} src={logo} alt="" />
+        ))}
+        Paga con Yape o Plin
       </div>
     )
   return (

@@ -952,7 +952,7 @@ export const temas: Tema[] = [
     claves:
       'me cobraron, cobraron, mi dinero, quiero dinero, devolver dinero, yape, plin, pagar yape, pagar plin, pagar tarjeta*, como pago, metodo* pago, medio* pago, forma* pago, tarjeta*, visa, mastercard, paypal, transferencia, deposito, factura*, boleta*, recibo, reembolso, devolucion, cancelar suscripcion, ya pague',
     respuesta: VENTAS
-      ? 'Por ahora se paga con Yape o Plin. En “Planes” elige el tuyo y un asesor te da el número. Al pagar te enviamos un enlace que activa tu plan. Para boletas, factura o devoluciones, habla con un asesor'
+      ? 'Se paga con Yape o Plin. En “Planes” elige Plus, escanea el QR y avísanos con el botón “Ya pagué”. Te respondemos con un enlace que activa tu plan. Para boletas, factura o devoluciones, habla con un asesor'
       : 'Todavía no cobramos nada ni pedimos datos de pago. Si alguien te pide un pago a nombre de Willay Editor, avísale a un asesor',
     accion: ['planes', 'Ver planes'],
   },

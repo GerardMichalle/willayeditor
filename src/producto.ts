@@ -14,7 +14,7 @@ export const SOPORTE_HORARIO = ''
 export const APP_URL = 'https://play.google.com/store/apps/details?id=com.willay.app'
 
 // Plan gratis: documentos al mes que salen sin marca, y el texto de la marca desde el siguiente.
-export const GRATIS_AL_MES = 7
+export const GRATIS_AL_MES = 5
 export const MARCA_TEXTO = 'Willay · willayedu.com'
 
 export const EN_ESTA_PC = /^(localhost|127\.0\.0\.1)$/.test(location.hostname)
@@ -25,6 +25,10 @@ export const EN_ESTA_PC = /^(localhost|127\.0\.0\.1)$/.test(location.hostname)
 export const VENTAS: boolean = EN_ESTA_PC
 export const PRECIO_PLUS = '9.90'
 export const PRECIO_PLUS_ANUAL = '89.90'
+export const AHORRO_PLUS = (Number(PRECIO_PLUS) * 12 - Number(PRECIO_PLUS_ANUAL)).toFixed(2)
+/** Lo que dice el QR de Yape donde se paga. No lleva nombre ni celular. Para cambiarlo: leer el QR nuevo y pegar su texto. */
+export const YAPE_QR =
+  '000201010211393246c7a3b267635182824fe9d9957aa2cd5204561153036045802PE5906YAPERO6004Lima63048E7C'
 
 // Servidor de IA de la versión web. En local se usa el de servidor-ia/; al publicar se define VITE_IA_URL.
 /** Preguntas de IA al mes. El límite real lo aplica el servidor (servidor-ia). */

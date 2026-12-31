@@ -1,55 +1,188 @@
-/* Plan gratis: pantalla de planes y contador del pie */
+/* Pantalla de planes */
 .planesBox {
-  width: min(940px, 96vw);
+  width: min(820px, 96vw);
+  scroll-padding-bottom: 44px;
+}
+.planesEstado {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  margin: 4px 0 18px;
+}
+.planesEstado p {
+  flex: 1 1 240px;
+  margin: 0;
+}
+.planesEstado .segments {
+  flex: none;
+  width: 200px;
+  height: 38px;
+  border-color: transparent;
+  border-radius: 12px;
+  background: var(--color-hover);
+}
+.planesEstado .segments button {
+  border-radius: 9px;
+  font-size: 13px;
+  transition:
+    color 0.2s,
+    background 0.2s,
+    box-shadow 0.2s;
+}
+.planesEstado .segments button[aria-pressed='true'] {
+  color: var(--color-ink);
+  background: var(--color-paper);
+  box-shadow:
+    0 0 0 1px var(--color-line),
+    0 1px 3px rgb(0 0 0 / 0.08);
+}
+.dark .planesEstado .segments button[aria-pressed='true'] {
+  background: var(--color-line-2);
 }
 .planes {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: 10px;
-  margin: 14px 0 6px;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
 }
 .plan {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 14px;
+  padding: 20px;
   border: 1px solid var(--color-line);
-  border-radius: 14px;
+  border-radius: 18px;
 }
-.plan.actual {
-  border-color: var(--color-brand-line);
-  background: var(--color-brand-faint);
+.plan.destacado {
+  border-color: transparent;
+  background: linear-gradient(
+    color-mix(in srgb, var(--color-pro-1) var(--dorado, 14%), transparent),
+    transparent 42%
+  );
+  box-shadow:
+    0 0 0 1.5px var(--color-brand),
+    0 14px 34px -18px color-mix(in srgb, var(--color-brand) 55%, transparent);
 }
-.plan strong {
-  font-size: 22px;
+.dark .plan.destacado {
+  --dorado: 5%;
 }
-.plan strong small {
-  font-size: 12px;
-  font-weight: 500;
+.plan .dibujo {
+  width: 48px;
+  height: 48px;
+  margin: -2px 0 10px -2px;
+}
+.dibujo .corona,
+.corona-suelta .corona {
+  fill: var(--color-pro-1);
+  stroke: var(--color-pro-2);
+  stroke-width: 1.7;
+}
+.plan > b {
+  font-size: 15px;
+  font-weight: 620;
+}
+.planPrecio {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin: 6px 0 2px;
+  font-size: 12.5px;
   color: var(--color-muted);
+}
+.planPrecio strong {
+  font-size: 28px;
+  font-weight: 680;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  color: var(--color-ink);
+  font-variant-numeric: tabular-nums;
+}
+.plan > small {
+  font-size: 12.5px;
+  color: var(--color-muted);
+}
+.plan.destacado > small {
+  color: var(--color-ok-text);
 }
 .plan ul {
   flex: 1;
-  margin: 0;
+  margin: 16px 0 18px;
   padding: 0;
   list-style: none;
-  font-size: 12px;
-  line-height: 1.5;
+  font-size: 13px;
+  line-height: 1.45;
   color: var(--color-ink-2);
 }
 .plan li {
   display: flex;
-  gap: 6px;
-  margin-bottom: 6px;
+  gap: 8px;
+}
+.plan li + li {
+  margin-top: 9px;
 }
 .plan li svg {
-  flex: 0 0 13px;
-  width: 13px;
-  height: 13px;
-  margin-top: 2px;
-  color: var(--color-ok-text);
+  flex: 0 0 14px;
+  width: 14px;
+  height: 14px;
+  margin-top: 2.5px;
+  color: var(--color-ink-3);
 }
-/* Resultado de activar un código, pasos para comprar y campo del código */
+.plan.destacado li svg {
+  color: var(--color-brand);
+}
+/* Mismo alto que el botón de al lado, para que las tres tarjetas terminen igual */
+.planEstado {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  font-size: 13px;
+  font-weight: 550;
+  color: var(--color-muted);
+}
+.plan button.primary,
+.compraBotones button {
+  height: 44px;
+  border-radius: 13px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.planInstitucion {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  margin-top: 14px;
+  padding: 12px 20px;
+  border: 1px solid var(--color-line);
+  border-radius: 18px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--color-muted);
+}
+.planInstitucion > span:first-child {
+  flex: 1;
+}
+.planInstitucion b {
+  display: block;
+  font-size: 14px;
+  font-weight: 620;
+  color: var(--color-ink);
+}
+.planInstitucion .planEstado {
+  white-space: nowrap;
+}
+.planesPie {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 16px;
+  margin-top: 16px;
+}
+.planesPie button.ghost {
+  font-size: 13px;
+  color: var(--color-ink-2);
+}
+/* Resultado de activar un código y su campo */
 .planAviso {
   display: flex;
   align-items: center;
@@ -70,49 +203,13 @@
   flex: none;
   width: 17px;
 }
-.plan button.primary {
-  height: 36px;
-  border-color: var(--color-brand);
-  background: var(--color-brand);
-  color: var(--color-on-solid);
-  justify-content: center;
-}
-.planPasos {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 12px;
-  margin: 12px 0;
-  padding: 0;
-  list-style: none;
-  counter-reset: paso;
-  font-size: 12.5px;
-  line-height: 1.45;
-  color: var(--color-ink-2);
-}
-.planPasos li {
-  display: flex;
-  gap: 8px;
-  counter-increment: paso;
-}
-.planPasos li::before {
-  content: counter(paso);
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  background: var(--color-brand-soft);
-  color: var(--color-brand-text);
-  font-size: 11px;
-  font-weight: 700;
-}
 .planCodigo {
   display: flex;
   align-items: flex-end;
   gap: 8px;
-  padding: 12px;
-  border-radius: 12px;
+  margin-top: 10px;
+  padding: 14px;
+  border-radius: 14px;
   background: var(--color-hover);
 }
 .planCodigo label {
@@ -128,11 +225,6 @@
 .planCodigo button {
   height: 36px;
 }
-@media (max-width: 600px) {
-  .planPasos {
-    grid-template-columns: 1fr;
-  }
-}
 .local button.cupo {
   width: auto;
   padding: 0 8px;
@@ -142,19 +234,34 @@
 .cupo.agotado {
   color: var(--color-warn-text);
 }
-@media (max-width: 960px) {
-  .planes {
-    grid-template-columns: repeat(3, 1fr);
+@media (max-width: 700px) {
+  .planesEstado .segments {
+    flex: 1 1 100%;
+    height: 42px;
   }
-}
-@media (max-width: 600px) {
-  .planes {
-    grid-template-columns: 1fr 1fr;
-  }
-}
-@media (max-width: 430px) {
   .planes {
     grid-template-columns: 1fr;
+  }
+  /* El que se vende, primero */
+  .plan.destacado {
+    order: -1;
+  }
+  .plan ul {
+    margin: 14px 0 10px;
+  }
+  .plan.destacado ul {
+    margin-bottom: 18px;
+  }
+  .planesPie button.ghost {
+    margin-left: -8px;
+  }
+  .planInstitucion {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0;
+  }
+  .planEstado {
+    min-height: 34px;
   }
 }
 /* Aviso de privacidad del pie. En pantallas angostas queda solo el escudo, que explica lo mismo al tocarlo. */
@@ -186,9 +293,17 @@
 }
 .medios.venta {
   justify-content: flex-start;
+  margin: 0;
+  font-size: 13px;
+  color: var(--color-ink-2);
 }
-.medios small {
-  color: var(--color-muted);
+.medios.venta img,
+.compraMedios img {
+  width: 28px;
+  height: 28px;
+}
+.medios.venta img + img {
+  margin: 0 2px 0 -2px;
 }
 .medios ul {
   display: flex;
@@ -239,7 +354,7 @@
   border-radius: 0;
   background: none;
 }
-.medios img {
+.medios li img {
   width: 34px;
   height: 34px;
 }
@@ -252,7 +367,9 @@
   border-radius: 99px;
   background: linear-gradient(120deg, var(--color-pro-1), var(--color-pro-2));
   color: var(--color-pro-texto);
-  font: 800 10px/1.3 'Inter Variable', sans-serif;
+  font:
+    800 10px/1.3 'Inter Variable',
+    sans-serif;
   letter-spacing: 0.06em;
 }
 .insigniaPro svg {
@@ -263,105 +380,175 @@
 .local button.cupo .insigniaPro:not(:last-child) {
   margin-right: 6px;
 }
-.plan .label-mono {
+/* Compra del plan: el QR y, después de pagar, dos datos. El botón de enviar y el aviso los usa también Soporte. */
+.compraBox {
+  width: min(400px, 96vw);
+}
+.toolbox .compraTitulo {
+  justify-content: space-between;
+  margin: -6px -8px 14px;
+}
+.compraTitulo button {
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border-radius: 50%;
+}
+.toolbox .compraTitulo button:last-child {
+  margin: 0;
+}
+.compraResumen {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-  min-height: 18px;
-  white-space: nowrap;
+  gap: 12px;
+  margin-bottom: 18px;
 }
-/* Compra del plan: dos datos y un botón. El botón de enviar y el aviso de después los usa también Soporte. */
-.compraBox {
-  width: min(420px, 96vw);
+.compraResumen .dibujo {
+  flex: none;
+  width: 46px;
+  height: 46px;
+}
+.compraResumen span {
+  flex: 1;
+  min-width: 0;
+}
+.compraResumen b {
+  display: block;
+  font-size: 15px;
+  font-weight: 620;
+}
+.compraResumen small {
+  font-size: 12.5px;
+  color: var(--color-muted);
+}
+.compraResumen strong {
+  font-size: 24px;
+  font-weight: 680;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 .compra {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 14px;
+  animation: compra-paso 0.28s var(--ease) both;
 }
-.compra button.compraVolver {
-  align-self: flex-start;
-  height: 30px;
-  padding: 0 8px 0 4px;
+@keyframes compra-paso {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+/* Siempre negro sobre blanco, también en modo oscuro: es lo que la cámara lee mejor */
+.compraQr {
+  display: grid;
+  place-items: center;
+  align-self: center;
+  width: 253px;
+  height: 253px;
+  border: 1px solid var(--color-line);
+  border-radius: 22px;
+  background: #fff;
+}
+.compraQr svg {
+  width: 205px;
+  height: 205px;
+  fill: #17181a;
+}
+.compraQr small {
+  padding: 0 24px;
+  text-align: center;
+  color: #55575c;
+}
+.compraMedios {
+  display: flex;
+  align-items: center;
+  justify-content: center;
   gap: 6px;
-  font-size: 12.5px;
+  font-size: 13.5px;
   color: var(--color-ink-2);
 }
-.compraVolver svg {
-  width: 15px;
+.compraMedios img:last-of-type {
+  margin-right: 3px;
 }
-.compraPrecio {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 10px;
-  margin: 2px 0;
-}
-.compraPrecio strong {
-  color: var(--color-ink);
-  font-size: 22px;
-}
-.compraPrecio span {
-  font-size: 12.5px;
-  color: var(--color-ok-text);
-}
-/* Medios de pago que ya funcionan: el elegido va en el pedido */
-.compraPago {
+.compraBotones {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 7px 10px;
-  font-size: 12.5px;
-  font-weight: 550;
-}
-.compraPago > span,
-.compraPago > small {
-  grid-column: 1 / -1;
-}
-.compraPago > small {
-  font-weight: 450;
-  color: var(--color-muted);
-}
-.compra .compraPago button {
-  justify-content: flex-start;
   gap: 10px;
-  height: 54px;
-  padding: 0 12px 0 9px;
-  border: 1px solid var(--color-line-2);
-  border-radius: 13px;
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--color-ink);
-  background: var(--color-paper);
+  margin-top: 4px;
+}
+/* Captura del pago: toda la caja se puede tocar, y también se arrastra o se pega encima */
+.compra label.captura {
+  position: relative;
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+  min-height: 72px;
+  padding: 12px 16px 12px 12px;
+  border: 1.5px dashed var(--color-line-2);
+  border-radius: 16px;
+  cursor: pointer;
   transition:
     border-color 0.2s,
-    box-shadow 0.2s;
+    background 0.2s;
 }
-.compra .compraPago button:hover {
-  border-color: var(--color-ink-3);
-}
-.compra .compraPago button[aria-pressed='true'] {
+.captura:hover,
+.captura:focus-within {
   border-color: var(--color-brand);
-  box-shadow: inset 0 0 0 1px var(--color-brand);
+  background: var(--color-brand-faint);
 }
-.compraPago img {
-  width: 36px;
-  height: 36px;
+.captura input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
 }
-.compraPago button svg {
-  width: 18px;
-  height: 18px;
-  margin-left: auto;
-  padding: 3px;
-  border-radius: 50%;
-  stroke-width: 3.2;
-  color: var(--color-on-solid);
-  background: var(--color-brand);
-  transform: scale(0);
-  transition: transform 0.28s cubic-bezier(0.3, 1.6, 0.5, 1);
+.captura > svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  color: var(--color-muted);
 }
-.compraPago button[aria-pressed='true'] svg {
-  transform: none;
+.captura > svg:first-of-type:not(:last-child) {
+  width: 26px;
+  height: 26px;
+  margin: 0 4px 0 6px;
+  stroke-width: 1.7;
+  color: var(--color-brand);
+}
+.captura img {
+  flex: none;
+  width: 46px;
+  height: 46px;
+  border-radius: 10px;
+  box-shadow: 0 0 0 1px var(--color-line);
+  object-fit: cover;
+  object-position: top;
+}
+.captura span {
+  flex: 1;
+  min-width: 0;
+}
+.captura b {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+}
+.compra label.captura:is(.bien, .revisar, .leyendo) {
+  border-style: solid;
+  border-color: var(--color-line);
+}
+.captura.bien > svg {
+  color: var(--color-ok);
+}
+.captura.revisar > svg {
+  color: var(--color-warn-text);
+}
+.compraNota {
+  text-align: center;
+  font-size: 12.5px;
+  color: var(--color-muted);
 }
 .compra label {
   display: flex;

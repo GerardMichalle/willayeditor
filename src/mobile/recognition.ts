@@ -1,34 +1,10 @@
 import { ColorSpace, Device, Matrix, PDFPage, type Path } from 'mupdf'
-import { createWorker, OEM, PSM, type Worker } from 'tesseract.js'
+import { PSM } from 'tesseract.js'
+import { getWorker, soltarLector } from './lector'
 import type { Grid, Cell } from '../structureModel'
 import type { Area } from '../model'
 
 type Line = Area & { text: string; id: string; ocr?: boolean }
-let worker: Worker | undefined
-let languages = ''
-let idle = 0
-
-async function getWorker(lang: string) {
-  clearTimeout(idle)
-  if (worker && languages !== lang) {
-    await worker.terminate()
-    worker = undefined
-  }
-  if (!worker) {
-    const root = location.origin + '/ocr'
-    worker = await createWorker(lang, OEM.LSTM_ONLY, {
-      workerPath: root + '/worker.min.js',
-      corePath: root,
-      langPath: root,
-      workerBlobURL: false,
-      gzip: false,
-      cacheMethod: 'none',
-      errorHandler: () => {},
-    })
-    languages = lang
-  }
-  return worker
-}
 function sample(pixels: Uint8ClampedArray, width: number, x: number, y: number) {
   const i =
     (Math.max(0, Math.min(width - 1, x)) + Math.max(0, Math.min(pixels.length / 4 / width - 1, y)) * width) *
@@ -175,10 +151,7 @@ export async function recognize(
     return lines
   } finally {
     canvas.width = canvas.height = 1
-    idle = window.setTimeout(() => {
-      worker?.terminate()
-      worker = undefined
-    }, 45000)
+    soltarLector()
   }
 }
 

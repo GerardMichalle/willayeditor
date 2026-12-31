@@ -2,12 +2,12 @@
 import type { ReactNode } from 'react'
 
 // `x` corre el dibujo para que todos empiecen en la misma línea que el título
-const Dibujo = ({ x = 0, children }: { x?: number; children: ReactNode }) => (
+export const Dibujo = ({ x = 0, children }: { x?: number; children: ReactNode }) => (
   <svg className="dibujo" viewBox={x + ' 0 48 48'} aria-hidden="true">
     {children}
   </svg>
 )
-const Hoja = () => (
+export const Hoja = () => (
   <>
     <path className="hoja" d="M12 4.5h15.5l8.5 8.5v28a2.5 2.5 0 0 1-2.5 2.5H12A2.5 2.5 0 0 1 9.5 41V7A2.5 2.5 0 0 1 12 4.5z" />
     <path className="trazo" d="M27.5 4.5V11a2 2 0 0 0 2 2H36" />

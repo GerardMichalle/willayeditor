@@ -1,7 +1,7 @@
 // Escribirle al equipo: qué se abre al pulsar enviar y los datos de la persona, para no pedirlos dos veces.
 import { SOPORTE_CORREO, SOPORTE_WHATSAPP } from './producto'
 
-const EN_CELULAR = import.meta.env.MODE === 'android' || /Android|iPhone|iPad/i.test(navigator.userAgent)
+export const EN_CELULAR = import.meta.env.MODE === 'android' || /Android|iPhone|iPad/i.test(navigator.userAgent)
 /** Qué se abre al enviar. En la PC es Gmail: muchas no tienen programa de correo y ahí un enlace mailto no hace nada. */
 export const MEDIO = SOPORTE_WHATSAPP ? 'WhatsApp' : EN_CELULAR ? 'tu correo' : 'Gmail'
 export const enlaceCorreo = (asunto: string, cuerpo: string) =>

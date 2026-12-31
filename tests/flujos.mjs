@@ -126,7 +126,7 @@ print(len(d), "recién escrito" in t[0], "CONSTANCIA" in t[1], "FACTURA" in t[2]
     assert.equal(usados, 4)
     await page.evaluate(() => {
       const uso = JSON.parse(localStorage.getItem('willay-plan'))
-      uso.docs = [...'abcdefg']
+      uso.docs = [...'abcde']
       localStorage.setItem('willay-plan', JSON.stringify(uso))
     })
     await boton('Cancelar').click()
