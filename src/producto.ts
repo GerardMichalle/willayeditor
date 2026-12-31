@@ -19,10 +19,10 @@ export const MARCA_TEXTO = 'Willay · willayedu.com'
 
 export const EN_ESTA_PC = /^(localhost|127\.0\.0\.1)$/.test(location.hostname)
 /**
- * Venta del plan Plus. Por ahora solo se ve al probar en esta PC: poner en true cuando haya WhatsApp, RUC y hosting.
- * Los programas de Windows y Android también abren en localhost: si se empaquetan antes de vender, poner en false.
+ * Venta del plan Plus: encendida solo en la versión web. Para pausarla, poner en false y publicar.
+ * La app de Android no la muestra: Google Play no permite cobrar funciones digitales por fuera de su sistema de pagos.
  */
-export const VENTAS: boolean = EN_ESTA_PC
+export const VENTAS: boolean = WEB
 export const PRECIO_PLUS = '9.90'
 export const PRECIO_PLUS_ANUAL = '89.90'
 export const AHORRO_PLUS = (Number(PRECIO_PLUS) * 12 - Number(PRECIO_PLUS_ANUAL)).toFixed(2)
