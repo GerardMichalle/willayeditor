@@ -1,0 +1,242 @@
+.libro {
+  --mesa-1: #f7f7f8;
+  --mesa-2: #dfe1e5;
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  overflow: hidden;
+  outline: none;
+  background: radial-gradient(120% 90% at 50% 38%, var(--mesa-1), var(--mesa-2));
+  color: var(--color-ink);
+  user-select: none;
+  -webkit-user-select: none;
+  animation: libro-abre 0.28s ease both;
+}
+.dark .libro {
+  --mesa-1: #2c2e34;
+  --mesa-2: #15161a;
+}
+.libro canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  outline: none;
+  touch-action: none;
+  animation: libro-llega 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes libro-abre {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes libro-llega {
+  from {
+    transform: scale(0.95) translateY(10px);
+  }
+}
+.saliendo .libro {
+  opacity: 0;
+  transition: opacity 0.16s ease;
+  pointer-events: none;
+}
+.libro .arriba {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 58px;
+  padding: 0 14px 0 22px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  pointer-events: none;
+}
+.libro .arriba strong {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+  font-weight: 600;
+}
+.libro .mandos {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex: none;
+}
+.libro button {
+  height: 36px;
+  min-width: 36px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--color-ink-2);
+  pointer-events: auto;
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    color 0.15s,
+    opacity 0.15s;
+}
+.libro button:hover:not(:disabled) {
+  background: rgb(127 130 140 / 0.16);
+  color: var(--color-ink);
+}
+.libro button:focus-visible {
+  outline: 2px solid var(--color-brand);
+  outline-offset: -2px;
+}
+.libro button:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+.libro button.activo {
+  color: var(--color-brand-text);
+}
+.libro button svg {
+  width: 18px;
+  height: 18px;
+  stroke-width: 1.75;
+}
+.libro .medida {
+  min-width: 52px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.libro .paso {
+  position: absolute;
+  top: 50%;
+  width: 44px;
+  height: 44px;
+  margin-top: -22px;
+  border-radius: 50%;
+}
+.libro .paso svg {
+  width: 24px;
+  height: 24px;
+}
+.libro .antes {
+  left: 14px;
+}
+.libro .despues {
+  right: 14px;
+}
+.libro .paso:disabled {
+  opacity: 0;
+}
+.libro .abajo {
+  position: absolute;
+  bottom: 9px;
+  left: 50%;
+  transform: translateX(-50%);
+  height: 42px;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 0 18px;
+  border-radius: 14px;
+  font-size: 13px;
+  color: var(--color-ink-2);
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+/* Con la página acercada, los controles quedan encima de lo que se lee: llevan su propio fondo */
+.libro .mandos {
+  border-radius: 14px;
+  padding: 3px;
+}
+.libro.cerca :is(.mandos, .abajo) {
+  background: var(--color-paper);
+  box-shadow: 0 2px 14px rgb(0 0 0 / 0.16);
+}
+.libro.cerca .arriba strong {
+  visibility: hidden;
+}
+.libro.cerca .paso {
+  background: var(--color-paper);
+  box-shadow: 0 2px 14px rgb(0 0 0 / 0.16);
+}
+.libro .abajo span {
+  min-width: 82px;
+  white-space: nowrap;
+}
+.libro .abajo b {
+  color: var(--color-ink);
+  font-weight: 600;
+}
+.libro input[type='range'] {
+  appearance: none;
+  width: min(340px, 54vw);
+  height: 24px;
+  margin: 0;
+  background: none;
+  cursor: pointer;
+  pointer-events: auto;
+}
+.libro input[type='range']::-webkit-slider-runnable-track {
+  height: 3px;
+  border-radius: 3px;
+  background: linear-gradient(to right, var(--color-brand) var(--va), rgb(127 130 140 / 0.32) var(--va));
+}
+.libro input[type='range']::-moz-range-track {
+  height: 3px;
+  border-radius: 3px;
+  background: linear-gradient(to right, var(--color-brand) var(--va), rgb(127 130 140 / 0.32) var(--va));
+}
+.libro input[type='range']::-webkit-slider-thumb {
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  margin-top: -5.5px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--color-brand);
+}
+.libro input[type='range']::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--color-brand);
+}
+.libro input[type='range']:focus-visible {
+  outline: 2px solid var(--color-brand);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+.libro .arriba,
+.libro .abajo,
+.libro .paso {
+  transition: opacity 0.35s ease;
+}
+.libro.sereno :is(.arriba, .abajo, .paso) {
+  opacity: 0;
+}
+.libro.sereno :is(button, input) {
+  pointer-events: none;
+}
+@media (max-width: 719px) {
+  .libro .arriba {
+    height: 52px;
+    padding: 0 6px 0 16px;
+  }
+  .libro .paso {
+    display: none;
+  }
+  .libro .mandos button[title^='Alejar'],
+  .libro .mandos button[title^='Acercar'] {
+    display: none;
+  }
+  .libro .medida {
+    min-width: 46px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .libro,
+  .libro canvas {
+    animation: none;
+  }
+}

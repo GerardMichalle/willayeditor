@@ -98,7 +98,7 @@ try {
     await page.keyboard.press('Control+Equal')
     await page.keyboard.press('Control+Equal')
     await page.waitForTimeout(300)
-    await page.locator('.surface').evaluate((s) => s.scrollTo(0, 260))
+    await page.locator('.surface').evaluate((s) => s.scrollBy(0, 120))
     const antes = await donde(page)
     assert.ok(antes.hoja === '4' && antes.y > 200, JSON.stringify(antes))
     await espera(() => copias(page), 1)

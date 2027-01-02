@@ -117,6 +117,7 @@ import { Salida } from './Salida'
 import { MaxCara } from './Max'
 import './max.css'
 import { Canvas, Thumb } from './Canvas'
+import { Rollo, type Manejo } from './Rollo'
 import { Inspector } from './Inspector'
 import { BarraImagen } from './BarraImagen'
 import {
@@ -203,6 +204,7 @@ const HAY_CREA = CREAR && !!traerCrea
 const MaxCrea = lazy(() => traerCrea().then((m) => ({ default: m.MaxCrea })))
 // Escribir desde cero: se descarga solo al usarlo
 const Escribir = lazy(() => import('./escribir/Escribir').then((m) => ({ default: m.Escribir })))
+const Libro = lazy(() => import('./Libro').then((m) => ({ default: m.Libro })))
 const MaxEnPdf = lazy(() => import('./MaxEnPdf').then((m) => ({ default: m.MaxEnPdf })))
 function App() {
   const [format, setFormat] = useState<ExportKind>('png')
@@ -257,6 +259,7 @@ function App() {
     [sign, setSign] = useState(false),
     [redact, setRedact] = useState(false),
     [lote, setLote] = useState(false),
+    [libro, setLibro] = useState(false),
     [flujos, setFlujos] = useState(false),
     [crea, setCrea] = useState(false),
     [soporte, setSoporte] = useState(false),
@@ -332,21 +335,23 @@ function App() {
     manoAntes = useRef<Mode>(undefined),
     copiado = useRef<{ marca: string; bloques: Block[] }>(undefined)
   const surface = useRef<HTMLDivElement>(null),
+    rollo = useRef<Manejo>(null),
+    numero = useRef<HTMLInputElement>(null),
     notice = useRef(0),
     dragPage = useRef(-1)
   const preview = mode === 'preview',
     mobile = innerWidth <= 860
   const pad = size.w < 580 ? 30 : 84
-  const widthZoom = p ? Math.max(0.5, ((size.w - pad) * 75) / p.w) : 100
-  const percent =
-    typeof zoom === 'number'
-      ? zoom
-      : zoom === 'page' && p
-        ? Math.min(widthZoom, ((size.h - 52) * 75) / p.h)
-        : zoom === 'width'
-          ? widthZoom
-          : Math.min(100, widthZoom)
-  const scale = Math.max(0.004, percent / 75)
+  /** Cada página se ajusta por su cuenta: así el tamaño no salta al pasar de una vertical a una apaisada. */
+  function zoomDe(hoja: Sheet) {
+    if (typeof zoom === 'number') return zoom
+    const ancho = Math.max(0.5, ((size.w - pad) * 75) / hoja.w)
+    if (zoom === 'page') return Math.min(ancho, ((size.h - 52) * 75) / hoja.h)
+    return zoom === 'width' ? ancho : Math.min(100, ancho)
+  }
+  const escalaDe = (hoja: Sheet) => Math.max(0.004, zoomDe(hoja) / 75)
+  const percent = p ? zoomDe(p) : 100
+  const scale = p ? escalaDe(p) : 1
   const normalized = (s: string) => (matchCase ? s : s.toLocaleLowerCase('es'))
   const results: { idx: number; block: Block; at: number }[] = []
   if (find && query)
@@ -758,8 +763,7 @@ function App() {
     }
   }
   /** Altura a la que un objeto de alto `h` queda en el centro de lo que se está viendo. */
-  const alCentro = (h: number) =>
-    (surface.current!.scrollTop + surface.current!.clientHeight / 2 - 30) / scale - h / 2
+  const alCentro = (h: number) => rollo.current!.altura(0.5) - h / 2
   // Coloca una imagen (PNG o JPG en data URL) en el centro de la vista; `share` es la fracción de la página que ocupa.
   async function place(data: string, share = 0.45, cambiar = '') {
     const img = await abrirFoto(data)
@@ -796,13 +800,27 @@ function App() {
     colocar.current = ponerFoto
   })
 
+  const [salto, setSalto] = useState(0)
   function go(n: number, id?: string) {
     if (n < 0 || n >= pages.length) return
+    setSalto((veces) => veces + 1)
     setState({ ...state, i: n, selected: id })
     setGrupo(undefined)
     setEditing(false)
     setMenu('')
     if (mobile) setLeft(false)
+  }
+  /** Pasa a editar la página que se alcanzó al desplazar o que se tocó, sin mover la vista. */
+  function activar(n: number) {
+    setState((antes) => ({ ...antes, i: Math.min(n, antes.pages.length - 1), selected: undefined }))
+    setGrupo(undefined)
+    setEditing(false)
+    setMenu('')
+  }
+  function abrirLibro() {
+    setEditing(false)
+    setMenu('')
+    setLibro(true)
   }
   function arrange(action: 'add' | 'remove' | 'copy' | 'move', index = i, to = i + 1) {
     const list = [...pages],
@@ -1140,6 +1158,7 @@ function App() {
       dibujar: () => tool('draw'),
       nota: () => tool('note'),
       mano: () => tool('hand'),
+      libro: abrirLibro,
       buscar: () => !find && search(),
       ocr: askOcr,
       firma: () => setSign(true),
@@ -1433,8 +1452,11 @@ function App() {
   useLayoutEffect(() => {
     const el = surface.current
     if (!el) return
+    const medir = () => setSize({ w: el.clientWidth, h: el.clientHeight })
+    // La primera medida, antes de que se vea nada
+    medir()
     const ob = new ResizeObserver(() => {
-      setSize({ w: el.clientWidth, h: el.clientHeight })
+      medir()
       if (import.meta.env.MODE === 'android') {
         const field = el.querySelector('textarea:focus')
         field?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
@@ -1447,12 +1469,10 @@ function App() {
   useEffect(() => {
     const el = surface.current
     if (!el) return
-    const frame = el.querySelector<HTMLElement>('.sheetFrame')
+    const frame = el.querySelector<HTMLElement>('.rollo')
     if (!frame) return
     let start = 0,
       ratio = 1,
-      x = 0,
-      y = 0,
       left = 0,
       top = 0
     const distance = ([a, b]: TouchList) => Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY)
@@ -1465,9 +1485,7 @@ function App() {
       ratio = 1
       left = (a.clientX + b.clientX) / 2
       top = (a.clientY + b.clientY) / 2
-      x = left - box.left
-      y = top - box.top
-      frame!.style.transformOrigin = x + 'px ' + y + 'px'
+      frame!.style.transformOrigin = left - box.left + 'px ' + (top - box.top) + 'px'
     }
     function move(e: TouchEvent) {
       if (!start || e.touches.length !== 2) return
@@ -1484,11 +1502,9 @@ function App() {
       if (!start) return
       reset()
       if (Math.abs(1 - ratio) < 0.02) return
+      // Lo que estaba entre los dedos se queda entre los dedos
+      rollo.current?.fijar(left, top)
       setZoom(Math.round(percent * ratio))
-      requestAnimationFrame(() => {
-        const box = frame!.getBoundingClientRect()
-        el!.scrollBy(box.left + x * ratio - left, box.top + y * ratio - top)
-      })
     }
     el.addEventListener('touchstart', begin, { passive: false })
     el.addEventListener('touchmove', move, { passive: false })
@@ -1505,17 +1521,19 @@ function App() {
   useEffect(() => {
     const lugar = p && donde.current
     if (p) donde.current = undefined
-    surface.current?.scrollTo(lugar?.x ?? 0, lugar?.y ?? 0)
     document.querySelector('.pageItem.current')?.scrollIntoView({ block: 'nearest' })
+    if (!lugar) return
+    const volver = () => rollo.current?.llevar(i, lugar)
+    volver()
     // La hoja toma su medida definitiva un instante después
-    if (lugar) requestAnimationFrame(() => requestAnimationFrame(() => surface.current?.scrollTo(lugar.x, lugar.y)))
+    requestAnimationFrame(volver)
   }, [p?.uid])
   // Para volver aquí si se recarga la página
   useEffect(() => {
     if (!doc) return
     const anotar = () => {
-      const s = surface.current
-      if (s) anotarLugar({ hoja: i, zoom, x: s.scrollLeft, y: s.scrollTop })
+      const r = rollo.current
+      if (r) anotarLugar({ hoja: i, zoom, ...r.lugar() })
     }
     const alSalir = () => {
       anotar()
@@ -1549,7 +1567,7 @@ function App() {
     return () => window.removeEventListener('beforeunload', exit)
   }, [dirty, doc])
   const ventana = !!(
-    tools || structure || sign || redact || lote || flujos || crea || manos || qr || soporte || planes || guia || formatos || modal
+    tools || structure || sign || redact || lote || libro || flujos || crea || manos || qr || soporte || planes || guia || formatos || modal
   )
   // Antes de mostrar cada cambio: así ninguna tecla llega a trabajar con el documento anterior
   useLayoutEffect(() => {
@@ -1674,6 +1692,12 @@ function App() {
         if (!e.repeat) tool(preview ? 'edit' : 'preview')
         return
       }
+      // Con una imagen elegida, la B sigue siendo la de su fondo
+      if (directo === 'libro' && !foto) {
+        e.preventDefault()
+        if (!e.repeat) abrirLibro()
+        return
+      }
       if (!campo && !e.shiftKey && !b && !ctrl && !e.altKey) {
         const paso = { arrowup: -60, arrowdown: 60 }[k]
         if (paso) {
@@ -1742,7 +1766,7 @@ function App() {
           toggle('tools')
           if (menu !== 'tools')
             requestAnimationFrame(() => document.querySelector<HTMLElement>('.toolsMenu button')?.focus())
-        } else tool(directo)
+        } else if (directo !== 'libro') tool(directo)
         return
       }
       if (campo || (enBoton && (k === ' ' || k === 'enter'))) return
@@ -1846,7 +1870,7 @@ function App() {
         const largo = texto.length > 40 || texto.includes('\n'),
           w = Math.min(p.w * 0.7, largo ? 380 : 260)
         addBlock({
-          ...fresh((p.w - w) / 2, (surface.current!.scrollTop + surface.current!.clientHeight * 0.3) / scale),
+          ...fresh((p.w - w) / 2, rollo.current!.altura(0.3)),
           text: texto.slice(0, 5000),
           size: largo ? 12 : 18,
           w,
@@ -2331,6 +2355,10 @@ function App() {
               <div className="tools previewMode">
                 <Eye />
                 Vista previa del PDF
+                <button title="Ver como libro (B)" onClick={abrirLibro}>
+                  <BookOpen />
+                  <span>Ver como libro</span>
+                </button>
               </div>
             )}
             <div className="zoom">
@@ -2393,6 +2421,9 @@ function App() {
               <aside className="pages">
                 <div className="sideTitle">
                   Páginas<span className="badge">{pages.length}</span>
+                  <button className="verLibro" title="Ver como libro (B)" onClick={abrirLibro}>
+                    <BookOpen />
+                  </button>
                   <button title="Ocultar páginas" onClick={() => setLeft(false)}>
                     <PanelLeftClose />
                   </button>
@@ -2523,7 +2554,7 @@ function App() {
                 className="surface"
                 ref={surface}
                 onMouseDown={(e) => {
-                  if (e.target === e.currentTarget) select()
+                  if (e.target === e.currentTarget || (e.target as HTMLElement).className === 'rollo') select()
                 }}
                 // Con el dedo desplaza el navegador; la mano añade el arrastre con ratón.
                 onPointerDown={(e) => {
@@ -2536,26 +2567,43 @@ function App() {
                     e.currentTarget.scrollBy(-e.movementX, -e.movementY)
                 }}
               >
-                <Canvas
-                  key={p.uid}
-                  p={p}
+                <Rollo
+                  ref={rollo}
+                  pages={pages}
+                  i={i}
                   session={doc.key}
-                  scale={scale}
-                  selected={selected}
-                  editing={editing}
-                  select={select}
                   mode={mode}
-                  change={change}
-                  add={add}
-                  matches={results.filter((hit) => hit.idx === i).map((hit) => hit.block.id)}
-                  recorte={recorte}
-                  recortando={(si) => (si && foto?.qr !== undefined ? abrirQr(foto) : setCorte(si ? selected : undefined))}
-                  pluma={pluma}
-                  dibujar={dibujar}
-                  grupo={varios.map((o) => o.id)}
-                  elegir={elegir}
-                  moverVarios={moverVarios}
-                />
+                  escalaDe={escalaDe}
+                  salto={salto}
+                  ocupada={editing || recorte || !!b || varios.length > 0}
+                  quieta={ventana}
+                  activar={activar}
+                  pasando={(n) => {
+                    const campo = numero.current
+                    if (campo && campo !== document.activeElement) campo.value = String(n + 1)
+                  }}
+                >
+                  <Canvas
+                    key={p.uid}
+                    p={p}
+                    session={doc.key}
+                    scale={scale}
+                    selected={selected}
+                    editing={editing}
+                    select={select}
+                    mode={mode}
+                    change={change}
+                    add={add}
+                    matches={results.filter((hit) => hit.idx === i).map((hit) => hit.block.id)}
+                    recorte={recorte}
+                    recortando={(si) => (si && foto?.qr !== undefined ? abrirQr(foto) : setCorte(si ? selected : undefined))}
+                    pluma={pluma}
+                    dibujar={dibujar}
+                    grupo={varios.map((o) => o.id)}
+                    elegir={elegir}
+                    moverVarios={moverVarios}
+                  />
+                </Rollo>
               </div>
               {foto && !studio && (recorte || mobile || !right) && (
                 <BarraImagen
@@ -2641,6 +2689,7 @@ function App() {
               </button>
               <span>Página</span>
               <input
+                ref={numero}
                 aria-label="Número de página"
                 key={i}
                 defaultValue={i + 1}
@@ -2728,6 +2777,22 @@ function App() {
               openStudio(true)
             }}
           />
+        )}
+      </Salida>
+      <Salida activo={!!(libro && doc)}>
+        {libro && doc && (
+          <Suspense fallback={null}>
+            <Libro
+              nombre={doc.name}
+              pages={pages}
+              session={doc.key}
+              inicio={i}
+              cerrar={(hoja) => {
+                setLibro(false)
+                if (hoja !== i) go(hoja)
+              }}
+            />
+          </Suspense>
         )}
       </Salida>
       <Salida activo={!!(lote && doc)}>

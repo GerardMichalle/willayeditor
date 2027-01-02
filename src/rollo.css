@@ -1,0 +1,77 @@
+.rollo {
+  position: relative;
+  margin: 0 auto;
+}
+.vecina,
+.encima {
+  position: absolute;
+}
+.vecina {
+  background: var(--color-page);
+  box-shadow:
+    0 2px 9px rgb(0 0 0 / 0.09),
+    0 0 0 1px rgb(0 0 0 / 0.06);
+  touch-action: pan-x pan-y;
+}
+.rollo[data-modo='edit'] .vecina {
+  cursor: text;
+}
+.rollo[data-modo='draw'] .vecina {
+  touch-action: none;
+}
+.rollo:is([data-modo='draw'], [data-modo='text'], [data-modo='mark'], [data-modo='note']) .vecina {
+  cursor: crosshair;
+}
+/* La hoja que se edita va sobre su propia imagen: mientras termina de dibujarse se ve esa, no un hueco en blanco */
+.encima .sheetFrame {
+  background: none;
+  box-shadow: none;
+  animation: none;
+}
+.encima .raster .spin {
+  animation:
+    spin 0.8s linear infinite,
+    tarda 0.2s 0.7s both;
+}
+@keyframes tarda {
+  from {
+    opacity: 0;
+  }
+}
+.sideTitle .verLibro {
+  margin-right: 0;
+}
+.sideTitle .verLibro + button {
+  margin-left: -5px;
+}
+.pages .badge {
+  flex: none;
+}
+/* Con el panel angosto, los dos botones y un número de tres cifras entran justos */
+@media (min-width: 861px) and (max-width: 1179px) {
+  .pages .sideTitle {
+    gap: 5px;
+    padding: 0 11px 0 14px;
+  }
+  .pages .sideTitle button {
+    width: 26px;
+    min-width: 26px;
+  }
+}
+.previewMode button {
+  display: inline-flex;
+  flex: none;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--color-line-2);
+  border-radius: 9px;
+  background: var(--color-paper);
+  font-size: 13px;
+  font-weight: 550;
+}
+.previewMode button:hover {
+  background: var(--color-hover);
+}

@@ -49,7 +49,8 @@ export function Raster({
   active,
   preview = false,
   thumb = false,
-  espera = 230,
+  espera = thumb ? 230 : 0,
+  alt = thumb ? 'Miniatura' : 'Documento PDF',
   onPaint,
 }: {
   p: Sheet
@@ -58,8 +59,9 @@ export function Raster({
   active?: string | string[]
   preview?: boolean
   thumb?: boolean
-  /** Pausa antes de repintar una miniatura, en milisegundos. */
+  /** Pausa antes de repintar, en milisegundos. Con pausa, también espera a que termine lo que se está dibujando. */
   espera?: number
+  alt?: string
   onPaint?: (ids: string[]) => void
 }) {
   const ref = useRef<HTMLDivElement>(null)
@@ -68,6 +70,8 @@ export function Raster({
   const url = frame?.url
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  /** Lo que ya está dibujado: no se repite si solo cambió la pausa. */
+  const listo = useRef('')
   useEffect(() => {
     if (!thumb || !ref.current) return
     const obs = new IntersectionObserver((results) => show(results[0].isIntersecting), {
@@ -83,11 +87,14 @@ export function Raster({
           key: session,
           page: spec(p, active, drawing),
           preview: drawing,
+          rapido: true,
           scale: Math.max(0.001, Math.min(10, round(scale * (thumb ? 2 : Math.max(1.7, devicePixelRatio))))),
         })
       : ''
   useEffect(() => {
+    if (payload && payload === listo.current) return
     if (!payload) {
+      listo.current = ''
       setFrame(undefined)
       setBusy(false)
       setError('')
@@ -96,8 +103,8 @@ export function Raster({
     const controller = new AbortController()
     let timer = window.setTimeout(
       async function pintar() {
-        // Mientras se dibuja o arrastra, la miniatura espera: repintarla daría un tirón
-        if (thumb && enMano) {
+        // Mientras se dibuja o arrastra, la miniatura y las demás hojas esperan: repintarlas daría un tirón
+        if (espera && enMano) {
           timer = window.setTimeout(pintar, espera)
           return
         }
@@ -107,6 +114,7 @@ export function Raster({
           const result = await api('render', body, controller.signal)
           const blob = await result.blob()
           if (!controller.signal.aborted) {
+            listo.current = payload
             setFrame({ url: URL.createObjectURL(blob), hidden: drawing ? [] : body.page.hidden })
             setError('')
           }
@@ -116,13 +124,13 @@ export function Raster({
           if (!controller.signal.aborted) setBusy(false)
         }
       },
-      thumb ? espera : 0,
+      espera,
     )
     return () => {
       controller.abort()
       clearTimeout(timer)
     }
-  }, [payload, thumb])
+  }, [payload, thumb, espera])
   useEffect(
     () => () => {
       if (url) URL.revokeObjectURL(url)
@@ -135,7 +143,7 @@ export function Raster({
         <img
           src={frame.url}
           onLoad={() => onPaint?.(frame.hidden)}
-          alt={thumb ? 'Miniatura' : 'Documento PDF'}
+          alt={alt}
           draggable={false}
         />
       )}
@@ -144,6 +152,8 @@ export function Raster({
     </div>
   )
 }
+/** Hay un trazo o un arrastre a medias: no conviene cambiar de hoja. */
+export const hojaOcupada = () => enMano
 /** Solo se revisa si cambia su página: con un logo en todas, comparar cada una en cada clic costaría de más. */
 export const Thumb = memo(function Thumb({
   p,

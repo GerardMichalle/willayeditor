@@ -5,7 +5,7 @@ import { CODIGO_URL } from './producto'
 /** Herramientas que se abren con una sola letra, cuando no se está escribiendo. */
 export const LETRAS: Record<
   string,
-  Mode | 'image' | 'sign' | 'ocr' | 'structure' | 'tools' | 'qr' | undefined
+  Mode | 'image' | 'sign' | 'ocr' | 'structure' | 'tools' | 'qr' | 'libro' | undefined
 > = {
   h: 'hand',
   v: 'edit',
@@ -20,6 +20,7 @@ export const LETRAS: Record<
   m: 'tools',
   p: 'preview',
   q: 'qr',
+  b: 'libro',
 }
 
 const GRUPOS: [string, [string, string[]][]][] = [
@@ -41,6 +42,7 @@ const GRUPOS: [string, [string, string[]][]][] = [
       ['Menú Herramientas', ['M']],
       ['Código QR', ['Q']],
       ['Vista previa', ['P']],
+      ['Ver como libro', ['B']],
     ],
   ],
   [

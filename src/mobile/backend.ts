@@ -1,7 +1,7 @@
 import { aiWeb } from './aiWeb'
 import sello from '../../assets/sello-willay.txt?raw'
 import { WEB } from '../producto'
-import { PDFDocument, PDFPage, ColorSpace, Matrix, emptyStore } from 'mupdf'
+import { PDFDocument, PDFPage, ColorSpace, Matrix, emptyStore, type Pixmap } from 'mupdf'
 import { ApiError } from '../model'
 import { inspect, paint, fonts } from './engine'
 import { cargadas, cargarUsadas } from './letras'
@@ -185,6 +185,32 @@ function apply(page: PDFPage, session: Session, spec: any, draw: boolean) {
   paint(page, spec, originals(session, spec), draw)
   applyFields(page, spec.fields, spec.newFields)
 }
+/**
+ * La página como BMP, sin comprimir. Comprimirla a PNG era el 90 % del tiempo de dibujarla, y para verla en pantalla no
+ * sirve de nada; lo que se guarda (miniaturas de borradores) sigue en PNG, que ocupa mucho menos.
+ */
+function mapa(pix: Pixmap): Data {
+  const w = pix.getWidth(),
+    h = pix.getHeight(),
+    fila = pix.getStride(),
+    ancho = (w * 3 + 3) & ~3,
+    puntos = pix.getPixels(),
+    bmp = new Uint8Array(54 + ancho * h),
+    v = new DataView(bmp.buffer)
+  v.setUint16(0, 0x424d)
+  v.setUint32(2, bmp.length, true)
+  v.setUint32(10, 54, true)
+  v.setUint32(14, 40, true)
+  v.setInt32(18, w, true)
+  // Alto negativo: las filas van de arriba abajo
+  v.setInt32(22, -h, true)
+  v.setUint16(26, 1, true)
+  v.setUint16(28, 24, true)
+  v.setUint32(34, ancho * h, true)
+  if (fila === ancho) bmp.set(puntos.subarray(0, ancho * h), 54)
+  else for (let y = 0; y < h; y++) bmp.set(puntos.subarray(y * fila, y * fila + w * 3), 54 + y * ancho)
+  return bmp
+}
 function render(session: Session, req: any) {
   const spec = req.page
   const doc = spec.src === null ? new PDFDocument() : open(session.bytes, session.password)
@@ -197,15 +223,41 @@ function render(session: Session, req: any) {
         Math.sqrt(8000000 / (spec.w * spec.h)),
         7000 / Math.max(spec.w, spec.h),
       )
-      const pix = page.toPixmap(Matrix.scale(scale, scale), ColorSpace.DeviceRGB, false, true)
+      const colores = req.rapido ? ColorSpace.DeviceBGR : ColorSpace.DeviceRGB
+      const pix = page.toPixmap(Matrix.scale(scale, scale), colores, false, true)
       try {
-        return new Response(new Uint8Array(pix.asPNG()), { headers: { 'Content-Type': 'image/png' } })
+        return req.rapido
+          ? new Response(mapa(pix), { headers: { 'Content-Type': 'image/bmp' } })
+          : new Response(new Uint8Array(pix.asPNG()), { headers: { 'Content-Type': 'image/png' } })
       } finally {
         pix.destroy()
       }
     } finally {
       page.destroy()
     }
+  } finally {
+    doc.destroy()
+  }
+}
+/** Por dónde corta la imprenta cada página (x, y, ancho y alto, de 0 a 1), o null si se usa entera. */
+function cortes(session: Session) {
+  const doc = open(session.bytes, session.password)
+  try {
+    return Array.from({ length: doc.countPages() }, (_, n) => {
+      const page = doc.loadPage(n)
+      try {
+        const [x, y, r, b] = page.getBounds(),
+          caja = page.getBounds('TrimBox'),
+          w = r - x,
+          h = b - y,
+          de = [Math.max(x, caja[0]), Math.max(y, caja[1])],
+          a = [Math.min(r, caja[2]), Math.min(b, caja[3])],
+          parte = [(de[0] - x) / w, (de[1] - y) / h, (a[0] - de[0]) / w, (a[1] - de[1]) / h]
+        return parte[2] < 0.5 || parte[3] < 0.5 || (parte[2] > 0.995 && parte[3] > 0.995) ? null : parte
+      } finally {
+        page.destroy()
+      }
+    })
   } finally {
     doc.destroy()
   }
@@ -586,6 +638,7 @@ export async function request(path: string, req: any, signal?: AbortSignal): Pro
   const session = sessions.get(req instanceof FormData ? String(req.get('key')) : req.key)
   if (!session) throw Error('Vuelve a abrir el documento para continuar')
   if (path === 'original') return pdf(session.bytes)
+  if (path === 'cortes') return Response.json(cortes(session))
   if (path === 'render') {
     // Quien elige una letra que el documento no traía también la necesita aquí
     await cargarUsadas(req.page.items ?? [])

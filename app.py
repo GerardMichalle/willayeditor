@@ -502,6 +502,22 @@ def render():
             return Response(pixmap.tobytes("png"), mimetype="image/png")
 
 
+@app.post("/api/cortes")
+def cortes():
+    """Por dónde corta la imprenta cada página (x, y, ancho y alto, de 0 a 1), o None si se usa entera."""
+    with LOCK:
+        session = lookup(request.json["key"])
+        salida = []
+        with session.open() as doc:
+            for page in doc:
+                hoja, borde = page.rect, page.cropbox
+                caja = (page.trimbox - (borde.x0, borde.y0, borde.x0, borde.y0)) * page.rotation_matrix & hoja
+                parte = [caja.x0 / hoja.width, caja.y0 / hoja.height, caja.width / hoja.width, caja.height / hoja.height]
+                entera = min(parte[2:]) < .5 or min(parte[2:]) > .995
+                salida.append(None if entera else parte)
+        return jsonify(salida)
+
+
 @app.post("/api/export")
 def export():
     req = request.json

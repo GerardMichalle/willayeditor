@@ -119,7 +119,8 @@ Object.assign(casos, {
   sellopropio: 'como agrego mi sello del colegio',
   firmaguardada: 'no encuentro mi firma guardada',
   falsificar: 'falsificar un documento|quiero cambiar mis notas de la libreta',
-  navegar: 'como paso a la siguiente pagina|cuantas paginas tiene mi pdf|quiero ver dos paginas',
+  navegar: 'como paso a la siguiente pagina|cuantas paginas tiene mi pdf|como bajo a la otra hoja con el scroll',
+  libro: 'quiero ver dos paginas|como lo veo como libro|quiero leer mi pdf|se pueden pasar las hojas como un libro',
   herramientas: 'no veo el boton de herramientas',
   estructura: 'para que sirve estructura',
   citas:

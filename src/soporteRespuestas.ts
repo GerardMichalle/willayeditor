@@ -13,6 +13,7 @@ export type Accion =
   | 'qr'
   | 'nota'
   | 'mano'
+  | 'libro'
   | 'buscar'
   | 'ocr'
   | 'firma'
@@ -427,9 +428,18 @@ export const temas: Tema[] = [
     id: 'navegar',
     titulo: 'Ir de una página a otra',
     claves:
-      'siguiente pagina, pagina siguiente, pagina anterior, pasar pagina, pasar siguiente pagina, ir a pagina, cambiar pagina, ver pagina*, ver todas pagina*, ver dos pagina*, cuantas paginas tiene, cuantas hojas tiene, total paginas, ir ultima pagina, ir primera pagina',
+      'siguiente pagina, pagina siguiente, pagina anterior, pasar pagina, pasar siguiente pagina, ir a pagina, cambiar pagina, ver pagina*, ver todas pagina*, bajar pagina*, bajar hoja*, bajo otra hoja, bajar otra hoja, bajar otra pagina, pasar otra hoja, pasar otra pagina, ir otra hoja, ir otra pagina, deslizar*, scroll, rueda raton, cuantas paginas tiene, cuantas hojas tiene, total paginas, ir ultima pagina, ir primera pagina',
     respuesta:
-      'Usa las flechas de página anterior y siguiente, o toca una miniatura en el panel “Páginas”. Ahí mismo ves cuántas tiene tu documento',
+      'Desliza con el dedo o con la rueda del ratón: las páginas van una debajo de otra. En el panel “Páginas” ves cuántas tiene tu documento y, si tocas una, vas directo a ella',
+  },
+  {
+    id: 'libro',
+    titulo: 'Ver como libro',
+    claves:
+      'libro, modo libro, ver libro, ver como libro, vista libro, leer, leer libro*, leer pdf, leer documento*, modo lectura, lectura, pasar hoja*, efecto libro, ver dos pagina*, dos paginas, doble pagina, pagina doble, pantalla completa, revista*, cuento*, novela*',
+    respuesta:
+      'Tu documento se abre como un libro: pasa las hojas con el dedo, el ratón o las flechas, y toca dos veces para acercar. Si tu PDF trae dos páginas en cada hoja, las separo por ti. También se abre con la tecla B',
+    accion: ['libro', 'Ver como libro'],
   },
   {
     id: 'unir',
