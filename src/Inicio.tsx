@@ -5,7 +5,7 @@ import { alGuardarse, completarVista, eliminarBorrador, listarBorradores, type B
 import { DibujoCensurar, DibujoComprimir, DibujoFirmar, DibujoLista, DibujoUnir } from './IconosAtajos'
 import { MaxCara, MaxEnPC } from './Max'
 import { ThemeToggle } from './ThemeToggle'
-import { CODIGO_URL, NOMBRE, PRIVACIDAD } from './producto'
+import { NOMBRE, PRIVACIDAD } from './producto'
 import mark from './mark.svg'
 import './max.css'
 import './inicio.css'
@@ -194,11 +194,6 @@ export function Inicio({ abrir, nuevo, ejemplo, planes, soporte, crear, continua
           </div>
         </div>
       </div>
-      <p className="inicioNota">
-        <a href={CODIGO_URL} target="_blank" rel="noopener noreferrer">
-          Código fuente (AGPL)
-        </a>
-      </p>
     </div>
   )
 }

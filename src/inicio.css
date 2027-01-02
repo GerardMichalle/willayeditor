@@ -290,12 +290,6 @@
   }
 }
 /* Al pie de la página, en la esquina: la licencia pide que el enlace esté, no que destaque */
-.inicioNota {
-  margin: auto 6px 4px;
-  text-align: right;
-  font-size: 7.5px;
-  color: var(--color-muted);
-}
 @media (max-width: 760px) {
   .inicioAtajos {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -312,16 +306,4 @@
   .inicioMarca {
     font-size: 16px;
   }
-}
-.inicioNota a {
-  /* Letra pequeña, pero fácil de tocar con el dedo */
-  display: inline-block;
-  padding: 7px 10px;
-  color: inherit;
-  text-decoration: none;
-  opacity: 0.24;
-  transition: opacity 0.15s;
-}
-.inicioNota a:is(:hover, :focus-visible) {
-  opacity: 1;
 }

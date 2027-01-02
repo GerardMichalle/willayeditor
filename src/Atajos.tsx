@@ -178,7 +178,7 @@ export const ListaAtajos = ({ escribir }: { escribir?: boolean }) => (
   </div>
 )
 
-/** Cierre de la ayuda. La licencia pide ofrecer el código a la vista: aquí va legible, en el inicio es solo un detalle. */
+/** Cierre de la ayuda. La licencia pide ofrecer el código a quien usa la web: este es el enlace que lo cumple, no quitarlo. */
 export const PieAyuda = ({ cerrar }: { cerrar: () => void }) => (
   <div className="buttons pieAyuda">
     <a href={CODIGO_URL} target="_blank" rel="noopener noreferrer">
